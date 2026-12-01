@@ -22,6 +22,13 @@ export const endpoints = {
     // Optional same-origin proxy for market status — only needed for a cross-origin
     // landing or edge caching; the app calls the backend directly (CORS allows it).
     marketStatus: "/api/market/status",
+    // ADR-0041 same-origin proxy for the stock quote. The backend returns the
+    // price as plain text with the quote currency in the `X-Quote-Currency`
+    // header (MXN for XMEX, USD for US, GBP for London). That header is NOT in
+    // the backend's CORS Access-Control-Expose-Headers, so the browser cannot
+    // read it on a direct cross-origin call — this proxy reads it server-side
+    // and returns { price, currency } as JSON.
+    stock: "/api/marketdata/stock",
   },
   users: {
     me: "/api/v1/users/me",
@@ -80,7 +87,10 @@ export const endpoints = {
   },
   marketdata: {
     cryptoPrice: (symbol: string) => `/api/v1/crypto/${symbol}/price`,
-    stockPrice: (symbol: string) => `/api/v1/marketdata/stock?symbol=${encodeURIComponent(symbol)}`,
+    // ADR-0041: optional `mic` (ISO 10383) routes the quote to a specific listing
+    // (e.g. XMEX → BMV in MXN). Omitted → unchanged behavior (US chain, by ticker).
+    stockPrice: (symbol: string, mic?: string | null) =>
+      `/api/v1/marketdata/stock?symbol=${encodeURIComponent(symbol)}${mic ? `&mic=${encodeURIComponent(mic)}` : ""}`,
     bmvHistorical: (symbol: string, from: string, to: string) =>
       `/api/v1/marketdata/bmv/historical/${encodeBmvSymbol(symbol)}?from=${from}&to=${to}`,
     usdMxnRate: "/api/v1/marketdata/fx/usdmxn",

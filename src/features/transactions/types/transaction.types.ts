@@ -24,7 +24,12 @@ export type BuyOrSellTransactionPayload = {
   brokerCommission?: number;
   brokerIva?: number;
   otherFees?: number;
-  transactionDate: string;
+  // Operation date. Send exactly ONE (see operation-date.ts): `localExecutionTime`
+  // (plaza wall-clock, no offset) for STOCK/ETF/bond/FOREX — the backend assigns
+  // the zone and derives transactionDate; or `transactionDate` (OffsetDateTime)
+  // for CRYPTO. Sending both makes localExecutionTime win; sending neither → 400.
+  transactionDate?: string;
+  localExecutionTime?: string;
   notes?: string;
   broker?: string;
   currency?: TransactionCurrency;
@@ -40,7 +45,9 @@ export type RegisterDividendPayload = {
   assetType: string;
   amount: number;
   dividendType: DividendType;
-  transactionDate: string;
+  // Dividends send `localExecutionTime` (plaza wall-clock); see operation-date.ts.
+  transactionDate?: string;
+  localExecutionTime?: string;
   exDividendDate?: string;
   taxWithheld?: number;
   broker?: string;
@@ -63,7 +70,8 @@ export type UpdateTransactionPayload = {
   assetType: string;
   quantity: number;
   pricePerUnit?: number;
-  transactionDate: string;
+  // Optional: send either this (legacy / no stored zone) or `localExecutionTime`.
+  transactionDate?: string;
   // Single-fee path (classic). Send this OR the split fields below, never both —
   // same ADR-0005 rule as create: if any split field is present the backend
   // derives fee = commission+iva+other, refreshes the FrictionBreakdown and
@@ -80,6 +88,10 @@ export type UpdateTransactionPayload = {
   notes?: string;
   transferType?: TransferDirection;
   currency?: TransactionCurrency;
+  // PUT: send `localExecutionTime` (plaza wall-clock), omit transactionDate — the
+  // backend re-interprets it in the stored executionZoneId (any type). For a row
+  // with no stored zone (legacy) send `transactionDate` instead. See operation-date.ts.
+  localExecutionTime?: string;
 };
 
 export type TransactionResponse = {

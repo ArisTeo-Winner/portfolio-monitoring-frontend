@@ -18,6 +18,7 @@ import { FrictionBreakdownCard } from "@/components/transactions/friction-breakd
 import { SplitAdjustmentCard } from "@/components/transactions/split-adjustment-card";
 import { useSplitPreview } from "@/features/portfolio/hooks/use-split-preview";
 import { executionSortMs, formatTradeDate, tradeDateLabel } from "@/features/transactions/lib/transaction-datetime";
+import { inputToLocalExecutionTime, localExecutionTimeToInput } from "@/features/transactions/lib/operation-date";
 import { normalizeTransactionMode, normalizeTransactionType } from "@/features/transactions/lib/transaction-type";
 import { useAssetLogos } from "@/features/assets/hooks/use-asset-logos";
 
@@ -247,6 +248,10 @@ export function TransactionsTable({
       fee: transaction.fee,
       notes: transaction.notes ?? "",
       transactionDate: transaction.transactionDate,
+      // ADR fecha de operación: carry the plaza wall-clock + zone so the modal
+      // preloads/saves the operation date without a browser-zone shift.
+      localExecutionTime: transaction.localExecutionTime ?? undefined,
+      executionZoneId: transaction.executionZoneId ?? null,
     });
 
     setEditingId(transaction.transactionId);
@@ -877,6 +882,15 @@ function sourceLabel(source?: string): string {
   return source ?? "importada";
 }
 
+// Registration instant (createdAt, a UTC timestamp) in the viewer's local time.
+// This is the "Registrado el ..." line — deliberately kept separate from the
+// operation date so the two are never confused.
+function formatRegisteredAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "--";
+  return date.toLocaleString("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
 function LockIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -967,7 +981,14 @@ function InlineTransactionEditor({
   const splitUserTouchedRef = useRef(false);
   const breakdownAppliedRef = useRef(false);
   const [notes, setNotes] = useState(transaction.notes ?? "");
-  const [date, setDate] = useState(() => toLocalDateTimeInput(transaction.transactionDate));
+  // ADR fecha de operación: preload the plaza wall-clock LITERALLY from
+  // localExecutionTime (matches the list, no browser-zone shift); legacy rows
+  // without the binomial fall back to transactionDate in the browser zone.
+  const [date, setDate] = useState(() =>
+    transaction.localExecutionTime
+      ? localExecutionTimeToInput(transaction.localExecutionTime)
+      : toLocalDateTimeInput(transaction.transactionDate),
+  );
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dateRef = useRef<HTMLInputElement>(null);
@@ -998,7 +1019,16 @@ function InlineTransactionEditor({
   const commissionValue = Number.parseFloat(brokerCommission) || 0;
   const ivaValue = Number.parseFloat(brokerIva) || 0;
   const effectiveFee = usesSplit ? commissionValue + ivaValue : feeValue;
-  const totalValue = priceValue * quantityValue;
+  // "Total spent" with costs (the backend's netAmount): BUY adds the fee, SELL
+  // subtracts it. Mirrors the create wizard, which already includes costs.
+  const grossValue = priceValue * quantityValue;
+  const editorType = normalizeTransactionType(transaction.transactionType);
+  const totalValue =
+    editorType === "SELL"
+      ? Math.max(grossValue - effectiveFee, 0)
+      : editorType === "BUY"
+        ? grossValue + effectiveFee
+        : grossValue;
 
   // Only send the split when the user engaged the cost fields OR a stored split was
   // reconstructed; otherwise an edit unrelated to costs keeps the original flat fee
@@ -1041,6 +1071,12 @@ function InlineTransactionEditor({
     }
     setError(null);
     setSubmitting(true);
+    // ADR fecha de operación: PUT the plaza wall-clock (localExecutionTime) when the
+    // row has a stored zone, so the backend re-interprets it in that plaza (no
+    // browser-zone shift); legacy rows without a zone keep transactionDate.
+    const dateField = transaction.executionZoneId
+      ? { localExecutionTime: inputToLocalExecutionTime(date) }
+      : { transactionDate: date };
     try {
       // Imported rows send their original (locked) financial values unchanged, so
       // the backend sees a notes-only edit and accepts it (ADR-0007).
@@ -1051,7 +1087,7 @@ function InlineTransactionEditor({
         pricePerUnit: isTransfer ? undefined : priceValue,
         ...feePayload(),
         notes: notes.trim() || undefined,
-        transactionDate: date,
+        ...dateField,
         transferType: isTransfer ? transferType : undefined,
       });
       await onSaved();
@@ -1887,7 +1923,8 @@ function InlineTransactionDetail({
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           <div>
             <DetailRow label="Tipo" value={normalizedType === "BUY" ? "Compra" : normalizedType === "SELL" ? "Venta" : normalizedType === "DIVIDEND" ? "Dividendo" : "Transferencia"} />
-            <DetailRow label="Fecha" value={tradeDateLabel(transaction)} />
+            <DetailRow label="Fecha de operación" value={tradeDateLabel(transaction)} />
+            {transaction.createdAt ? <DetailRow label="Registrado el" value={formatRegisteredAt(transaction.createdAt)} /> : null}
             <DetailRow
               label={normalizeTransactionAssetType(assetType) === "STOCK" ? "Precio por acción" : "Precio por unidad"}
               value={pricePerUnit > 0 ? formatMoneyByCurrency(pricePerUnit, detailCurrency) : "--"}

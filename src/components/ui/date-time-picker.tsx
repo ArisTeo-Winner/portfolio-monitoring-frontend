@@ -48,7 +48,15 @@ export function DateTimePicker({ value, onChange, max }: Props) {
   }
 
   const maxDate = max ? parseLocalDateTime(max) : undefined;
-  const displayLabel = parsed ? formatDisplay(parsed) : "Seleccionar fecha";
+  // "Sin hora exacta": 00:00 is the app-wide no-time sentinel (the list renders it
+  // date-only too), so the trigger shows just the date when the time is midnight —
+  // never a false "00:00" that reads like a real time.
+  const isMidnightSentinel = parsed ? parsed.getHours() === 0 && parsed.getMinutes() === 0 : false;
+  const displayLabel = parsed
+    ? isMidnightSentinel
+      ? formatDisplayDateOnly(parsed)
+      : formatDisplay(parsed)
+    : "Seleccionar fecha";
 
   return (
     <div className="relative" ref={ref}>
@@ -148,7 +156,10 @@ export function DateTimePicker({ value, onChange, max }: Props) {
           {/* Time section */}
           <div className="border-t border-[#1b2028] px-5 py-4 max-sm:px-4 max-sm:py-3">
             <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] max-sm:mb-1.5 max-sm:text-[0.625rem]">
-              Hora
+              Hora (opcional)
+            </p>
+            <p className="mb-2 text-[0.64rem] font-medium text-[#5f6d82] max-sm:text-[0.6rem]">
+              Déjala en 00:00 si tu comprobante no incluye hora.
             </p>
             <input
               className="w-full bg-transparent text-[0.875rem] font-medium text-white outline-none [color-scheme:dark] max-sm:text-[0.84rem]"
@@ -191,6 +202,15 @@ function formatDisplay(date: Date): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
+  });
+}
+
+// Date-only trigger label for the 00:00 "no time" sentinel.
+function formatDisplayDateOnly(date: Date): string {
+  return date.toLocaleDateString("es-MX", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
   });
 }
 

@@ -17,6 +17,7 @@ import { getRecentAssets, rememberRecentAsset } from "@/features/assets/lib/rece
 import { getAssetPrice } from "@/features/marketdata/api/get-asset-price";
 import { getBanxicoCetesCurveCached, type BanxicoCetesCurve } from "@/features/marketdata/api/get-banxico-cetes-curve";
 import { createBuyTransaction, createSellTransaction, createTransferTransaction, registerDividend, updateTransaction, toOffsetDateTime } from "@/features/transactions/api/create-transaction";
+import { inputToLocalExecutionTime, localExecutionTimeToInput } from "@/features/transactions/lib/operation-date";
 import { useSplitPreview } from "@/features/portfolio/hooks/use-split-preview";
 import { SplitPreviewNotice } from "@/components/transactions/split-adjustment-card";
 import type { DividendType, TransactionMode, TransferDirection } from "@/features/transactions/types/transaction.types";
@@ -61,6 +62,12 @@ export type InitialTransactionDraft = {
   fee?: number;
   notes?: string;
   transactionDate?: string;
+  // ADR fecha de operación: the stored plaza wall-clock + zone. When present the
+  // edit form preloads from `localExecutionTime` (literal, matches the list) and
+  // the PUT sends it back; `executionZoneId` tells whether the row has a stored
+  // zone (so the PUT may send localExecutionTime instead of transactionDate).
+  localExecutionTime?: string;
+  executionZoneId?: string | null;
 };
 
 type AddTransactionModalProps = {
@@ -114,7 +121,11 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   const [ivaTouched, setIvaTouched] = useState(false);
   const [notes, setNotes] = useState("");
   const [broker, setBroker] = useState("");
-  const [transactionDate, setTransactionDate] = useState(createDefaultDateTime());
+  // Starts EMPTY on a new entry so the registration day is never silently used as
+  // the operation date — the person must enter the date from their broker ticket
+  // (submit stays disabled until they do; see submitDisabled). Edits preload the
+  // stored date in the reset effect below.
+  const [transactionDate, setTransactionDate] = useState("");
   // Dividend-only fields
   const [dividendAmount, setDividendAmount] = useState("");
   const [dividendType, setDividendType] = useState<DividendType>("CASH");
@@ -207,7 +218,17 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     setMaturityDate("");
     setCouponRate("0");
     setAutoReinvestment(false);
-    setTransactionDate(initialDraft?.transactionDate ? toLocalDateTimeInput(initialDraft.transactionDate) : createDefaultDateTime());
+    // ADR fecha de operación: preload the plaza wall-clock LITERALLY from
+    // localExecutionTime (so the field matches the list, no browser-zone shift);
+    // fall back to the legacy transactionDate (browser zone) only for rows without
+    // the binomial.
+    setTransactionDate(
+      initialDraft?.localExecutionTime
+        ? localExecutionTimeToInput(initialDraft.localExecutionTime)
+        : initialDraft?.transactionDate
+          ? toLocalDateTimeInput(initialDraft.transactionDate)
+          : "", // new entry: empty & required (operation date from the ticket)
+    );
     setSelectorQuery("");
     setSelectorResults(filterAssetsByType(nextSuggestions, nextFilter));
     setError(null);
@@ -226,7 +247,10 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     if (pricePerUnit) return;
     let active = true;
     setPriceLoading(true);
-    getAssetPrice(selectedAsset.symbol, selectedAsset.assetType).then((value) => {
+    // ADR-0041: forward the listing `mic` (e.g. XMEX) so a BMV row quotes in MXN
+    // instead of falling through to the US chain. Undefined for US rows / plain
+    // symbols → unchanged behavior.
+    getAssetPrice(selectedAsset.symbol, selectedAsset.assetType, selectedAsset.mic).then((value) => {
       if (active) setPricePerUnit(formatEditableNumber(value));
     }).catch(() => {
       if (active && !selectedAsset.suggestedPrice) setError(`No fue posible cargar el precio actual de ${selectedAsset.symbol}.`);
@@ -263,6 +287,14 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     );
     if (!selectorQuery.trim()) {
       setSelectorResults(filterAssetsByType(mergedSuggestions, activeFilter));
+      setSelectorLoading(false);
+      return;
+    }
+    // ADR-0041: require ≥ 2 characters before hitting the backend. With a single
+    // character the backend does not query the price provider anyway, so a remote
+    // call would only add latency — show local matches and stop here.
+    if (selectorQuery.trim().length < 2) {
+      setSelectorResults(localMatches);
       setSelectorLoading(false);
       return;
     }
@@ -347,8 +379,19 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   // symbol convention (trailing "*" = MXN, else USD). The user can override it
   // via the currency selector below (shown for stocks/ETFs), which is what lets
   // a GBM/BMV peso trade be registered as MXN.
+  // ADR-0041: the operation currency defaults to the selected listing's currency
+  // (BIMBOA·XMEX → MXN, BMBOY·OTC → USD). This replaces the legacy
+  // symbol.endsWith("*") heuristic, which is only used as a fallback when the
+  // backend did not provide a listing currency (pre-ADR-0041 backend, crypto, or
+  // a plain-symbol row). The toggle only handles USD/MXN, so a GBX (London) row
+  // falls back to the heuristic too and is not registrable yet. Bonds stay MXN.
+  const listingCurrency = selectedAsset?.currency?.toUpperCase();
   const defaultCurrency: CurrencyCode =
-    assetFieldType === "GOVERNMENT_BOND" ? "MXN" : getAssetCurrency(selectedAsset?.symbol ?? "");
+    assetFieldType === "GOVERNMENT_BOND"
+      ? "MXN"
+      : listingCurrency === "MXN" || listingCurrency === "USD"
+        ? listingCurrency
+        : getAssetCurrency(selectedAsset?.symbol ?? "");
   const currency = currencyOverride ?? defaultCurrency;
   const showCurrencyToggle = (mode === "BUY" || mode === "SELL" || mode === "DIVIDEND") && (assetFieldType === "STOCK" || assetFieldType === "ETF");
 
@@ -434,6 +477,21 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     try {
       rememberAssetLogo(selectedAsset);
       rememberRecentAsset(selectedAsset);
+      // ADR fecha de operación — pick the date field the backend expects:
+      //  • CREATE: CRYPTO and TRANSFER keep the instant (transactionDate, with the
+      //    browser offset); STOCK/ETF/bond/FOREX + DIVIDEND send localExecutionTime
+      //    (plaza wall-clock) and the backend assigns the zone.
+      //  • EDIT (PUT): send localExecutionTime when the row has a stored zone, so it
+      //    re-interprets in that plaza (no browser-zone shift); otherwise fall back
+      //    to transactionDate for legacy rows without the binomial.
+      const isCrypto = normalizeAssetType(selectedAsset.assetType) === "CRYPTO";
+      const createDateField =
+        isCrypto || mode === "TRANSFER"
+          ? { transactionDate }
+          : { localExecutionTime: inputToLocalExecutionTime(transactionDate) };
+      const editDateField = initialDraft?.executionZoneId
+        ? { localExecutionTime: inputToLocalExecutionTime(transactionDate) }
+        : { transactionDate };
       if (isEditing && editingTransactionId) {
         await updateTransaction(editingTransactionId, {
           assetSymbol: selectedAsset.symbol,
@@ -442,7 +500,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
           pricePerUnit: mode === "TRANSFER" ? undefined : priceValue,
           fee: feeValue || undefined,
           notes: notes.trim() || undefined,
-          transactionDate,
+          ...editDateField,
           transferType: mode === "TRANSFER" ? transferType : undefined,
           // Only send currency on edit when the user explicitly changed it, so an
           // edit doesn't overwrite the stored currency with a symbol-derived guess
@@ -457,7 +515,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             amount: dividendAmountValue,
             dividendType,
             currency,
-            transactionDate,
+            ...createDateField,
             exDividendDate: exDividendDate || undefined,
             taxWithheld: taxWithheldValue > 0 ? taxWithheldValue : undefined,
             broker: broker.trim() || undefined,
@@ -475,7 +533,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             // Classic path: send the single `fee`. Never both (ADR-0005).
             ...buildFeePayload(usesSplit, commissionValue, ivaValue, feeValue),
             currency,
-            transactionDate,
+            ...createDateField,
             notes: notes.trim() || undefined,
             broker: broker.trim() || undefined,
             ...(isBondBuy
@@ -498,7 +556,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             pricePerUnit: priceValue,
             ...buildFeePayload(usesSplit, commissionValue, ivaValue, feeValue),
             currency,
-            transactionDate,
+            ...createDateField,
             notes: notes.trim() || undefined,
             broker: broker.trim() || undefined,
           },
@@ -513,6 +571,8 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             quantity: quantityValue,
             fee: feeValue || undefined,
             currency,
+            // Transfer POST is unchanged by the operation-date contract (no
+            // currency/exchange to resolve a plaza), so it keeps transactionDate.
             transactionDate,
             notes: notes.trim() || undefined,
           },
@@ -836,7 +896,8 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             const dateFeeNotesRow = (
               <div className="grid grid-cols-[1.3fr_0.6fr_0.75fr] gap-1.5 md:gap-2">
                 <div className="block min-w-0 rounded-[0.875rem] border border-[#232931] bg-[#14191f] px-2.5 py-1.5 md:rounded-[0.95rem]">
-                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Date</span>
+                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Fecha de operación</span>
+                  <span className="mt-0.5 block text-[0.6rem] font-medium normal-case tracking-normal text-[#5f6d82] md:text-[0.66rem]">La de tu comprobante, no la de hoy</span>
                   <div className="mt-1 min-w-0">
                     <DateTimePicker max={createDefaultDateTime()} onChange={setTransactionDate} value={transactionDate} />
                   </div>
@@ -1048,7 +1109,7 @@ function AssetTypeSelectionView({ filters, onBack, onClose, onSelect, stepLabel 
 }
 
 function AssetSelectorView({ activeFilter, assets, filters, loading, lockedAssetType, onBack, onClose, onFilterChange, onQueryChange, onSelect, popularAssets, portfolioLabel, query, recentAssets, showFilterTabs, stepLabel }: { activeFilter: SelectorFilter; assets: AssetOption[]; filters: SelectorFilter[]; loading: boolean; lockedAssetType?: string; onBack?: () => void; onClose: () => void; onFilterChange: (value: SelectorFilter) => void; onQueryChange: (value: string) => void; onSelect: (asset: AssetOption) => void; popularAssets: PopularAssets; portfolioLabel: string; query: string; recentAssets: AssetOption[]; showFilterTabs: boolean; stepLabel: string }) {
-  if (activeFilter === "CRYPTO") return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Seleccionar Activo" /><CryptoSelector heading={<><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">Selecciona una moneda para registrar tu operación</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel} wallet</p></>} onChange={(crypto) => onSelect({ assetId: crypto.id, symbol: crypto.symbol.toUpperCase(), name: crypto.name, assetType: "CRYPTO", logoUrl: crypto.image ?? `https://assets.coingecko.com/coins/images/1/small/${crypto.id}.png`, supportedForTransactions: true, suggestedPrice: crypto.currentPrice })} value={null} /></div>;
+  if (activeFilter === "CRYPTO") return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Seleccionar Activo" /><CryptoSelector heading={<><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">Selecciona una moneda para registrar tu operación</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel}</p></>} onChange={(crypto) => onSelect({ assetId: crypto.id, symbol: crypto.symbol.toUpperCase(), name: crypto.name, assetType: "CRYPTO", logoUrl: crypto.image ?? `https://assets.coingecko.com/coins/images/1/small/${crypto.id}.png`, supportedForTransactions: true, suggestedPrice: crypto.currentPrice })} value={null} /></div>;
 
   const isBrowseMode = !query.trim();
   const visibleRecent = filterAssetsByType(recentAssets, activeFilter);
@@ -1062,7 +1123,7 @@ function AssetSelectorView({ activeFilter, assets, filters, loading, lockedAsset
         ]
       : [{ label: "Populares", assets }];
 
-  return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Seleccionar Activo" /><div className="px-4 pb-3 md:px-7 md:pb-6 md:pt-6"><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">Selecciona un activo para registrar tu operación</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel} wallet</p><div className="mt-0 rounded-[0.875rem] border border-[#252c36] bg-[#14191f] px-3 py-2 md:mt-5 md:rounded-[0.85rem] md:px-4 md:py-3"><div className="flex items-center gap-3"><Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#6f7a8f]" /><input aria-label="Buscar activo" className="w-full bg-transparent text-[0.875rem] text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]" onChange={(event) => onQueryChange(event.target.value)} placeholder="Buscar símbolo, empresa o activo" value={query} />{query ? <button className="text-[0.8125rem] font-medium text-[#7f8aa3] transition hover:text-white md:text-sm" onClick={() => onQueryChange("")} type="button">Limpiar</button> : null}</div></div>{showFilterTabs ? <div className="mt-3 flex flex-wrap gap-1.5 md:mt-4 md:gap-2">{filters.map((filter) => { const active = filter === activeFilter; return <button className={active ? "h-7 rounded-xl border border-[#2a313b] bg-[#1a2028] px-3 text-[0.75rem] font-semibold text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]" : "h-7 rounded-xl border border-[#1b2028] bg-[#101418] px-3 text-[0.75rem] font-semibold text-[#6f7a8f] transition hover:border-[#2a313b] hover:text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]"} disabled={Boolean(lockedAssetType)} key={filter} onClick={() => onFilterChange(filter)} type="button">{getFilterLabel(filter)}</button>; })}</div> : null}</div><div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-7 md:pb-7">
+  return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Seleccionar Activo" /><div className="px-4 pb-3 md:px-7 md:pb-6 md:pt-6"><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">Selecciona un activo para registrar tu operación</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel}</p><div className="mt-0 rounded-[0.875rem] border border-[#252c36] bg-[#14191f] px-3 py-2 md:mt-5 md:rounded-[0.85rem] md:px-4 md:py-3"><div className="flex items-center gap-3"><Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#6f7a8f]" /><input aria-label="Buscar activo" className="w-full bg-transparent text-[0.875rem] text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]" onChange={(event) => onQueryChange(event.target.value)} placeholder="Buscar símbolo, empresa o activo" value={query} />{query ? <button className="text-[0.8125rem] font-medium text-[#7f8aa3] transition hover:text-white md:text-sm" onClick={() => onQueryChange("")} type="button">Limpiar</button> : null}</div></div>{showFilterTabs ? <div className="mt-3 flex flex-wrap gap-1.5 md:mt-4 md:gap-2">{filters.map((filter) => { const active = filter === activeFilter; return <button className={active ? "h-7 rounded-xl border border-[#2a313b] bg-[#1a2028] px-3 text-[0.75rem] font-semibold text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]" : "h-7 rounded-xl border border-[#1b2028] bg-[#101418] px-3 text-[0.75rem] font-semibold text-[#6f7a8f] transition hover:border-[#2a313b] hover:text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]"} disabled={Boolean(lockedAssetType)} key={filter} onClick={() => onFilterChange(filter)} type="button">{getFilterLabel(filter)}</button>; })}</div> : null}</div><div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-7 md:pb-7">
     {isBrowseMode ? (
       <div className="space-y-4">
         {visibleRecent.length ? (
@@ -1082,7 +1143,7 @@ function AssetSelectorView({ activeFilter, assets, filters, loading, lockedAsset
         <div className="grid grid-cols-[1fr_auto] gap-4 px-2 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]"><span>Activo</span><span>Clase</span></div>
         {loading ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">Buscando activos...</p> : null}
         {!loading && !assets.length ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">No se encontraron activos para esa búsqueda.</p> : null}
-        <div className="space-y-1 md:space-y-1.5">{assets.map((asset) => <AssetRow asset={asset} key={`${asset.symbol}-${asset.assetType}`} onSelect={onSelect} />)}</div>
+        <div className="space-y-1 md:space-y-1.5">{assets.map((asset) => <AssetRow asset={asset} key={assetOptionKey(asset)} onSelect={onSelect} />)}</div>
       </>
     )}
   </div></div>;
@@ -1094,7 +1155,7 @@ function AssetGroupSection({ assets, label, onSelect }: { assets: AssetOption[];
       <p className="px-2 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]">{label}</p>
       <div className="space-y-1 md:space-y-1.5">
         {assets.map((asset) => (
-          <AssetRow asset={asset} key={`${label}-${asset.symbol}-${asset.assetType}`} onSelect={onSelect} />
+          <AssetRow asset={asset} key={`${label}-${assetOptionKey(asset)}`} onSelect={onSelect} />
         ))}
       </div>
     </div>
@@ -1103,6 +1164,17 @@ function AssetGroupSection({ assets, label, onSelect }: { assets: AssetOption[];
 
 function AssetRow({ asset, onSelect }: { asset: AssetOption; onSelect: (asset: AssetOption) => void }) {
   const disabled = !asset.supportedForTransactions;
+  // ADR-0041: Google-Finance-style context line. When the listing carries an
+  // exchange, show "Nombre · BMV (MX)"; otherwise keep the plain name. All
+  // listing fields are optional — render only what is present.
+  const marketLabel = asset.exchange
+    ? `${asset.exchange}${asset.country ? ` (${asset.country})` : ""}`
+    : null;
+  const subtitle = disabled
+    ? "Solo consulta, no transaccionable"
+    : marketLabel
+      ? `${asset.name} · ${marketLabel}`
+      : asset.name;
   return (
     <button
       className={`grid h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[0.625rem] border border-transparent bg-[#101418] px-3 py-2 text-left transition md:h-auto md:rounded-[0.9rem] md:py-3 ${disabled ? "cursor-not-allowed opacity-50" : "hover:border-[#232931] hover:bg-[#14191f]"}`}
@@ -1118,10 +1190,11 @@ function AssetRow({ asset, onSelect }: { asset: AssetOption; onSelect: (asset: A
             <span className="truncate text-[0.875rem] font-medium text-white md:text-[0.92rem]">{asset.name}</span>
             <span className="text-[0.6875rem] text-[#7f8aa3] md:text-[0.8rem]">{asset.symbol}</span>
           </div>
-          <p className="mt-0.5 truncate text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">{disabled ? "Solo consulta, no transaccionable" : asset.name}</p>
+          <p className="mt-0.5 truncate text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">{subtitle}</p>
         </div>
       </div>
       <div className="flex items-center gap-2 text-[0.8125rem] text-[#6f7a8f] md:gap-2.5 md:text-sm">
+        {asset.currency ? <span className="rounded-full border border-[#233b2f] bg-[#101a15] px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#58c08a] md:px-2.5 md:py-1 md:text-[0.64rem] md:tracking-[0.16em]">{asset.currency}</span> : null}
         <span className="rounded-full border border-[#232931] bg-[#14191f] px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#9daccc] md:px-2.5 md:py-1 md:text-[0.64rem] md:tracking-[0.16em]">{getFilterLabel(normalizeAssetType(asset.assetType) as SelectorFilter)}</span>
         {!disabled ? <span className="text-[1rem] leading-none text-[#7f8aa3] md:text-lg">&rsaquo;</span> : null}
       </div>
@@ -1255,12 +1328,23 @@ function matchesAssetQuery(asset: AssetOption, query: string) {
   return asset.symbol.toLowerCase().includes(normalizedQuery) || asset.name.toLowerCase().includes(normalizedQuery);
 }
 
+// ADR-0041: a listing is unique by assetId (symbol+mic), not by symbol — the
+// same ticker can list on two exchanges (e.g. NVDA·NASDAQ·USD and NVDA·BMV·MXN
+// for the SIC) and both must survive as distinct rows. Fall back to symbol+type
+// for rows without a distinguishing assetId (pre-ADR-0041 backends, recents,
+// directly-resolved candidates).
+function assetOptionKey(asset: AssetOption, normalizedType?: string) {
+  const type = normalizedType ?? normalizeAssetType(asset.assetType) ?? asset.assetType;
+  const id = asset.assetId?.trim();
+  return id ? `id:${id}` : `${asset.symbol}-${type}`;
+}
+
 function mergeAssetOptions(assets: AssetOption[]) {
   const map = new Map<string, AssetOption>();
 
   assets.forEach((asset) => {
     const normalizedType = normalizeAssetType(asset.assetType) ?? asset.assetType;
-    const key = `${asset.symbol}-${normalizedType}`;
+    const key = assetOptionKey(asset, normalizedType);
     const current = map.get(key);
 
     if (!current) {
@@ -1363,7 +1447,7 @@ function buildMergedSuggestions(assets: AssetOption[], logoRegistry: AssetLogoRe
     if (!asset?.symbol) return;
     const assetType = normalizeAssetType(asset.assetType) ?? asset.assetType;
     const logoUrl = asset.logoUrl ?? getAssetLogoFromRegistry(logoRegistry, asset.symbol, asset.assetType);
-    map.set(`${asset.symbol}-${assetType}`, { ...asset, assetType, logoUrl });
+    map.set(assetOptionKey(asset, assetType), { ...asset, assetType, logoUrl });
   });
   return Array.from(map.values());
 }

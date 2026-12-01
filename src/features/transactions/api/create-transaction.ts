@@ -18,6 +18,19 @@ export function toOffsetDateTime(localDateTimeInput: string): string {
   return `${localDateTimeInput}:00${sign}${hh}:${mm}`;
 }
 
+// Operation-date normalization (see operation-date.ts). Callers send EITHER
+// `localExecutionTime` (plaza wall-clock, passed through untouched — the backend
+// assigns the zone) OR `transactionDate` (a datetime-local value we turn into an
+// OffsetDateTime with the browser zone, for CRYPTO and legacy/transfer paths).
+// Only `transactionDate` is ever transformed; `localExecutionTime` must stay
+// offset-less or the backend rejects it (400).
+function withOperationDate<T extends { transactionDate?: string }>(payload: T): T {
+  if (payload.transactionDate) {
+    return { ...payload, transactionDate: toOffsetDateTime(payload.transactionDate) };
+  }
+  return payload;
+}
+
 function createIdempotencyKey() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
     return crypto.randomUUID();
@@ -42,7 +55,7 @@ export function createBuyTransaction(payload: BuyOrSellTransactionPayload, idemp
     method: "POST",
     auth: true,
     headers: withIdempotencyKey(idempotencyKey),
-    body: { ...payload, transactionDate: toOffsetDateTime(payload.transactionDate) },
+    body: withOperationDate(payload),
   });
 }
 
@@ -51,7 +64,7 @@ export function createSellTransaction(payload: BuyOrSellTransactionPayload, idem
     method: "POST",
     auth: true,
     headers: withIdempotencyKey(idempotencyKey),
-    body: { ...payload, transactionDate: toOffsetDateTime(payload.transactionDate) },
+    body: withOperationDate(payload),
   });
 }
 
@@ -60,7 +73,7 @@ export function createTransferTransaction(payload: TransferTransactionPayload, i
     method: "POST",
     auth: true,
     headers: withIdempotencyKey(idempotencyKey),
-    body: { ...payload, transactionDate: toOffsetDateTime(payload.transactionDate) },
+    body: withOperationDate(payload),
   });
 }
 
@@ -69,7 +82,7 @@ export function registerDividend(payload: RegisterDividendPayload, idempotencyKe
     method: "POST",
     auth: true,
     headers: withIdempotencyKey(idempotencyKey),
-    body: { ...payload, transactionDate: toOffsetDateTime(payload.transactionDate) },
+    body: withOperationDate(payload),
   });
 }
 
@@ -78,7 +91,7 @@ export function updateTransaction(transactionId: string, payload: UpdateTransact
     method: "PUT",
     auth: true,
     headers: withIdempotencyKey(),
-    body: { ...payload, transactionDate: toOffsetDateTime(payload.transactionDate) },
+    body: withOperationDate(payload),
   });
 }
 

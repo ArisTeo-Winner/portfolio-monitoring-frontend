@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { login } from "@/features/auth/api/login";
 import { persistSession } from "@/features/auth/lib/session";
+import { useSlowConnectionHint } from "@/features/auth/hooks/use-slow-connection-hint";
 import { loginSchema } from "@/core/validation/schemas/auth.schemas";
 import { mapApiError, mapZodError } from "@/core/validation/error-mapper";
 
@@ -22,6 +23,7 @@ export function LoginForm({ initialEmail = "" }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const showSlowHint = useSlowConnectionHint(pending);
 
   const disabled = useMemo(() => !email.trim() || !password.trim() || pending, [email, password, pending]);
 
@@ -101,6 +103,12 @@ export function LoginForm({ initialEmail = "" }: Props) {
       >
         {pending ? "Accediendo..." : "Acceder"}
       </Button>
+      {showSlowHint ? (
+        <p className="flex items-center justify-center gap-2 text-center text-[0.75rem] font-medium text-[#8896a8]" role="status">
+          <SpinnerIcon />
+          Conectando con el servidor… la primera vez puede tardar unos segundos.
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -146,6 +154,15 @@ function ArrowRightIcon() {
         strokeLinejoin="round"
         strokeWidth="2"
       />
+    </svg>
+  );
+}
+
+function SpinnerIcon() {
+  return (
+    <svg aria-hidden="true" className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3" />
     </svg>
   );
 }

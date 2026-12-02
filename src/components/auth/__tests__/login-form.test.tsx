@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { LoginForm } from "../login-form";
@@ -150,6 +150,36 @@ describe("LoginForm – successful login", () => {
     await fillAndSubmit("user@example.com", "Password1!");
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/portfolio"));
+  });
+});
+
+describe("LoginForm – slow backend (Render cold start)", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("shows the 'Conectando con el servidor…' hint only after the request outlasts the delay", () => {
+    // Simulate the backend never answering (cold start still waking): the login
+    // promise stays pending, so the form stays in its `pending` state.
+    mockedLogin.mockReturnValue(new Promise<string>(() => {}));
+
+    render(<LoginForm />);
+    fireEvent.change(getEmailInput(), { target: { value: "user@example.com" } });
+    fireEvent.change(getPasswordInput(), { target: { value: "Password1!" } });
+    fireEvent.click(screen.getByTestId("submit-login"));
+
+    // Fast path: nothing alarming is shown immediately.
+    expect(screen.queryByText(/Conectando con el servidor/i)).not.toBeInTheDocument();
+
+    // Once the request outlasts the 4s threshold, the reassuring hint appears.
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
+    expect(screen.getByText(/Conectando con el servidor/i)).toBeInTheDocument();
   });
 });
 

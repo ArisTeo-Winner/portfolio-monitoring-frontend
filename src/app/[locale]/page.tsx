@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { DemoDashboard } from "@/components/public/demo-dashboard";
+import { LandingPage } from "@/components/public/landing-page";
 
 export default function HomePage() {
   return (
     <Suspense fallback={null}>
-      <DemoDashboard />
+      <LandingPage />
     </Suspense>
   );
 }

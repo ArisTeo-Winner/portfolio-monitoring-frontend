@@ -230,7 +230,7 @@ function PortfolioCompactIntro({ onAddTransaction }: { onAddTransaction: () => v
         <p className="text-[0.72rem] font-medium uppercase tracking-[0.28em] text-[#17c784]">Portfolio tracker</p>
         <h1 className="text-[2rem] font-semibold tracking-[-0.05em] text-white md:text-[2.3rem]">Vista Consolidada</h1>
         <p className="max-w-[52rem] text-[0.92rem] leading-7 text-[#7f8aa3]">
-          Administra activos, sigue el rendimiento de tu wallet y mantén tu historial en un solo lugar.
+          Administra activos, sigue el rendimiento de tu portafolio y mantén tu historial en un solo lugar.
         </p>
       </div>
       <button

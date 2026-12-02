@@ -16,6 +16,7 @@ import {
 } from "@/features/portfolio/lib/range-utils";
 import { tokens } from "@/lib/design-tokens";
 import { formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
+import { useTranslations } from "next-intl";
 
 type TooltipState = {
   visible: boolean;
@@ -48,11 +49,16 @@ export function HoldingsChart({
   const [range, setRange] = useState<HistoryRange>("ALL");
   const [scaleMode, setScaleMode] = useState<"linear" | "log">("linear");
   const [isChartExpanded, setIsChartExpanded] = useState(true);
-  const { data, error, isLoading, fetchStatus } = usePortfolioHistory(range, portfolioId);
+  // ADR-0044 F2: the base/presentation currency is part of the cache identity, so
+  // switching USD↔MXN keys a fresh fetch instead of showing the previous currency's
+  // series/summary. Derived from the same envelope the money fields are shown in.
+  const displayCurrency = useMemo(() => resolveDisplayCurrency(entries[0]?.presentation), [entries]);
+  const t = useTranslations("holdings");
+  const { data, error, isLoading, fetchStatus } = usePortfolioHistory(range, portfolioId, displayCurrency);
   // ADR-0014: dividend-aware Total Return (price + income) over the whole
   // portfolio. Null on pre-ADR-0014 backends or an empty portfolio, in which
   // case the price-only "All-time Profit" card is shown instead.
-  const totalReturn = useTotalReturn();
+  const totalReturn = useTotalReturn(displayCurrency);
   // A query can retry into fetchStatus "paused" (e.g. offline, or the tab is
   // backgrounded mid-retry) without ever settling into `error` — treat that
   // as its own failure state so it never silently falls through to the
@@ -81,7 +87,7 @@ export function HoldingsChart({
 
   const totalValue = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.currentValue), 0), [entries]);
   // ADR-0010: entries + history arrive already in the backend's display currency.
-  const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
+  // `displayCurrency` is declared above (it also keys the history/summary caches).
   const [nowSeconds, setNowSeconds] = useState(0);
   useEffect(() => {
     setNowSeconds(Math.floor(Date.now() / 1000));
@@ -105,7 +111,7 @@ export function HoldingsChart({
   // header matches the Total Return card and includes realized gains from sells.
   const headlineProfit = totalReturn ? totalReturn.totalReturn : allTimeProfit;
   const headlineProfitPercent = totalReturn ? totalReturn.totalReturnPercent : profitPercent;
-  const headlineLabel = totalReturn ? "Rendimiento total" : "Ganancia histórica";
+  const headlineLabel = totalReturn ? t("totalReturn") : t("historicalGain");
   // Cost basis that the headline % reconciles against: the summary's total invested
   // (incl. sold positions) when Total Return is shown, else the entries' remaining cost.
   const headlineCostBasis = totalReturn ? totalReturn.costBasis : costBasis;
@@ -602,15 +608,15 @@ export function HoldingsChart({
           <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={allTimeProfit} />
         ) : (
           <StatCard
-            label="All-time Profit"
+            label={t("allTimeProfit")}
             tone={allTimeProfit >= 0 ? "emerald" : "rose"}
             value={formatSignedDisplayMoney(allTimeProfit, displayCurrency)}
             subvalue={`${profitPercent >= 0 ? "+" : ""}${profitPercent.toFixed(2)}%`}
           />
         )}
-        <StatCard label="Cost Basis" tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue="Average cost method" />
+        <StatCard label={t("costBasis")} tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue={t("averageCostMethod")} />
         <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
-          <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">Activos en ganancia</p>
+          <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("assetsInProfit")}</p>
           <div className="mt-3 flex items-end gap-2">
             <p className="text-[1.7rem] font-semibold tracking-[-0.05em] text-white">
               {profitBreakdown.profitable}

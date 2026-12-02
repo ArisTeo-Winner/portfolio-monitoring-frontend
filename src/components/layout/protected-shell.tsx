@@ -2,8 +2,10 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Messages } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import {
   ArrowUpRight,
   ArrowLeftRight,
@@ -45,10 +47,13 @@ import { isMercadosNavEnabled } from "@/lib/navigation/nav-features";
 import { getPortfolioNavBadge } from "@/lib/navigation/release-badges";
 import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
 
+type NavMessageKey = keyof Messages["nav"];
+
 type NavItem = {
   href: string;
-  label: string;
-  mobileLabel: string;
+  // i18n keys into the "nav" namespace (ADR-0048), resolved with `tNav` at render.
+  labelKey: NavMessageKey;
+  mobileLabelKey: NavMessageKey;
   description: string;
   icon: LucideIcon;
   badge?: string;
@@ -79,8 +84,13 @@ function normalizeBaseCurrency(value?: string | null): BaseCurrency {
 }
 
 export function ProtectedShell({ children }: { children: ReactNode }) {
+  // ADR-0048: locale-aware navigation primitives from @/i18n/navigation strip
+  // the /[locale] prefix in `pathname` and preserve the active locale on push/replace.
   const router = useRouter();
   const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const tNav = useTranslations("nav");
+  const locale = useLocale();
   const navRef = useRef<HTMLElement | null>(null);
   const marketsEnabled = isMercadosNavEnabled();
 
@@ -284,6 +294,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
       });
       setUser({ ...user, preferredCurrency: normalizeBaseCurrency(updated?.preferredCurrency ?? currency) });
       invalidatePortfolioCache();
+      // ADR-0044 F2: the history series and summary are now denominated in the base
+      // currency (value, cost and TWR/MWR all differ between USD and MXN), so drop
+      // their caches on a currency switch instead of letting the previous currency's
+      // figures linger for up to `staleTime`. Prefix match covers the currency suffix.
+      await queryClient.invalidateQueries({ queryKey: ["portfolio-history"] });
+      await queryClient.invalidateQueries({ queryKey: ["portfolio-summary"] });
       window.dispatchEvent(new Event("portfolio:refresh"));
       router.refresh();
       setActiveDropdown(null);
@@ -379,12 +395,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 return (
                   <span
                     className="inline-flex min-w-0 cursor-default items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium opacity-45 xl:px-3"
-                    key={item.label}
-                    title="Próximamente"
+                    key={item.href}
+                    title={tNav("soon")}
                   >
-                    <span className="whitespace-nowrap text-zinc-400">{item.label}</span>
+                    <span className="whitespace-nowrap text-zinc-400">{tNav(item.labelKey)}</span>
                     <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7f8aa3]">
-                      Soon
+                      {tNav("soon")}
                     </span>
                   </span>
                 );
@@ -398,9 +414,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                       : "font-medium text-zinc-400 hover:bg-[#111317] hover:text-white"
                   }`}
                   href={item.href}
-                  key={item.label}
+                  key={item.href}
                 >
-                  <span className="whitespace-nowrap">{item.label}</span>
+                  <span className="whitespace-nowrap">{tNav(item.labelKey)}</span>
                   {item.badge ? <NavBadge>{item.badge}</NavBadge> : null}
                 </Link>
               );
@@ -428,8 +444,24 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
               {activeDropdown === "locale" ? (
                 <DesktopPopover align="right">
                   <PopoverSectionTitle>Idioma</PopoverSectionTitle>
-                  <PopoverAction active>ES Español</PopoverAction>
-                  <PopoverAction disabled hint="Próximamente">US English</PopoverAction>
+                  <PopoverAction
+                    active={locale === "es"}
+                    onClick={() => {
+                      setActiveDropdown(null);
+                      router.replace(pathname, { locale: "es" });
+                    }}
+                  >
+                    ES Español
+                  </PopoverAction>
+                  <PopoverAction
+                    active={locale === "en"}
+                    onClick={() => {
+                      setActiveDropdown(null);
+                      router.replace(pathname, { locale: "en" });
+                    }}
+                  >
+                    EN English
+                  </PopoverAction>
                   <div className="my-2 border-t border-zinc-800/60" />
                   <PopoverSectionTitle>Moneda Base</PopoverSectionTitle>
                   {BASE_CURRENCY_OPTIONS.map((option) => (
@@ -766,7 +798,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   key={item.href}
                 >
                   <ItemIcon className="h-5 w-5 text-[#7D8596]" />
-                  <span className="text-[0.6875rem] font-medium text-[#7D8596]">{item.mobileLabel}</span>
+                  <span className="text-[0.6875rem] font-medium text-[#7D8596]">{tNav(item.mobileLabelKey)}</span>
                 </div>
               );
             }
@@ -785,7 +817,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 type="button"
               >
                 <ItemIcon className={`h-5 w-5 ${active ? "text-[#2ee59d]" : ""}`} />
-                <span className="text-[0.6875rem] font-medium">{item.mobileLabel}</span>
+                <span className="text-[0.6875rem] font-medium">{tNav(item.mobileLabelKey)}</span>
               </button>
             );
           })}
@@ -1065,31 +1097,31 @@ function buildPrimaryNav(_marketsEnabled: boolean): NavItem[] {
   return [
     {
       href: "/dashboard",
-      label: "Dashboard",
-      mobileLabel: "Inicio",
+      labelKey: "dashboard",
+      mobileLabelKey: "dashboardShort",
       description: "Resumen general de tu patrimonio",
       icon: Home,
     },
     {
       href: "/mercados",
-      label: "Mercados",
-      mobileLabel: "Mercados",
+      labelKey: "markets",
+      mobileLabelKey: "markets",
       description: "Radar de precios, tendencias y watchlist",
       icon: LineChart,
       comingSoon: true,
     },
     {
       href: "/portfolio",
-      label: "Portfolio",
-      mobileLabel: "Portafolio",
+      labelKey: "portfolio",
+      mobileLabelKey: "portfolio",
       description: "Holdings, rendimiento y distribución",
       icon: Briefcase,
       badge: getPortfolioNavBadge(),
     },
     {
       href: "/transactions",
-      label: "Transacciones",
-      mobileLabel: "Movimientos",
+      labelKey: "transactions",
+      mobileLabelKey: "transactionsShort",
       description: "Compras, ventas y actividad reciente",
       icon: ArrowLeftRight,
     },

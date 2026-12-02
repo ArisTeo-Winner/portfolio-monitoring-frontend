@@ -1,6 +1,8 @@
-import { NextResponse, type NextRequest } from "next/server";
+import createMiddleware from "next-intl/middleware";
+import { type NextRequest } from "next/server";
 
 import { buildContentSecurityPolicy } from "@/lib/security/content-security-policy";
+import { routing } from "@/i18n/routing";
 
 /**
  * Mints a cryptographically-random, base64-encoded nonce for a single request.
@@ -16,44 +18,36 @@ function generateNonce(): string {
   return btoa(binary);
 }
 
-export function middleware(request: NextRequest): NextResponse {
+// ADR-0048: locale routing (sub-path /es, /en). Composed below with the CSP.
+const intlMiddleware = createMiddleware(routing);
+
+/**
+ * Single middleware that does two jobs per request:
+ *  1. Locale routing via next-intl (redirect `/` → `/es`, rewrite `/es/...`).
+ *  2. Content-Security-Policy with a per-request nonce.
+ *
+ * Order matters: the nonce is written onto the *request* headers first, so
+ * next-intl forwards it on its rewrite and Next.js reads it to stamp the nonce
+ * onto its inline hydration scripts. The CSP is then set on the *response* so
+ * the browser actually enforces it.
+ */
+export function middleware(request: NextRequest) {
   const nonce = generateNonce();
   const contentSecurityPolicy = buildContentSecurityPolicy(nonce);
 
-  // Expose the CSP (and nonce) on the *request* headers so Next.js reads the
-  // nonce and stamps it onto its own inline hydration scripts as it renders.
-  const requestHeaders = new Headers(request.headers);
-  requestHeaders.set("x-nonce", nonce);
-  requestHeaders.set("Content-Security-Policy", contentSecurityPolicy);
+  request.headers.set("x-nonce", nonce);
+  request.headers.set("Content-Security-Policy", contentSecurityPolicy);
 
-  const response = NextResponse.next({
-    request: {
-      headers: requestHeaders,
-    },
-  });
+  const response = intlMiddleware(request);
 
-  // Set the CSP on the *response* so the browser actually enforces it.
   response.headers.set("Content-Security-Policy", contentSecurityPolicy);
 
   return response;
 }
 
 export const config = {
-  matcher: [
-    /*
-     * Run on every route except:
-     * - api            (Route Handlers, no HTML/scripts to protect)
-     * - _next/static   (immutable build assets)
-     * - _next/image    (optimized images)
-     * - favicon.ico    (static icon)
-     * and skip prefetch requests, which never render script tags.
-     */
-    {
-      source: "/((?!api|_next/static|_next/image|favicon.ico).*)",
-      missing: [
-        { type: "header", key: "next-router-prefetch" },
-        { type: "header", key: "purpose", value: "prefetch" },
-      ],
-    },
-  ],
+  // Run on everything except API route handlers, Next internals, and files with
+  // an extension (favicon.ico, icon.svg, images). This covers both locale
+  // routing and the CSP for HTML documents.
+  matcher: ["/((?!api|_next|.*\\..*).*)"],
 };

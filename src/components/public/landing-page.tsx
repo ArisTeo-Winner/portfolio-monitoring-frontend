@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { AuthDialog } from "@/components/auth/auth-dialog";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import {
   getCryptoMarketFeed,
   getGlobalMarketOverview,
@@ -35,7 +37,7 @@ const PARTNER_CHIPS = [
   "Kraken",
 ];
 
-export function DemoDashboard({
+export function LandingPage({
   initialAuthMode = "register",
   openOnLoad = false,
 }: {
@@ -115,6 +117,8 @@ export function DemoDashboard({
   const trending = useMemo(() => mapTrending(trendingAssets, assets).slice(0, 3), [assets, trendingAssets]);
   const compositeSeries = useMemo(() => buildCompositeSeries(previewAssets), [previewAssets]);
   const allocation = useMemo(() => buildAllocation(previewAssets), [previewAssets]);
+  const t = useTranslations("landing");
+  const tc = useTranslations("common");
 
   function openAuth(mode: Mode) {
     setAuthMode(mode);
@@ -141,12 +145,13 @@ export function DemoDashboard({
             </Link>
 
             <nav className="hidden items-center gap-8 text-sm font-medium text-[#9aa4b2] lg:flex">
-              <a className="transition hover:text-white" href="#features">Características</a>
-              <a className="transition hover:text-white" href="#integrations">Integraciones</a>
-              <a className="transition hover:text-white" href="#community">Comunidad</a>
+              <a className="transition hover:text-white" href="#features">{t("nav.features")}</a>
+              <a className="transition hover:text-white" href="#integrations">{t("nav.integrations")}</a>
+              <a className="transition hover:text-white" href="#community">{t("nav.community")}</a>
             </nav>
 
             <div className="flex items-center gap-3">
+              <LanguageSwitcher />
               <button
                 className="flex items-center justify-center rounded-lg bg-[#19c37d] px-4 py-2 text-sm font-bold text-[#04120c] transition hover:bg-[#28d389] sm:hidden"
                 data-testid="open-login-btn-mobile"
@@ -154,7 +159,7 @@ export function DemoDashboard({
                 suppressHydrationWarning
                 type="button"
               >
-                Iniciar sesión
+                {tc("signIn")}
               </button>
               <button
                 className="hidden text-sm font-medium text-[#d0d7e2] transition hover:text-white sm:inline-flex"
@@ -163,7 +168,7 @@ export function DemoDashboard({
                 suppressHydrationWarning
                 type="button"
               >
-                Iniciar sesión
+                {tc("signIn")}
               </button>
               <button
                 className="hidden items-center justify-center rounded-lg bg-[#19c37d] px-4 py-2 text-sm font-bold text-[#04120c] shadow-[0_18px_40px_rgba(25,195,125,0.22)] transition hover:bg-[#28d389] sm:flex"
@@ -171,7 +176,7 @@ export function DemoDashboard({
                 suppressHydrationWarning
                 type="button"
               >
-                Empieza gratis
+                {tc("getStarted")}
               </button>
             </div>
           </div>
@@ -201,20 +206,18 @@ export function DemoDashboard({
 
               <div className="inline-flex items-center gap-2 rounded-full border border-[#18231f] bg-[#0d1512] px-4 py-2 text-xs font-medium text-[#1fd68a] shadow-[inset_0_0_0_1px_rgba(31,214,138,0.08)]">
                 <PulseIcon className="h-4 w-4" />
-                Rastreo en tiempo real garantizado
+                {t("badge")}
               </div>
 
               <h1 className="mt-8 text-5xl font-extrabold leading-[0.95] tracking-[-0.06em] text-white md:text-7xl">
-                Centraliza tu cartera
+                {t("heroTitleLine1")}
                 <span className="mt-2 block bg-gradient-to-r from-[#28d389] via-[#21c87f] to-[#10a863] bg-clip-text text-transparent">
-                  en un solo lugar.
+                  {t("heroTitleLine2")}
                 </span>
               </h1>
 
               <p className="mx-auto mt-8 max-w-[820px] text-lg leading-9 text-[#8b95a5] md:text-[1.05rem]">
-                El portfolio tracker definitivo para inversores serios. Conecta tus exchanges
-                y brokers sin ceder la custodia de tus activos. Solo visualización y análisis
-                de alto rendimiento.
+                {t("heroSubtitle")}
               </p>
 
               <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
@@ -224,20 +227,20 @@ export function DemoDashboard({
                   suppressHydrationWarning
                   type="button"
                 >
-                  Crea tu cuenta gratis
+                  {t("ctaPrimary")}
                   <ArrowRightIcon className="h-5 w-5" />
                 </button>
                 <a
                   className="inline-flex min-w-[280px] items-center justify-center rounded-2xl bg-[#111317] px-7 py-4 text-lg font-semibold text-white shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] transition hover:bg-[#151a21]"
                   href="#preview"
                 >
-                  Explora la demo interactiva
+                  {t("ctaSecondary")}
                 </a>
               </div>
 
               <p className="mt-6 flex items-center justify-center gap-2 text-sm text-[#7d8fa3]">
                 <ShieldIcon className="h-4 w-4 text-[#1fd68a]" />
-                No es un exchange. Tus claves y fondos permanecen 100% seguros contigo.
+                {t("trust")}
               </p>
             </div>
           </div>
@@ -338,8 +341,8 @@ export function DemoDashboard({
                 Se conecta con tus plataformas favoritas.
               </h2>
               <p className="mt-4 max-w-[620px] text-base leading-8 text-[#7c8799]">
-                Estás entrando a una vista real: diferentes visualizaciones, feed de activos y
-                snapshots del mercado ya salen de tus rutas internas y proxies vivos.
+                Datos de mercado sincronizados en tiempo real para analizar tus posiciones
+                con precisión.
               </p>
               <ul className="mt-8 space-y-3 text-sm text-[#b4bdca]">
                 <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />Top gainer 24h: {gainers[0]?.name ?? "Sin dato"} con {formatSignedPercent(gainers[0]?.change24h)}</li>

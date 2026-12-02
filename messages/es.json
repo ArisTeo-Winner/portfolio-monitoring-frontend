@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "title": "Rastreador de Portafolio: Cripto, Bolsa y CETES | TRACKER",
+    "description": "Rastrea cripto, acciones, ETFs, CETES y dividendos en un solo lugar. Precios en vivo, rendimiento y distribución de tu portafolio — sin ceder la custodia."
+  },
+  "common": {
+    "appName": "TRACKER",
+    "signIn": "Iniciar sesión",
+    "getStarted": "Empieza gratis"
+  },
+  "languageSwitcher": {
+    "label": "Idioma",
+    "es": "Español",
+    "en": "English"
+  },
+  "nav": {
+    "dashboard": "Inicio",
+    "dashboardShort": "Inicio",
+    "markets": "Mercados",
+    "portfolio": "Portafolio",
+    "transactions": "Transacciones",
+    "transactionsShort": "Movimientos",
+    "soon": "Próximamente"
+  },
+  "holdings": {
+    "totalReturn": "Rendimiento total",
+    "historicalGain": "Ganancia histórica",
+    "allTimeProfit": "Ganancia total",
+    "costBasis": "Costo base",
+    "averageCostMethod": "Costo promedio",
+    "assetsInProfit": "Activos en ganancia"
+  },
+  "landing": {
+    "nav": {
+      "features": "Características",
+      "integrations": "Integraciones",
+      "community": "Comunidad"
+    },
+    "badge": "Rastreo en tiempo real garantizado",
+    "heroTitleLine1": "Centraliza tu portafolio",
+    "heroTitleLine2": "en un solo lugar.",
+    "heroSubtitle": "La herramienta definitiva para seguir tu portafolio, pensada para inversores serios. Conecta tus exchanges y brokers sin ceder la custodia de tus activos. Solo visualización y análisis de alto rendimiento.",
+    "ctaPrimary": "Crea tu cuenta gratis",
+    "ctaSecondary": "Explora la demo interactiva",
+    "trust": "No es un exchange. Tus claves y fondos permanecen 100% seguros contigo."
+  }
+}

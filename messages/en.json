@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "title": "Portfolio Tracker — Crypto, Stocks, ETFs & Bonds",
+    "description": "Track crypto, stocks, ETFs, bonds and dividends in one place. Live prices, performance and allocation for your whole portfolio — you keep custody."
+  },
+  "common": {
+    "appName": "TRACKER",
+    "signIn": "Sign in",
+    "getStarted": "Get started"
+  },
+  "languageSwitcher": {
+    "label": "Language",
+    "es": "Español",
+    "en": "English"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "dashboardShort": "Home",
+    "markets": "Markets",
+    "portfolio": "Portfolio",
+    "transactions": "Transactions",
+    "transactionsShort": "Activity",
+    "soon": "Soon"
+  },
+  "holdings": {
+    "totalReturn": "Total return",
+    "historicalGain": "Historical gain",
+    "allTimeProfit": "All-time profit",
+    "costBasis": "Cost basis",
+    "averageCostMethod": "Average cost method",
+    "assetsInProfit": "Assets in profit"
+  },
+  "landing": {
+    "nav": {
+      "features": "Features",
+      "integrations": "Integrations",
+      "community": "Community"
+    },
+    "badge": "Real-time tracking, guaranteed",
+    "heroTitleLine1": "All your portfolio",
+    "heroTitleLine2": "in one place.",
+    "heroSubtitle": "The definitive portfolio tracker for serious investors. Connect your exchanges and brokers without giving up custody of your assets. Visualization and high-performance analytics only.",
+    "ctaPrimary": "Create your free account",
+    "ctaSecondary": "Explore the interactive demo",
+    "trust": "Not an exchange. Your keys and funds stay 100% with you."
+  }
+}

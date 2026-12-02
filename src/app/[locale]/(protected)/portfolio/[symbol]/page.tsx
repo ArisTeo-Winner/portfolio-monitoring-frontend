@@ -26,6 +26,7 @@ import { readPortfolioPreferences, type PortfolioPreference } from "@/features/p
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
 import { getUserTransactions } from "@/features/transactions/api/get-transactions";
 import type { TransactionResponse } from "@/features/transactions/types/transaction.types";
+import { tradeDateLabel } from "@/features/transactions/lib/transaction-datetime";
 import { ApiError } from "@/lib/api/problem-details";
 import { formatCurrency, formatFeeCurrency, formatQuantity } from "@/lib/utils/format";
 import { computePortfolioTotals, formatDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
@@ -446,7 +447,7 @@ function AssetTransactionsSection({
                         {formatTransactionType(transaction.transactionType)}
                       </p>
                       <p className="mt-0.5 text-[0.74rem] text-[#7f8aa3]">
-                        {formatDateTime(transaction.transactionDate)}
+                        {tradeDateLabel(transaction)}
                       </p>
                     </div>
                   </div>
@@ -521,16 +522,6 @@ function HoldingDetailSkeleton() {
       </div>
     </section>
   );
-}
-
-function formatDateTime(value: string) {
-  return new Date(value).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
 }
 
 function formatTransactionType(value: string) {

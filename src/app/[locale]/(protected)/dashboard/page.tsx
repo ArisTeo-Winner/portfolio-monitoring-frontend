@@ -11,6 +11,7 @@ import { getUsdMxnRateCached } from "@/features/marketdata/api/get-usd-mxn-rate"
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
 import { getUserTransactions } from "@/features/transactions/api/get-transactions";
 import type { TransactionResponse } from "@/features/transactions/types/transaction.types";
+import { formatTradeDate } from "@/features/transactions/lib/transaction-datetime";
 import { ApiError } from "@/lib/api/problem-details";
 import { formatCurrency, formatQuantity } from "@/lib/utils/format";
 import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
@@ -107,7 +108,7 @@ export default function DashboardPage() {
   // ADR-0014: show the complete Rendimiento total (realized + unrealized + dividends)
   // and the matching cost basis from the summary, so the % reconciles. Falls back
   // to the entries' unrealized figure on pre-ADR-0014 backends.
-  const totalReturn = useTotalReturn();
+  const totalReturn = useTotalReturn(displayCurrency);
   const totalProfit = totalReturn ? totalReturn.totalReturn : entriesUnrealized;
   const totalInvested = totalReturn ? totalReturn.costBasis : entriesInvested;
   const changePercent = totalReturn ? totalReturn.totalReturnPercent : entriesInvested > 0 ? (entriesUnrealized / entriesInvested) * 100 : 0;
@@ -719,11 +720,10 @@ function resolveAssetLogo(
 
 function formatActivityMeta(transaction: TransactionResponse) {
   const exchange = transaction.notes?.trim() ? transaction.notes : "Sin nota";
-  const date = new Date(transaction.transactionDate).toLocaleDateString("es-MX", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
+  // ADR fecha de operación: show the operation date from the binomial
+  // (localExecutionTime + plaza), not transactionDate in the browser zone.
+  const { dateLabel, zoneTag } = formatTradeDate(transaction);
+  const date = zoneTag ? `${dateLabel} (${zoneTag})` : dateLabel;
   return `${date} - ${exchange}`;
 }
 

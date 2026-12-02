@@ -56,8 +56,8 @@ export function PortfolioSidebar({
                 <PulseIcon className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[0.95rem] font-semibold text-white">Overview</p>
-                <p className="mt-1 text-[0.78rem] text-[#7f8aa3]">Vista consolidada de tu wallet</p>
+                <p className="text-[0.95rem] font-semibold text-white">Resumen</p>
+                <p className="mt-1 text-[0.78rem] text-[#7f8aa3]">Vista consolidada de tu portafolio</p>
               </div>
             </div>
           </button>

@@ -27,10 +27,15 @@ declare const messages: {
   },
   "holdings": {
     "totalReturn": "Rendimiento total",
-    "historicalGain": "Ganancia histórica",
     "allTimeProfit": "Ganancia total",
-    "costBasis": "Costo base",
-    "averageCostMethod": "Costo promedio",
+    "unrealizedPnl": "Ganancia no realizada",
+    "unrealizedShort": "No realizada",
+    "realizedShort": "Realizada",
+    "dividendsNet": "Dividendos netos",
+    "totalInvested": "Total invertido",
+    "totalInvestedHint": "Incluye posiciones vendidas",
+    "openCostBasis": "Costo de posiciones abiertas",
+    "averageCostMethod": "Método: costo promedio",
     "assetsInProfit": "Activos en ganancia"
   },
   "landing": {

@@ -24,10 +24,15 @@
   },
   "holdings": {
     "totalReturn": "Total return",
-    "historicalGain": "Historical gain",
     "allTimeProfit": "All-time profit",
-    "costBasis": "Cost basis",
-    "averageCostMethod": "Average cost method",
+    "unrealizedPnl": "Unrealized gain",
+    "unrealizedShort": "Unrealized",
+    "realizedShort": "Realized",
+    "dividendsNet": "Net dividends",
+    "totalInvested": "Total invested",
+    "totalInvestedHint": "Includes sold positions",
+    "openCostBasis": "Cost of open positions",
+    "averageCostMethod": "Method: average cost",
     "assetsInProfit": "Assets in profit"
   },
   "landing": {

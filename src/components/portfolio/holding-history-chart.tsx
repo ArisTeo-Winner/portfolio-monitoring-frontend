@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
 import type { TransactionResponse } from "@/features/transactions/types/transaction.types";
 import { tokens } from "@/lib/design-tokens";
@@ -43,10 +44,12 @@ export function HoldingHistoryChart({
   const chartState = useMemo(() => buildChartState(visiblePoints), [visiblePoints]);
   const hasHistoricalData = allPoints.length > 1 && transactions.length > 0;
 
+  const t = useTranslations("holdings");
   const displayCurrency = resolveDisplayCurrency(entry.presentation);
-  const historicalGain = Number(entry.totalProfitLoss);
-  const baseCost = Number(entry.totalInvested);
-  const historicalPercent = baseCost > 0 ? (historicalGain / baseCost) * 100 : 0;
+  // entry.totalProfitLoss = current value − open cost: unrealized gain of this position.
+  const unrealizedGain = Number(entry.totalProfitLoss);
+  const openCost = Number(entry.totalInvested);
+  const unrealizedPercent = openCost > 0 ? (unrealizedGain / openCost) * 100 : 0;
   const activePointIndex = hoveredIndex ?? Math.max(0, chartState.points.length - 1);
   const activePoint = chartState.points[activePointIndex];
 
@@ -57,11 +60,13 @@ export function HoldingHistoryChart({
           <p className="text-[0.74rem] font-medium uppercase tracking-[0.24em] text-fintech-positive">Comparación temporal</p>
           <h2 className="mt-3 text-[1.75rem] font-semibold tracking-[-0.05em] text-white">Historial de Holdings</h2>
           <div className="mt-3 flex flex-col gap-2 text-[0.94rem] sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-            <span className={historicalGain >= 0 ? "font-semibold text-[#22c55e]" : "font-semibold text-[#ff6b6b]"}>
-              Ganancia histórica: {formatSignedDisplayMoney(historicalGain, displayCurrency)} ({historicalPercent >= 0 ? "+" : ""}
-              {historicalPercent.toFixed(2)}%)
+            <span className={unrealizedGain >= 0 ? "font-semibold text-[#22c55e]" : "font-semibold text-[#ff6b6b]"}>
+              {t("unrealizedPnl")}: {formatSignedDisplayMoney(unrealizedGain, displayCurrency)} ({unrealizedPercent >= 0 ? "+" : ""}
+              {unrealizedPercent.toFixed(2)}%)
             </span>
-            <span className="font-medium text-[#8fa0b8]">Costo base: {formatDisplayMoney(baseCost, displayCurrency)}</span>
+            <span className="font-medium text-[#8fa0b8]">
+              {t("openCostBasis")}: {formatDisplayMoney(openCost, displayCurrency)}
+            </span>
           </div>
         </div>
 

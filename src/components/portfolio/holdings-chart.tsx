@@ -100,21 +100,26 @@ export function HoldingsChart({
     }
     return raw;
   }, [data?.series, range, totalValue, nowSeconds]);
-  const allTimeProfit = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalProfitLoss), 0), [entries]);
-  const costBasis = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalInvested), 0), [entries]);
-  // Color based on all-time profit/loss from entries (cost basis vs current value),
+  // Σ entry.totalProfitLoss is UNREALIZED gain only (current value − open cost); it
+  // is not the backend's allTimeProfit (realized + unrealized). See PRD FTS §7.1.
+  const unrealizedProfit = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalProfitLoss), 0), [entries]);
+  const openCostBasis = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalInvested), 0), [entries]);
+  // Color based on unrealized profit/loss from entries (open cost vs current value),
   // not on the historical series comparison which can be misleading when the
   // first non-zero point is a small early position.
-  const profitPercent = costBasis > 0 ? (allTimeProfit / costBasis) * 100 : 0;
+  const profitPercent = openCostBasis > 0 ? (unrealizedProfit / openCostBasis) * 100 : 0;
   // ADR-0014: when the backend Total Return (realized + unrealized) is available,
   // the headline shows it instead of the entries-only unrealized figure — so the
   // header matches the Total Return card and includes realized gains from sells.
-  const headlineProfit = totalReturn ? totalReturn.totalReturn : allTimeProfit;
+  const headlineProfit = totalReturn ? totalReturn.totalReturn : unrealizedProfit;
   const headlineProfitPercent = totalReturn ? totalReturn.totalReturnPercent : profitPercent;
-  const headlineLabel = totalReturn ? t("totalReturn") : t("historicalGain");
-  // Cost basis that the headline % reconciles against: the summary's total invested
-  // (incl. sold positions) when Total Return is shown, else the entries' remaining cost.
-  const headlineCostBasis = totalReturn ? totalReturn.costBasis : costBasis;
+  const headlineLabel = totalReturn ? t("totalReturn") : t("unrealizedPnl");
+  // The amount the headline % reconciles against, labelled by what it really is:
+  // the summary's cumulative buys (incl. sold positions) when Total Return is shown,
+  // else the entries' open-position cost. Two concepts → two labels.
+  const headlineCostBasis = totalReturn ? totalReturn.costBasis : openCostBasis;
+  const headlineCostLabel = totalReturn ? t("totalInvested") : t("openCostBasis");
+  const headlineCostHint = totalReturn ? t("totalInvestedHint") : t("averageCostMethod");
   const isProfit = headlineProfit >= 0;
   const lineColor = isProfit ? POSITIVE_COLOR : NEGATIVE_COLOR;
   const profitBreakdown = useMemo(() => {
@@ -383,7 +388,7 @@ export function HoldingsChart({
                 </strong>
               </span>
               <span>
-                Costo base: <strong className="text-white">{formatDisplayMoney(headlineCostBasis, displayCurrency)}</strong>
+                {headlineCostLabel}:{" "}<strong className="text-white">{formatDisplayMoney(headlineCostBasis, displayCurrency)}</strong>
               </span>
               {data?.meta.partial ? (
                 <span className="text-[0.82rem] font-medium text-[#e9b872]">
@@ -605,16 +610,16 @@ export function HoldingsChart({
 
       <div className="grid gap-4 max-sm:hidden">
         {totalReturn ? (
-          <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={allTimeProfit} />
+          <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={unrealizedProfit} />
         ) : (
           <StatCard
-            label={t("allTimeProfit")}
-            tone={allTimeProfit >= 0 ? "emerald" : "rose"}
-            value={formatSignedDisplayMoney(allTimeProfit, displayCurrency)}
+            label={t("unrealizedPnl")}
+            tone={unrealizedProfit >= 0 ? "emerald" : "rose"}
+            value={formatSignedDisplayMoney(unrealizedProfit, displayCurrency)}
             subvalue={`${profitPercent >= 0 ? "+" : ""}${profitPercent.toFixed(2)}%`}
           />
         )}
-        <StatCard label={t("costBasis")} tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue={t("averageCostMethod")} />
+        <StatCard label={headlineCostLabel} tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue={headlineCostHint} />
         <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
           <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("assetsInProfit")}</p>
           <div className="mt-3 flex items-end gap-2">
@@ -737,6 +742,7 @@ function formatTooltipDate(unixTimestamp: number) {
 }
 
 function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number }) {
+  const t = useTranslations("holdings");
   const { price, income, totalReturn, totalReturnPercent, currency } = breakdown;
   // Prefer the backend split; until realizedPnl/unrealizedPnl ship, derive it so
   // the three lines still reconcile to the total: unrealized is the entries' sum
@@ -747,7 +753,7 @@ function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalRe
   const valueClass = positive ? "text-fintech-positive" : "text-fintech-negative";
   return (
     <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
-      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">Rendimiento total</p>
+      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("totalReturn")}</p>
       <div className="mt-3 flex items-baseline gap-2">
         <p className={`text-[1.35rem] font-semibold tracking-[-0.04em] tabular-nums ${valueClass}`}>
           {formatSignedDisplayMoney(totalReturn, currency)}
@@ -757,9 +763,9 @@ function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalRe
         </span>
       </div>
       <div className="mt-3 space-y-1.5 border-t border-[#1b1f27] pt-3">
-        <TotalReturnRow label="No realizada" value={formatSignedDisplayMoney(unrealized, currency)} />
-        <TotalReturnRow label="Realizada" value={formatSignedDisplayMoney(realized, currency)} />
-        <TotalReturnRow label="Dividendos" value={formatSignedDisplayMoney(income, currency)} />
+        <TotalReturnRow label={t("unrealizedShort")} value={formatSignedDisplayMoney(unrealized, currency)} />
+        <TotalReturnRow label={t("realizedShort")} value={formatSignedDisplayMoney(realized, currency)} />
+        <TotalReturnRow label={t("dividendsNet")} value={formatSignedDisplayMoney(income, currency)} />
       </div>
     </article>
   );

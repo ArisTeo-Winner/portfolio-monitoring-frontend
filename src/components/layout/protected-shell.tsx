@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import type { Messages } from "next-intl";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import {
   ArrowUpRight,
   ArrowLeftRight,
@@ -16,6 +17,7 @@ import {
   Globe,
   Home,
   Key,
+  Languages,
   LineChart,
   LogOut,
   Menu,
@@ -69,13 +71,15 @@ type ActiveDropdown =
   | null;
 
 type BaseCurrency = "USD" | "EUR" | "MXN";
+type AppLocale = (typeof routing.locales)[number];
 
-const BASE_CURRENCY_OPTIONS: { code: BaseCurrency; label: string; available: boolean }[] = [
-  { code: "USD", label: "USD - Dólar", available: true },
+// Labels live in `preferencesMenu.currency.<code>` (ADR-0048).
+const BASE_CURRENCY_OPTIONS: { code: BaseCurrency; available: boolean }[] = [
+  { code: "USD", available: true },
   // EUR is not supported by the presentation-currency layer yet (no USD/EUR FX
   // pair in v1), mirroring the disabled option in account settings.
-  { code: "EUR", label: "EUR - Euro", available: false },
-  { code: "MXN", label: "MXN - Peso Mex", available: true },
+  { code: "EUR", available: false },
+  { code: "MXN", available: true },
 ];
 
 function normalizeBaseCurrency(value?: string | null): BaseCurrency {
@@ -90,6 +94,8 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const queryClient = useQueryClient();
   const tNav = useTranslations("nav");
+  const tLang = useTranslations("languageSwitcher");
+  const tPrefs = useTranslations("preferencesMenu");
   const locale = useLocale();
   const navRef = useRef<HTMLElement | null>(null);
   const marketsEnabled = isMercadosNavEnabled();
@@ -304,11 +310,23 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
       router.refresh();
       setActiveDropdown(null);
     } catch {
-      setCurrencyError("No se pudo cambiar la moneda base. Intenta de nuevo.");
+      setCurrencyError(tPrefs("currencyError"));
     } finally {
       setSavingCurrency(null);
     }
   }
+
+  // ADR-0048: same page, only the locale segment changes (desktop popover + mobile menu).
+  const handleLocaleChange = useCallback(
+    (next: AppLocale) => {
+      setActiveDropdown(null);
+      setIsMobileMenuOpen(false);
+      if (next !== locale) {
+        router.replace(pathname, { locale: next });
+      }
+    },
+    [locale, pathname, router],
+  );
 
   const handleMobileNavigation = useCallback(
     (href: string) => {
@@ -436,44 +454,37 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <div className="relative">
               <DesktopIconButton
                 active={activeDropdown === "locale"}
-                ariaLabel="Idioma y moneda"
+                ariaLabel={tPrefs("trigger")}
                 onClick={() => toggleDropdown("locale")}
               >
                 <Globe className="h-5 w-5" />
               </DesktopIconButton>
               {activeDropdown === "locale" ? (
                 <DesktopPopover align="right">
-                  <PopoverSectionTitle>Idioma</PopoverSectionTitle>
-                  <PopoverAction
-                    active={locale === "es"}
-                    onClick={() => {
-                      setActiveDropdown(null);
-                      router.replace(pathname, { locale: "es" });
-                    }}
-                  >
-                    ES Español
-                  </PopoverAction>
-                  <PopoverAction
-                    active={locale === "en"}
-                    onClick={() => {
-                      setActiveDropdown(null);
-                      router.replace(pathname, { locale: "en" });
-                    }}
-                  >
-                    EN English
-                  </PopoverAction>
+                  <PopoverSectionTitle>{tLang("label")}</PopoverSectionTitle>
+                  {routing.locales.map((code) => (
+                    <PopoverAction
+                      active={locale === code}
+                      key={code}
+                      onClick={() => handleLocaleChange(code)}
+                      testId={`locale-option-${code}`}
+                    >
+                      {/* Language names are endonyms (same in every locale). */}
+                      {code.toUpperCase()} {tLang(code)}
+                    </PopoverAction>
+                  ))}
                   <div className="my-2 border-t border-zinc-800/60" />
-                  <PopoverSectionTitle>Moneda Base</PopoverSectionTitle>
+                  <PopoverSectionTitle>{tPrefs("baseCurrency")}</PopoverSectionTitle>
                   {BASE_CURRENCY_OPTIONS.map((option) => (
                     <PopoverAction
                       active={option.code === baseCurrency}
                       disabled={!option.available || !user || savingCurrency !== null}
-                      hint={!option.available ? "No disponible" : savingCurrency === option.code ? "Guardando..." : undefined}
+                      hint={!option.available ? tPrefs("unavailable") : savingCurrency === option.code ? tPrefs("saving") : undefined}
                       key={option.code}
                       onClick={() => void handleBaseCurrencyChange(option.code)}
                       testId={`base-currency-${option.code.toLowerCase()}`}
                     >
-                      {option.label}
+                      {tPrefs(`currency.${option.code}`)}
                     </PopoverAction>
                   ))}
                   {currencyError ? (
@@ -718,11 +729,18 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 
               <ProfileSectionLabel>Preferencias</ProfileSectionLabel>
               <div>
+                <ProfileLanguageRow
+                  activeLocale={locale}
+                  icon={<Languages className="h-[18px] w-[18px]" />}
+                  label={tLang("label")}
+                  onSelect={handleLocaleChange}
+                  optionLabel={(code) => tLang(code)}
+                />
                 <ProfileRow
                   icon={<Globe className="h-[18px] w-[18px]" />}
-                  label="Moneda base"
+                  label={tPrefs("baseCurrency")}
                   onClick={() => handleMobileNavigation("/settings/account")}
-                  value={BASE_CURRENCY_OPTIONS.find((option) => option.code === baseCurrency)?.label}
+                  value={tPrefs(`currency.${baseCurrency}`)}
                 />
                 <ProfileRow
                   icon={<Moon className="h-[18px] w-[18px]" />}
@@ -1081,6 +1099,54 @@ function ProfileRow({
       {value ? <span className="max-w-[48%] truncate text-right text-[0.8125rem] text-zinc-500">{value}</span> : null}
       <ChevronDown className="h-4 w-4 shrink-0 -rotate-90 text-zinc-700" />
     </button>
+  );
+}
+
+function ProfileLanguageRow({
+  activeLocale,
+  icon,
+  label,
+  onSelect,
+  optionLabel,
+}: {
+  activeLocale: string;
+  icon: ReactNode;
+  label: string;
+  onSelect: (locale: AppLocale) => void;
+  optionLabel: (locale: AppLocale) => string;
+}) {
+  return (
+    <div className="flex min-h-12 w-full items-center gap-3 border-b border-zinc-800/60 py-2.5">
+      <span className="shrink-0 text-zinc-500">{icon}</span>
+      <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-zinc-100" id="mobile-language-label">
+        {label}
+      </span>
+      <div
+        aria-labelledby="mobile-language-label"
+        className="inline-flex shrink-0 items-center rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
+        data-testid="mobile-language-switcher"
+        role="group"
+      >
+        {routing.locales.map((code) => {
+          const active = code === activeLocale;
+          return (
+            <button
+              aria-label={optionLabel(code)}
+              aria-pressed={active}
+              className={`min-h-8 rounded-md px-3 text-xs font-semibold uppercase tracking-[0.08em] transition ${
+                active ? "bg-emerald-500 text-[#04120c]" : "text-zinc-400 active:bg-zinc-800 active:text-white"
+              }`}
+              data-testid={`mobile-locale-option-${code}`}
+              key={code}
+              onClick={() => onSelect(code)}
+              type="button"
+            >
+              {code}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 

@@ -13,6 +13,18 @@
     "es": "Español",
     "en": "English"
   },
+  "preferencesMenu": {
+    "trigger": "Idioma y moneda",
+    "baseCurrency": "Moneda base",
+    "unavailable": "No disponible",
+    "saving": "Guardando…",
+    "currencyError": "No se pudo cambiar la moneda base. Intenta de nuevo.",
+    "currency": {
+      "USD": "USD - Dólar",
+      "EUR": "EUR - Euro",
+      "MXN": "MXN - Peso mexicano"
+    }
+  },
   "nav": {
     "dashboard": "Inicio",
     "dashboardShort": "Inicio",

@@ -109,7 +109,7 @@ de un nombre. Hoy hay 46 archivos en la lista legacy de `react/jsx-no-literals` 
 | Q1 | ~~¿Qué calcula el backend en `costBasis` y P&L?~~ **Resuelta (§7.1)** | Backend | — |
 | Q2 | ~~¿"Ganancia histórica" y "Ganancia total" son el mismo concepto?~~ **Resuelta (§7.1)**: no | Producto / Backend | — |
 | Q8 | ¿El % de ganancia debe dividirse entre el total comprado histórico (actual) o entre el costo de las posiciones abiertas? | Producto / Finanzas | No — pero define la definición del concepto |
-| Q3 | ¿Dónde vive el servicio: este repo (BFF) o Spring Boot? | Dueño del producto / Backend | **Sí** — R5, R6 |
+| Q3 | ~~¿Dónde vive el servicio: este repo (BFF) o Spring Boot?~~ **Resuelta (2026-12-03):** Spring Boot (Epic D1, ADR-0049 del backend). El BFF solo valida y reenvía | Dueño del producto / Backend | — |
 | Q4 | ¿Quién aprueba conceptos (responsable de terminología)? | Dueño del producto | No |
 | Q5 | ¿Se agrega "nivel del inversor" al perfil? ¿Cuántos niveles? | Producto / Backend | No (P1) |
 | Q6 | ¿Término para renta fija fuera de MX? | Producto / Finanzas | No |
@@ -156,13 +156,13 @@ promedio" queda como nombre del **método** (`fin.method.averageCost`), no de un
 ## 8. Timeline Considerations
 
 - **Sin fecha límite dura** conocida.
-- **Dependencias:** Q1/Q2 resueltas (§7.1); Q3 define dónde se implementa la entrega. La extracción del "lote de inglés" pendiente (ADR-0048 #1) debe esperar al lote de conceptos para no renombrar claves después. La integración de Tolgee (R13) va **después** del registro.
+- **Dependencias:** Q1/Q2 resueltas (§7.1); Q3 resuelta: la entrega se implementa en Spring Boot. La extracción del "lote de inglés" pendiente (ADR-0048 #1) debe esperar al lote de conceptos para no renombrar claves después. La integración de Tolgee (R13) va **después** del registro.
 
 | Fase | Contenido | Requisitos | Depende de |
 |---|---|---|---|
 | 0 | Línea base + prueba de comprensión inicial | §6 | Q7 |
-| 1 | Núcleo: registro, resolución, versionado, ADR-0049 | R1, R2, R4 | — |
-| 2 | Entrega: caché, API de componentes, definición | R5, R6, R7, R9 | Q3 |
+| 1 | Núcleo: registro, resolución, versionado (ADR-0049, repo backend `crypto-portfolio-monitoring`) | R1, R2, R4 | — |
+| 2 | Entrega: caché, API de componentes, definición | R5, R6, R7, R9 | Fase 1 |
 | 3 | Candados: prohibidos + lint anti-hardcode | R3, R8 | Fase 1 |
 | 4 | Migración de pantallas MVP | R10 | Fases 1–3 |
 | 5 | Fast follow: nivel, deprecación, glosario Tolgee | R11–R13 | Q5 |

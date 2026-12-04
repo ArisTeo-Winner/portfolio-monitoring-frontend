@@ -5,8 +5,6 @@ import { loginAs, mockBackendAPIs } from "./helpers";
 // Each describe uses page.setViewportSize() intentionally and is pinned to the
 // xs-mobile project so the test runs exactly once (not 5× across all projects).
 
-const FAKE_ACCESS_TOKEN = "eyJhbGciOiJIUzI1NiJ9.dGVzdA.dGVzdA";
-
 async function mockSessionsAPI(page: Page) {
   await page.route(/\/api\/v1\/me\/sessions/, (route) =>
     route.fulfill({

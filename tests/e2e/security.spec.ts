@@ -10,10 +10,6 @@ async function dumpLocalStorage(page: Parameters<typeof loginAs>[0]) {
   return page.evaluate(() => JSON.stringify(localStorage));
 }
 
-async function dumpSessionStorage(page: Parameters<typeof loginAs>[0]) {
-  return page.evaluate(() => JSON.stringify(sessionStorage));
-}
-
 // ─── 1. TOKEN STORAGE ──────────────────────────────────────────────────────
 
 test.describe("Security: Token Storage", () => {

@@ -40,6 +40,7 @@ const eslintConfig = [
   {
     ignores: [
       ".next-build/**",
+      ".next-e2e/**",
       ".claude/**",
       "playwright-report*/**",
       "blob-report/**",
@@ -81,6 +82,13 @@ const eslintConfig = [
     files: ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "tests/**"],
     rules: {
       "react/jsx-no-literals": "off",
+    },
+  },
+  {
+    // Node CLI scripts report to stdout by design; they never ship to the browser.
+    files: ["scripts/**"],
+    rules: {
+      "no-console": "off",
     },
   },
 ];

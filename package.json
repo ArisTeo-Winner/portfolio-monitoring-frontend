@@ -29,10 +29,11 @@
     "audit:prod": "npm audit --omit=dev --audit-level=high",
     "audit:snyk": "snyk test --severity-threshold=high",
     "security:deps": "npm run audit:high",
-    "quality": "npm run lint && npm run typecheck && npm run test && npm run build:isolated",
-    "quality:ci": "npm ci && npm run lint && npm run typecheck && npm run test && npm run build:isolated && npm run security:deps",
+    "quality": "npm run lint && npm run i18n:check && npm run typecheck && npm run test && npm run build:isolated",
+    "quality:ci": "npm ci && npm run lint && npm run i18n:check && npm run typecheck && npm run test && npm run build:isolated && npm run security:deps",
     "i18n:push": "npx @tolgee/cli push",
-    "i18n:pull": "npx @tolgee/cli pull"
+    "i18n:pull": "npx @tolgee/cli pull",
+    "i18n:check": "node scripts/check-i18n.mjs"
   },
   "overrides": {
     "postcss": "^8.5.10"

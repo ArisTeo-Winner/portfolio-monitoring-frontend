@@ -13,6 +13,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Least privilege: every job only reads the repo (no job here writes back).
+permissions:
+  contents: read
+
 env:
   NEXT_TELEMETRY_DISABLED: "1"
   # Resolved in each job via the "Resolve env defaults" step
@@ -30,7 +34,7 @@ jobs:
   # Blocks every downstream job. Must pass before E2E or deploy can start.
   # ══════════════════════════════════════════════════════════════════════════
   quality:
-    name: Quality Gate (lint · typecheck · test · build · audit)
+    name: Quality Gate (lint · i18n · typecheck · test · build · audit)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -53,14 +57,26 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Lint
-        run: npm run lint
+      # Zero warnings, same bar as frontend-secure-ci.yml: a warning that is
+      # tolerated here would still fail the secure pipeline later.
+      - name: Lint (ESLint, 0 warnings)
+        run: npm run lint -- --max-warnings=0
+
+      # es.json is the source of truth; en.json must have the same keys, no
+      # empty messages and the same ICU arguments (ADR-0048).
+      - name: i18n catalogs (es/en parity)
+        run: npm run i18n:check
 
       - name: Typecheck
         run: npm run typecheck
 
-      - name: Unit & integration tests (Vitest)
+      - name: Unit tests (Vitest)
         run: npm run test
+
+      # MSW-backed integration suite (auth, session, portfolio flows). It has
+      # its own Vitest config, so `npm run test` does not include it.
+      - name: Integration tests (Vitest + MSW)
+        run: npm run test:integration
 
       - name: Isolated production build
         run: npm run build:isolated
@@ -105,9 +121,10 @@ jobs:
         run: |
           [[ -z "${NEXT_PUBLIC_API_BASE_URL}" ]] && \
             echo "NEXT_PUBLIC_API_BASE_URL=https://crypto-portfolio-monitoring.onrender.com" >> "$GITHUB_ENV"
-          # E2E jobs run the dev server on localhost:3000. Setting APP_URL to localhost
-          # prevents ensureClientRuntimeConfig() from throwing "origin mismatch" which
-          # would surface as console.error and fail the console-errors spec.
+          # Playwright builds and serves the app itself (playwright.web-server.ts:
+          # next build + next start on :3100) and overrides NEXT_PUBLIC_APP_URL to
+          # that origin, so ensureClientRuntimeConfig() never sees an origin
+          # mismatch. This default only matters for steps outside Playwright.
           [[ -z "${NEXT_PUBLIC_APP_URL}" ]] && \
             echo "NEXT_PUBLIC_APP_URL=http://localhost:3000" >> "$GITHUB_ENV"
 

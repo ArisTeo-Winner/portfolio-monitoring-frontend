@@ -188,6 +188,14 @@ export async function mockBackendAPIs(page: Page) {
     }),
   );
 
+  // Market status (ADR-0012) — the shell's market chip polls it on every
+  // protected page. Left unmocked it hit whatever backend was running on :8080:
+  // fine in CI (nothing there → client calendar fallback), but locally a real
+  // backend answered and its CORS allow-list decided the outcome (blocked for
+  // the E2E origin :3100 → a CORS console.error). Refuse the connection so every
+  // environment takes the same documented fallback path as CI.
+  await page.route(/\/api\/v1\/market\/status/, (route) => route.abort("connectionrefused"));
+
   // GBM import-job history — the broker import panel fetches this on mount from
   // every page that renders it (/settings/connections). Left unmocked it forwards
   // to the real backend with the fake token → 401 → the app treats it as

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_BASE_URL, e2eWebServer } from "./playwright.web-server";
 
 /**
  * Accessibility audit config — axe-core via @axe-core/playwright.
@@ -26,7 +27,7 @@ export default defineConfig({
   ],
 
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
+    baseURL: E2E_BASE_URL,
     viewport: { width: 375, height: 812 },
     screenshot: "only-on-failure",
     video: "retain-on-failure",
@@ -44,13 +45,6 @@ export default defineConfig({
     },
   ],
 
-  webServer:
-    process.env.PLAYWRIGHT_BASE_URL
-      ? undefined
-      : {
-          command: "npm run dev",
-          url: "http://localhost:3000",
-          reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
-        },
+  // Production build on :3100 — see playwright.web-server.ts.
+  webServer: e2eWebServer,
 });

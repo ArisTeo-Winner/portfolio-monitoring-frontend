@@ -9,7 +9,18 @@ declare const messages: {
   "common": {
     "appName": "TRACKER",
     "signIn": "Iniciar sesión",
-    "getStarted": "Empieza gratis"
+    "getStarted": "Empieza gratis",
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando…",
+    "retry": "Reintentar",
+    "loading": "Cargando…",
+    "delete": "Eliminar",
+    "edit": "Editar",
+    "confirm": "Confirmar",
+    "back": "Volver",
+    "notAvailable": "N/D"
   },
   "languageSwitcher": {
     "label": "Idioma",
@@ -35,7 +46,8 @@ declare const messages: {
     "portfolio": "Portafolio",
     "transactions": "Transacciones",
     "transactionsShort": "Movimientos",
-    "soon": "Próximamente"
+    "soon": "Próximamente",
+    "newBadge": "Nuevo"
   },
   "holdings": {
     "totalReturn": "Rendimiento total",
@@ -50,6 +62,63 @@ declare const messages: {
     "averageCostMethod": "Método: costo promedio",
     "assetsInProfit": "Activos en ganancia"
   },
+  "terms": {
+    "share": "título",
+    "shares": "títulos",
+    "split": "split"
+  },
+  "dashboard": {
+    "greeting": "Hola, Inversor",
+    "subtitle": "Aquí está el resumen de tu patrimonio neto al día de hoy.",
+    "generateReport": "Generar Reporte",
+    "netBalance": "Balance neto",
+    "btcEquivalent": "~ {amount} BTC",
+    "noBtcReference": "Sin referencia BTC",
+    "assetCount": "{count, plural, one {# activo en portafolio} other {# activos en portafolio}}",
+    "bestAsset": "Mejor activo",
+    "noData": "Sin datos",
+    "loadError": "No fue posible cargar tu resumen.",
+    "error": {
+      "eyebrow": "Resumen no disponible",
+      "title": "No fue posible cargar la vista global"
+    },
+    "warmup": {
+      "eyebrow": "Versión demo",
+      "body": "El backend puede tardar unos segundos en responder tras periodos de inactividad.",
+      "checking": "Verificando backend...",
+      "starting": "Backend iniciando..."
+    },
+    "distribution": {
+      "title": "Distribución",
+      "assets": "Activos",
+      "empty": "No hay activos suficientes para construir la distribución."
+    },
+    "topHoldings": {
+      "title": "Principales Activos",
+      "emptyTitle": "Sin activos en portafolio",
+      "emptyDescription": "Aún no hay activos en tu portafolio para mostrar."
+    },
+    "activity": {
+      "title": "Actividad Reciente",
+      "viewAll": "Ver todas ->",
+      "trade": "{type, select, sell {Venta de {asset}} other {Compra de {asset}}}",
+      "noNote": "Sin nota",
+      "emptyTitle": "Sin actividad reciente",
+      "emptyDescription": "Las operaciones nuevas aparecerán aquí automáticamente."
+    }
+  },
+  "splitAdjustment": {
+    "title": "Ajuste por {split}",
+    "captured": "Capturado (comprobante)",
+    "adjusted": "Equivalente post-{split}",
+    "valueUnchanged": "Tu inversión no cambió de valor — solo cambia cómo se cuentan los {shares}.",
+    "storedAsCaptured": "Guardamos tu captura tal cual el comprobante; el portafolio muestra el equivalente post-{split}.",
+    "summarySingle": "{ratio}, {date}",
+    "summaryMultiple": "{count} splits · factor ×{factor}",
+    "summaryFactor": "factor ×{factor}",
+    "detected": "Detectamos un {split} {summary}",
+    "noticeBody": "Tus {fromQuantity} {shares} se mostrarán como <strong>{toQuantity}</strong> y el precio por {share} {direction, select, up {sube} other {baja}} de {fromPrice} a <strong>{toPrice}</strong>."
+  },
   "landing": {
     "nav": {
       "features": "Características",
@@ -62,7 +131,1094 @@ declare const messages: {
     "heroSubtitle": "La herramienta definitiva para seguir tu portafolio, pensada para inversores serios. Conecta tus exchanges y brokers sin ceder la custodia de tus activos. Solo visualización y análisis de alto rendimiento.",
     "ctaPrimary": "Crea tu cuenta gratis",
     "ctaSecondary": "Explora la demo interactiva",
-    "trust": "No es un exchange. Tus claves y fondos permanecen 100% seguros contigo."
+    "trust": "No es un exchange. Tus claves y fondos permanecen 100% seguros contigo.",
+    "sessionBanner": "Estado de sesión",
+    "preview": {
+      "liveMarket": "Mercado en vivo",
+      "btcDominance": "Dominancia BTC",
+      "allocation": "Distribución por activo",
+      "assets": "Activos"
+    },
+    "features": {
+      "title": "Diseñado para la claridad. Construido para la seguridad.",
+      "subtitle": "No somos un monedero, un exchange ni un broker: somos la capa visual y de análisis que necesitas para operar con criterio.",
+      "nonCustodialTitle": "100% sin custodia",
+      "nonCustodialBody": "Conecta tus exchanges mediante conexión segura sin mover la custodia de tus activos.",
+      "realtimeTitle": "Datos en tiempo real",
+      "realtimeBody": "Precios reales integrados vía CoinGecko: {count} activos vivos y mercado público actualizado.",
+      "multiAssetTitle": "Soporte multiactivo",
+      "multiAssetBody": "Tendencias y señales con {count} activos en búsqueda destacada y cobertura multiactivo."
+    },
+    "integrations": {
+      "eyebrow": "Integraciones",
+      "title": "Se conecta con tus plataformas favoritas.",
+      "body": "Datos de mercado sincronizados en tiempo real para analizar tus posiciones con precisión.",
+      "topGainer": "Mayor alza 24h: {name} con {change}",
+      "noData": "Sin dato",
+      "globalCap": "Capitalización global: {value}",
+      "dailyVolume": "Volumen diario vivo: {value}",
+      "moreDetails": "Ver más detalles de la plataforma"
+    },
+    "community": {
+      "title": "Entiende la diferencia. Toma el control.",
+      "othersTitle": "Lo que hace un exchange o monedero",
+      "others1": "Custodia tus activos en cuentas que tú no controlas.",
+      "others2": "Visión fragmentada entre varias cuentas.",
+      "others3": "Menor contexto al analizar holdings y movimientos.",
+      "oursTitle": "Lo que hace TRACKER",
+      "ours1": "Agrega precios, histórico y señales en un solo lugar.",
+      "ours2": "Conecta múltiples fuentes sin mover custodia.",
+      "ours3": "Ofrece análisis consolidado para decidir mejor.",
+      "ctaRegister": "Salta directo y crea tu cuenta",
+      "ctaBack": "Vuelve a la comunidad"
+    },
+    "footer": {
+      "tagline": "La experiencia pública muestra señales y mercado vivo antes del onboarding, pero conserva intactos tus flujos funcionales de acceso.",
+      "product": "Producto",
+      "productDashboard": "Inicio",
+      "productPortfolio": "Portafolio",
+      "productMarkets": "Mercados",
+      "productAnalytics": "Analíticas",
+      "resources": "Recursos",
+      "resourcesApi": "Documentación API",
+      "resourcesBlog": "Blog y novedades",
+      "resourcesStatus": "Estado del sistema",
+      "access": "Acceso",
+      "accessSignIn": "Iniciar sesión",
+      "accessRegister": "Registro",
+      "accessHelp": "Ayuda de acceso"
+    }
+  },
+  "shell": {
+    "notifications": "Notificaciones",
+    "markRead": "Marcar leídas",
+    "viewAllNotifications": "Ver todas las notificaciones",
+    "sampleNotification": {
+      "title": "Sincronización exitosa",
+      "body": "Tus transacciones están al día.",
+      "time": "Hace 2 min"
+    },
+    "settings": "Configuración",
+    "preferences": "Preferencias",
+    "visualTheme": "Tema visual",
+    "management": "Gestión",
+    "securityTokens": "Seguridad (2FA, Tokens)",
+    "accountSummary": "Resumen de Cuenta",
+    "myPortfolios": "Mis portafolios",
+    "importCsv": "Importar CSV",
+    "loggingOut": "Cerrando...",
+    "logout": "Cerrar sesión",
+    "logoutShort": "Salir",
+    "addAsset": "Activo",
+    "addAssetButton": "+ Activo",
+    "balanceTotal": "Balance total",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar activos, transacciones...",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "closeProfile": "Cerrar perfil",
+    "theme": "Tema",
+    "themeDark": "Oscuro",
+    "account": "Cuenta",
+    "email": "Email",
+    "changePassword": "Cambiar contraseña",
+    "password": "Contraseña",
+    "securityShort": "Seguridad / 2FA",
+    "configure": "Configurar",
+    "support": "Soporte",
+    "faq": "FAQ",
+    "terms": "Términos",
+    "policy": "Política",
+    "defaultUserName": "Usuario"
+  },
+  "errors": {
+    "default": "No fue posible completar la solicitud. Intenta de nuevo.",
+    "tooManyAttempts": "Demasiados intentos. Espera {seconds} segundos e intenta de nuevo.",
+    "http": {
+      "400": "La solicitud contiene datos inválidos.",
+      "401": "No fue posible verificar tus credenciales.",
+      "403": "No tienes permisos para realizar esta acción.",
+      "404": "No se encontró el recurso solicitado.",
+      "409": "Ya existe un registro con esos datos.",
+      "422": "La solicitud contiene datos inválidos.",
+      "429": "Demasiadas solicitudes. Intenta de nuevo en unos segundos."
+    }
+  },
+  "validation": {
+    "required": "Campo obligatorio",
+    "emailInvalid": "Correo inválido",
+    "passwordRequired": "Contraseña requerida",
+    "minChars": "Mínimo {count} caracteres",
+    "maxChars": "Máximo {count} caracteres",
+    "lettersOnly": "Solo letras",
+    "usernameChars": "Solo letras, números y guión bajo (_)",
+    "needsUppercase": "Requiere una mayúscula",
+    "needsLowercase": "Requiere una minúscula",
+    "needsNumber": "Requiere un número",
+    "needsSymbol": "Requiere un símbolo"
+  },
+  "auth": {
+    "dialog": {
+      "welcome": "Bienvenido",
+      "createAccount": "Crea tu cuenta",
+      "loginSubtitle": "Accede a tu portafolio.",
+      "registerSubtitle": "Empieza a rastrear tu patrimonio.",
+      "close": "Cerrar",
+      "google": "Google",
+      "noAccount": "¿No tienes cuenta?",
+      "register": "Regístrate",
+      "haveAccount": "¿Ya tienes cuenta?",
+      "signIn": "Inicia sesión"
+    },
+    "fields": {
+      "email": "Correo",
+      "emailPlaceholder": "tucorreo@ejemplo.com",
+      "password": "Contraseña",
+      "showPassword": "Mostrar contraseña",
+      "hidePassword": "Ocultar contraseña",
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "username": "Usuario",
+      "usernamePlaceholder": "nombre_usuario"
+    },
+    "login": {
+      "submit": "Acceder",
+      "submitting": "Accediendo...",
+      "error": "No fue posible iniciar sesión."
+    },
+    "register": {
+      "submit": "Crear cuenta",
+      "submitting": "Creando cuenta...",
+      "error": "No fue posible crear la cuenta.",
+      "passwordHint": "Usa mayúscula, minúscula, número y símbolo.",
+      "rules": {
+        "minLength": "Mínimo 8 caracteres",
+        "uppercase": "Una mayúscula",
+        "lowercase": "Una minúscula",
+        "number": "Un número",
+        "symbol": "Un símbolo (@#$%^&+=!)"
+      },
+      "strength": {
+        "pending": "Pendiente",
+        "weak": "Débil",
+        "medium": "Media",
+        "strong": "Fuerte"
+      }
+    },
+    "slowConnection": "Conectando con el servidor… la primera vez puede tardar unos segundos.",
+    "session": {
+      "title": "Estado de sesión",
+      "expired": "Tu sesión expiró o ya no pudo renovarse. Inicia sesión de nuevo para continuar.",
+      "signIn": "Inicia sesión"
+    },
+    "oauth": {
+      "OIDC_LOGIN_FAILED": "No fue posible completar el acceso con Google.",
+      "OAUTH2_PRINCIPAL_INVALID": "La sesión de Google no pudo vincularse a una cuenta válida.",
+      "OAUTH2_TOKEN_ISSUE_FAILED": "Google autenticó la cuenta, pero el backend no pudo emitir los tokens.",
+      "generic": "No fue posible completar el acceso social."
+    },
+    "callback": {
+      "eyebrow": "Acceso con Google",
+      "title": "Iniciando sesión",
+      "failedTitle": "No fue posible acceder con Google",
+      "processing": "Completando el acceso con Google y protegiendo tu sesión...",
+      "redirecting": "Redirigiendo a tu portafolio...",
+      "backToLogin": "Volver a iniciar sesión",
+      "stateInvalid": "No pudimos verificar este acceso con Google. Inicia sesión de nuevo.",
+      "missingTokens": "Google respondió sin credenciales. Intenta iniciar sesión de nuevo.",
+      "sessionFailed": "No fue posible proteger tu sesión. Intenta de nuevo.",
+      "configInvalid": "El acceso con Google falló por un problema de configuración de la app."
+    }
+  },
+  "charts": {
+    "range": {
+      "1D": "1D",
+      "1S": "1S",
+      "1M": "1M",
+      "3M": "3M",
+      "6M": "6M",
+      "1Y": "1A",
+      "ALL": "Todo"
+    },
+    "log": "Log",
+    "toLinear": "Cambiar a escala lineal",
+    "toLog": "Cambiar a escala logarítmica",
+    "noHistory": "Sin datos históricos disponibles.",
+    "priceHistory": "Precio histórico",
+    "priceLoadError": "No fue posible cargar el historial de precio.",
+    "historyLoadError": "No fue posible cargar el historial."
+  },
+  "portfolio": {
+    "loadError": "No fue posible cargar el portafolio.",
+    "error": {
+      "eyebrow": "Portafolio no disponible",
+      "title": "No fue posible cargar el dashboard"
+    },
+    "registerTransaction": "Registrar transacción",
+    "intro": {
+      "eyebrow": "Seguimiento de portafolio",
+      "title": "Vista Consolidada",
+      "body": "Administra activos, sigue el rendimiento de tu portafolio y mantén tu historial en un solo lugar.",
+      "addTransaction": "Agregar transacción"
+    },
+    "buy": "Comprar",
+    "sell": "Vender",
+    "tabs": {
+      "assets": "Activos",
+      "dividends": "Dividendos",
+      "history": "Transacciones"
+    },
+    "searchPlaceholder": "Buscar activo o ticker...",
+    "pnl": "P&L",
+    "invested": "Invertido:",
+    "performance": "Rendimiento:",
+    "table": {
+      "asset": "Activo",
+      "balance": "Saldo",
+      "currentPrice": "Precio actual",
+      "value": "Valor",
+      "actions": "Acciones",
+      "costBase": "Base: {value}",
+      "open": "Abrir"
+    },
+    "empty": {
+      "title": "No tienes activos registrados",
+      "body": "Tu base de datos está limpia. Comienza a rastrear tu portafolio registrando tu primera compra de criptomonedas, acciones o ETFs.",
+      "cta": "+ Registrar primera transacción"
+    },
+    "detail": {
+      "eyebrow": "Detalle de la posición",
+      "currentValue": "Valor actual",
+      "totalQuantity": "Cantidad total",
+      "currentPrice": "Precio actual"
+    },
+    "sidebar": {
+      "summary": "Resumen",
+      "summaryHint": "Vista consolidada de tu portafolio",
+      "myPortfolios": "Mis portafolios",
+      "emptyTitle": "Aún no hay portafolios activos",
+      "emptyBody": "Registra una primera transacción para empezar a construirlos.",
+      "create": "Crear portafolio",
+      "defaultBadge": "Predeterminado",
+      "assetCount": "{count, plural, one {# activo} other {# activos}}",
+      "options": "Opciones",
+      "closeMenu": "Cerrar menú",
+      "isDefault": "Es el predeterminado",
+      "setDefault": "Marcar como predeterminado"
+    },
+    "history": {
+      "eyebrow": "Historial de Holdings",
+      "totalBalance": "Saldo total",
+      "partial": "Datos parciales — sin precio: {symbols}",
+      "loadErrorTitle": "No fue posible cargar la serie",
+      "loadErrorBody": "Ocurrió un error al obtener el historial de holdings.",
+      "offlineTitle": "Sin conexión",
+      "offlineBody": "No fue posible actualizar el historial. Verifica tu conexión e intenta de nuevo.",
+      "unconfirmedBody": "No pudimos confirmar el historial para este rango. Intenta de nuevo en unos segundos.",
+      "emptyTitle": "Aún no hay historial suficiente",
+      "emptyBody": "Registra transacciones para construir la evolución real del valor de tu portafolio.",
+      "seriesLegend": "Valor total del portafolio",
+      "tooltipValue": "Valor total: {value}",
+      "collapse": "Reducir gráfica",
+      "expand": "Expandir gráfica",
+      "losing": "{count, plural, one {# activo en pérdida} other {# activos en pérdida}}",
+      "flat": " · {count} sin cambio",
+      "best": "Mejor desempeño",
+      "worst": "Peor desempeño"
+    }
+  },
+  "dividends": {
+    "loading": "Cargando tus dividendos…",
+    "empty": "Aún no hay activos para analizar dividendos.",
+    "zenIntro": "El dinero que tus inversiones te pagan — sin tecnicismos.",
+    "detailIntro": "Vista completa: dividendo anual, crecimiento y fechas, estilo analista.",
+    "modeZen": "Zen",
+    "modeDetail": "Detallado",
+    "annualIncome": "Ingreso anual estimado",
+    "perYear": "{currency}/año",
+    "perMonth": "≈ <b>{amount}</b> cada mes, sin mover un dedo",
+    "noPayers": "Tus activos todavía no reparten dividendos.",
+    "nextPayment": "Tu próximo pago",
+    "perShare": "{currency}/acción",
+    "payerWithDate": "<b>{name}</b> te paga el <b>{date}</b>",
+    "payerOnly": "<b>{name}</b>",
+    "frequencySuffix": " · {frequency}",
+    "frequency": {
+      "annual": "anual",
+      "semiannual": "semestral",
+      "quarterly": "trimestral",
+      "monthly": "mensual"
+    },
+    "exDividendOn": "Ex-dividendo: {date}",
+    "noUpcoming": "Sin pagos próximos anunciados por ahora.",
+    "notifyLater": "Te avisaremos cuando se confirme el siguiente",
+    "whoPays": "Quién te paga",
+    "verifying": "Verificando…",
+    "verifyingHint": "Aún verificamos con el proveedor si reparten dividendos.",
+    "nonPayers": "Sin dividendos",
+    "status": {
+      "pays": "Paga dividendos",
+      "none": "No reparte dividendos",
+      "verifying": "Verificando…"
+    },
+    "payerIncome": "te paga <b>{amount} {currency}/año</b> · {shares} {isOne, select, yes {acción} other {acciones}}",
+    "growth5yShort": "crecim. 5A",
+    "byCurrency": {
+      "title": "Tu ingreso por moneda",
+      "multi": "Tu ingreso llega repartido en <b>{count} monedas</b>.",
+      "single": "Todo tu ingreso llega en <b>{currency}</b>.",
+      "count": "{count, plural, one {# activo} other {# activos}} · {pct}%",
+      "note": "La proporción es por número de activos. Los montos no se suman entre monedas."
+    },
+    "columns": {
+      "holding": "Holding",
+      "shares": "Acciones",
+      "dividendYear": "Dividendo/año",
+      "yield": "Rendim.",
+      "growth5y": "Crecim. 5A",
+      "nextPayment": "Próximo pago",
+      "exDividend": "Ex-dividendo"
+    },
+    "received": {
+      "loading": "Cargando tus dividendos recibidos…",
+      "title": "Mis dividendos recibidos",
+      "subtitle": "Lo que realmente cobraste — bruto, retención y neto.",
+      "net": "neto",
+      "columns": {
+        "asset": "Activo",
+        "paid": "Pagado",
+        "exDate": "Ex-fecha",
+        "shares": "Acciones",
+        "perShare": "Div/acción",
+        "gross": "Bruto",
+        "withheld": "Retención",
+        "net": "Neto",
+        "type": "Tipo"
+      },
+      "note": "Solo dividendos ya cobrados (fecha de pago ≤ hoy). Cada fila en su propia moneda; los montos no se suman entre monedas. El neto ya incluye la retención.",
+      "type": {
+        "cash": "Efectivo",
+        "stock": "Acciones"
+      }
+    }
+  },
+  "txType": {
+    "BUY": "Compra",
+    "SELL": "Venta",
+    "TRANSFER": "Transferencia",
+    "DIVIDEND": "Dividendo"
+  },
+  "holdingDetail": {
+    "invalidSymbol": "Símbolo de activo inválido.",
+    "notHeld": "El portafolio no tiene una posición en {symbol}.",
+    "loadError": "No fue posible cargar la posición.",
+    "transactionsLoadError": "No fue posible cargar las transacciones.",
+    "back": "Volver al portafolio",
+    "reviewAll": "Ver todas las transacciones",
+    "addTransaction": "+ Agregar transacción",
+    "unavailable": "Posición no disponible",
+    "transactions": {
+      "title": "Transacciones",
+      "subtitle": "Aquí solo se muestran las operaciones de {symbol}.",
+      "count": "{count, plural, one {# registrada} other {# registradas}}",
+      "empty": "Aún no hay transacciones registradas para este activo.",
+      "type": "Tipo",
+      "price": "Precio",
+      "amount": "Monto",
+      "fee": "Comisión"
+    }
+  },
+  "cetes": {
+    "curve": {
+      "title": "Tasas CETES vigentes (Banxico)",
+      "loadError": "No fue posible cargar las tasas CETES.",
+      "term": "Plazo",
+      "rate": "Tasa",
+      "days": "{count} días"
+    },
+    "mtm": {
+      "loadError": "No fue posible cargar la valuación a mercado.",
+      "matured": "Posición vencida",
+      "settled": "Liquidada",
+      "invested": "Invertido",
+      "received": "Valor recibido",
+      "finalGain": "Ganancia final",
+      "title": "Valor a Mercado",
+      "titleToday": "Valor a Mercado (hoy)",
+      "atMaturity": "Al vencimiento",
+      "unavailable": "Valuación a mercado no disponible temporalmente.",
+      "info": "Valor a mercado = cuánto obtendrías si vendieras hoy, según la tasa actual de Banxico. Al vencimiento recibes el valor nominal.",
+      "infoIcon": "i",
+      "valueToday": "Valor hoy",
+      "ifSettledToday": "Si liquidas hoy",
+      "daysLeft": "{count, plural, one {Falta # día} other {Faltan # días}}",
+      "maturesOn": " · vence {date}",
+      "rates": "Tasa compra {buy} · Tasa hoy {today}"
+    }
+  },
+  "dividendGrowth": {
+    "title": "Crecimiento de dividendos",
+    "subtitle": "CAGR del dividendo por acción (DPS)",
+    "horizon": {
+      "cagr1y": "1A",
+      "cagr3y": "3A",
+      "cagr5y": "5A",
+      "cagr10y": "10A"
+    },
+    "barTitle": "{year}: {value} DPS",
+    "latest": "DPS {year}:"
+  },
+  "createPortfolio": {
+    "methods": {
+      "wallet": {
+        "title": "Conecta tu wallet",
+        "description": "Solo ingresa la dirección de tu wallet <b>(¡sin firmar nada!)</b> y la sincronizamos al momento."
+      },
+      "manual": {
+        "title": "Agregar transacciones manualmente",
+        "description": "Ingresa los detalles de cada transacción a tu ritmo para seguir tu portafolio."
+      },
+      "gbm": {
+        "title": "Importar desde GBM",
+        "description": "Sube tu estado de cuenta mensual o tus confirmaciones DriveWealth <b>en PDF</b> y las transacciones se importan automáticamente."
+      },
+      "binance": {
+        "title": "Conectar cuenta de Binance",
+        "description": "Sincroniza de forma segura los activos de tu cuenta de Binance <b>sin usar API key</b>."
+      },
+      "okx": {
+        "title": "Conectar cuenta de OKX",
+        "description": "Sincroniza de forma segura los activos de tu cuenta de OKX <b>sin usar API key</b>."
+      }
+    },
+    "errors": {
+      "nameRequired": "El nombre del portafolio es obligatorio.",
+      "assetClassRequired": "Elige una clase de activo."
+    },
+    "steps": {
+      "method": "Crear portafolio",
+      "edit": "Editar portafolio",
+      "manual": "Agregar portafolio",
+      "avatar": "Elegir avatar",
+      "wallet": "Conectar wallet",
+      "okx": "Conectar OKX",
+      "gbm": "Importar desde GBM",
+      "binance": "Conectar Binance"
+    },
+    "soon": "Próximamente",
+    "missingExchange": "¿No ves tu exchange preferido? Escríbenos.",
+    "avatar": "Avatar del portafolio",
+    "change": "Cambiar",
+    "reset": "Restablecer",
+    "name": "Nombre del portafolio",
+    "namePlaceholder": "Mi portafolio",
+    "nameCount": "{count}/{max} caracteres",
+    "assetClass": "Clase de activo",
+    "countAsTotal": "Contar en mi portafolio",
+    "countAsTotalHint": "Los activos de este portafolio se incluirán en el valor total",
+    "saveChanges": "Guardar cambios",
+    "create": "Crear portafolio",
+    "avatarHint": "Elige un emoji para el avatar de tu portafolio.",
+    "comingSoon": {
+      "wallet": "La conexión de wallets estará disponible en una próxima versión.",
+      "binance": "La integración con Binance estará disponible en una próxima versión.",
+      "okx": "La integración con OKX estará disponible en una próxima versión."
+    }
+  },
+  "transactions": {
+    "filters": {
+      "allTypes": "Todos los tipos",
+      "allAssets": "Todos los activos"
+    },
+    "showing": "Mostrando {shown} de {total} transacciones",
+    "mobileTitle": "Activos con movimientos",
+    "mobileEmpty": "No hay activos disponibles para esta vista.",
+    "columns": {
+      "type": "Tipo",
+      "date": "Fecha",
+      "assets": "Activos",
+      "price": "Precio",
+      "amount": "Cantidad",
+      "fees": "Comisiones",
+      "notes": "Notas",
+      "actions": "Acciones"
+    },
+    "rowActions": "Acciones de la transacción",
+    "pagination": {
+      "range": "Mostrando 1 - {count} de {count}",
+      "rows": "Filas por página"
+    },
+    "empty": {
+      "title": "No tienes transacciones registradas aún",
+      "body": "Agrega una transacción para ver el historial de este portafolio aquí."
+    },
+    "errors": {
+      "missingId": "Esta transacción aún no expone su identificador, así que no se puede eliminar desde aquí.",
+      "deleteFailed": "No fue posible eliminar la transacción.",
+      "detailFailed": "No fue posible cargar el detalle completo de la transacción."
+    },
+    "editor": {
+      "badge": "Editar transacción",
+      "brokerRecord": "Registro del broker ({source}).",
+      "brokerRecordBody": "Es el registro autoritativo importado: solo puedes editar las <b>Notas</b>. Los campos financieros son de solo lectura.",
+      "importedSource": "importada",
+      "date": "Fecha",
+      "pricePerUnit": "Precio / unidad",
+      "quantity": "Cantidad",
+      "commission": "Comisión",
+      "iva": "IVA",
+      "iva16": "IVA (16%)",
+      "fees": "Comisiones",
+      "notes": "Notas",
+      "notesPlaceholder": "Exchange, memo...",
+      "totalCosts": "Total costos:",
+      "totalSpent": "Total gastado",
+      "saving": "Guardando…",
+      "verifying": "Verificando…",
+      "save": "Guardar",
+      "saveNotes": "Guardar notas",
+      "errors": {
+        "quantityPositive": "La cantidad debe ser mayor que cero.",
+        "priceInvalid": "El precio no es válido.",
+        "brokerLocked": "Registro del broker importado: solo las notas son editables.",
+        "updateFailed": "No fue posible actualizar la transacción."
+      }
+    },
+    "mobile": {
+      "openActions": "Abrir acciones para {symbol}",
+      "viewMovements": "Ver movimientos",
+      "addTransaction": "Agregar transacción",
+      "movements": "Movimientos",
+      "activity": "Actividad",
+      "activityCurrency": "Actividad {currency}",
+      "netBalance": "Balance neto",
+      "lastRecord": "Último registro",
+      "transfer": "Transferir",
+      "latestMovements": "Últimos movimientos",
+      "openMovementActions": "Abrir acciones del movimiento {symbol}",
+      "closeActions": "Cerrar menú de acciones",
+      "viewDetail": "Ver detalle"
+    },
+    "delete": {
+      "title": "Eliminar transacción",
+      "body": "Esta acción quitará el movimiento de {symbol}.",
+      "confirm": "¿Seguro que quieres eliminar esta transacción de {symbol}?",
+      "removing": "Eliminando...",
+      "remove": "Eliminar"
+    },
+    "detail": {
+      "badge": "Detalle de la transacción",
+      "type": "Tipo",
+      "tradeDate": "Fecha de operación",
+      "registeredAt": "Registrado el",
+      "pricePerShare": "Precio por acción",
+      "pricePerUnit": "Precio por unidad",
+      "quantity": "Cantidad",
+      "notes": "Notas",
+      "transferred": "Cantidad transferida",
+      "fees": "Comisiones",
+      "grossReceived": "Monto bruto recibido",
+      "gross": "Monto bruto",
+      "netReceived": "Neto recibido",
+      "totalInvested": "Total invertido"
+    }
+  },
+  "addTransaction": {
+    "providers": {
+      "gbm": {
+        "title": "Importar desde GBM",
+        "description": "Estado de cuenta / confirmaciones DriveWealth en PDF"
+      },
+      "binance": {
+        "title": "Conectar cuenta de Binance",
+        "description": "Sincroniza tus activos sin usar API key"
+      },
+      "ibkr": {
+        "title": "Interactive Brokers",
+        "description": "Importa posiciones y operaciones (Flex Query)"
+      },
+      "okx": {
+        "title": "Conectar cuenta de OKX",
+        "description": "Sincroniza tus activos sin usar API key"
+      },
+      "wallet": {
+        "title": "Conecta tu wallet",
+        "description": "Pega tu dirección pública (no se firma nada)"
+      }
+    },
+    "errors": {
+      "priceLoad": "No fue posible cargar el precio actual de {symbol}.",
+      "selectAsset": "Selecciona un activo antes de registrar la transacción.",
+      "dividendPositive": "El monto del dividendo debe ser mayor que cero.",
+      "bondInsufficient": "El monto ingresado no alcanza para comprar un título completo.",
+      "quantityPositive": "La cantidad debe ser mayor que cero.",
+      "priceInvalid": "No hay precio válido para completar la transacción.",
+      "faceValueRequired": "El valor nominal (faceValue) del bono es requerido.",
+      "maturityRequired": "La fecha de vencimiento del bono es requerida.",
+      "conflict": "Ya se registró esta operación (conflicto de idempotencia). Revisa el historial antes de reintentar.",
+      "updateFailed": "No fue posible actualizar la transacción.",
+      "createFailed": "No fue posible registrar la transacción."
+    },
+    "totals": {
+      "received": "Total recibido",
+      "transferQuantity": "Cantidad transferida",
+      "spent": "Total gastado"
+    },
+    "submit": {
+      "edit": "Editar transacción",
+      "add": "Agregar transacción",
+      "sell": "Registrar venta",
+      "dividend": "Registrar dividendo",
+      "transfer": "Registrar transferencia"
+    },
+    "saving": {
+      "edit": "Guardando cambios...",
+      "create": "Guardando transacción..."
+    },
+    "editDescription": "Actualiza los datos de la operación.",
+    "stepDescription": "{step}. Completa los datos de la operación.",
+    "step": {
+      "of": "Paso {current} de {total}",
+      "only": "Paso {current}"
+    },
+    "portfolioEyebrow": "Portafolio {label}",
+    "fee": {
+      "splitTitle": "Comisión e IVA",
+      "splitCta": "Aplicar costos",
+      "brokerCommission": "Comisión del broker",
+      "ivaAuto": "IVA (16% auto · editable)",
+      "iva": "IVA",
+      "totalCosts": "Total costos:",
+      "title": "Agregar comisión",
+      "cta": "Aplicar comisión",
+      "label": "Comisión",
+      "costs": "Costos",
+      "add": "Agregar comisión",
+      "commissionIva": "Comisión / IVA"
+    },
+    "notes": {
+      "title": "Agregar notas",
+      "cta": "Guardar notas",
+      "label": "Notas",
+      "placeholder": "Exchange, wallet de origen, memo, razonamiento...",
+      "add": "Agregar notas"
+    },
+    "transfer": {
+      "in": "Entrada",
+      "out": "Salida"
+    },
+    "dividendType": {
+      "cash": "Efectivo",
+      "stock": "Acciones (DRIP)"
+    },
+    "asset": {
+      "label": "Activo",
+      "select": "Seleccionar activo"
+    },
+    "currency": {
+      "title": "Moneda / Mercado",
+      "hint": "Moneda en que se ejecutó (GBM MX = MXN)"
+    },
+    "fields": {
+      "dividendAmount": "Monto recibido",
+      "exDate": "Fecha ex-dividendo (opcional)",
+      "taxWithheld": "Retención fiscal (opcional)",
+      "investAmount": "Monto a invertir",
+      "quantity": "Cantidad",
+      "referencePrice": "Precio de referencia",
+      "pricePerShare": "Precio por acción",
+      "bondPrice": "Precio de compra",
+      "pricePerCoin": "Precio por moneda",
+      "priceLoading": "Cargando...",
+      "broker": "Broker (opcional)",
+      "tradeDate": "Fecha de operación",
+      "tradeDateHint": "La de tu comprobante, no la de hoy",
+      "units": "unidades"
+    },
+    "bond": {
+      "label": "Bono",
+      "detail": "· {count, plural, one {# título} other {# títulos}} a {price} c/u",
+      "rate": " · tasa {rate}%",
+      "loadingRate": "Cargando tasa vigente...",
+      "maturity": "Vencimiento",
+      "couponRate": "Tasa cupón % (0=cero)",
+      "autoReinvest": "Reinversión automática",
+      "yes": "Sí",
+      "no": "No",
+      "estimatedGain": "Ganancia estimada:"
+    },
+    "origin": {
+      "title": "Origen de Datos",
+      "questionTransaction": "¿Cómo quieres registrar tu operación?",
+      "questionAsset": "¿Cómo quieres agregar tu activo?",
+      "subtitle": "Elige la filosofía de carga.",
+      "auto": {
+        "title": "Sincronización Automática",
+        "description": "Integraciones, APIs y PDFs. Importa desde GBM, Binance, OKX, Interactive Brokers y más."
+      },
+      "manual": {
+        "title": "Registro Manual Tradicional",
+        "description": "Elige la clase de activo y captura la operación tú mismo, con precarga al precio de mercado."
+      }
+    },
+    "providersView": {
+      "title": "Sincronización Automática",
+      "heading": "Conecta una fuente y deja que importe por ti",
+      "subtitle": "GBM está disponible hoy.",
+      "active": "Activo",
+      "soon": "Próximamente",
+      "missing": "¿No ves tu exchange preferido? Escríbenos."
+    },
+    "typeView": {
+      "title": "Tipo de Activo",
+      "heading": "Selecciona la clase de activo que deseas registrar"
+    },
+    "selector": {
+      "title": "Seleccionar Activo",
+      "headingCrypto": "Selecciona una moneda para registrar tu operación",
+      "heading": "Selecciona un activo para registrar tu operación",
+      "searchLabel": "Buscar activo",
+      "searchPlaceholder": "Buscar símbolo, empresa o activo",
+      "clear": "Limpiar",
+      "recent": "Recientes",
+      "popular": "Populares",
+      "groups": {
+        "stocks": "Acciones",
+        "etfs": "ETFs",
+        "cryptos": "Cripto",
+        "bonds": "Bonos Gobierno"
+      },
+      "loadingPopular": "Cargando activos populares...",
+      "colAsset": "Activo",
+      "colClass": "Clase",
+      "searching": "Buscando activos...",
+      "noResults": "No se encontraron activos para esa búsqueda.",
+      "viewOnly": "Solo consulta, no transaccionable"
+    },
+    "filter": {
+      "all": "Todos",
+      "crypto": "Cripto",
+      "stock": "Acciones",
+      "etf": "ETFs",
+      "bond": "Bonos Gob.",
+      "index": "Índices"
+    },
+    "portfolioType": {
+      "multi": "Multiactivo",
+      "crypto": "Cripto",
+      "stock": "Acciones",
+      "etf": "ETFs",
+      "bond": "Bonos Gobierno",
+      "index": "Índices"
+    },
+    "typeCard": {
+      "crypto": {
+        "title": "Criptomonedas",
+        "description": "Tokens, DeFi, Stablecoins"
+      },
+      "stock": {
+        "title": "Acciones",
+        "description": "Mercado bursátil global"
+      },
+      "etf": {
+        "title": "ETFs / Fondos",
+        "description": "Índices y fondos mutuos"
+      },
+      "bond": {
+        "title": "Bonos Gobierno",
+        "description": "CETES, UDIBONO, BONDM"
+      },
+      "index": {
+        "title": "Índices",
+        "description": "Benchmarks y canastas de mercado"
+      },
+      "all": {
+        "title": "Activo",
+        "description": "Selecciona la clase de activo."
+      }
+    }
+  },
+  "friction": {
+    "ariaLabel": "Desglose de fricción de corretaje",
+    "title": "Desglose de fricción",
+    "needsReview": "Requiere revisión",
+    "gross": "Monto bruto",
+    "commission": "Comisión del broker",
+    "iva": "IVA",
+    "otherFees": "Otros cargos",
+    "total": "Costo de fricción total",
+    "netSell": "Neto recibido real",
+    "netBuy": "Costo base (neto real)",
+    "adjustedSell": "Precio neto/u",
+    "adjustedBuy": "Precio de equilibrio/u",
+    "execution": "Precio de ejecución/u",
+    "perUnit": "fricción/u"
+  },
+  "cryptoSelector": {
+    "loadError": "No fue posible cargar las criptomonedas en este momento.",
+    "searchLabel": "Buscar moneda",
+    "searchPlaceholder": "Buscar por nombre o símbolo",
+    "clear": "Limpiar",
+    "colAsset": "Activo",
+    "colPrice": "Precio",
+    "loading": "Cargando monedas...",
+    "noResults": "No se encontraron monedas para esa búsqueda.",
+    "rank": "Rank #{rank}"
+  },
+  "dateTimePicker": {
+    "placeholder": "Seleccionar fecha",
+    "timeOptional": "Hora (opcional)",
+    "timeHint": "Déjala en 00:00 si tu comprobante no incluye hora."
+  },
+  "import": {
+    "panel": {
+      "title": "Conectar broker: GBM",
+      "description": "Elige el canal según la moneda de tu operación: estado de cuenta mensual en pesos (MXN) o confirmaciones DriveWealth en dólares (USD)."
+    },
+    "statement": {
+      "custodian": "GBM · Mercado nacional",
+      "title": "Estado de cuenta mensual",
+      "description": "Saldos y operaciones en pesos: Smart Cash (renta fija y efectivo) y Trading México en BMV y SIC.",
+      "loadRule": "Un archivo por mes de consulta",
+      "dropHint": "Cargar estado de cuenta (.pdf)"
+    },
+    "drivewealth": {
+      "custodian": "Custodio DriveWealth LLC",
+      "title": "Confirmaciones DriveWealth",
+      "description": "Transacciones en dólares con soporte de fracciones para la estrategia de Trading Global / Trading USA.",
+      "loadRule": "Carga múltiple: un PDF por día de operación",
+      "dropHint": "Cargar confirmaciones (.pdf)",
+      "fractions": "Fracciones"
+    },
+    "channel": {
+      "disabledNote": "Este canal está temporalmente deshabilitado.",
+      "unavailable": "No disponible",
+      "unavailableNow": "No disponible por ahora",
+      "uploading": "Subiendo…",
+      "dragMultiple": "Arrastra o suéltalos aquí · solo .pdf",
+      "dragSingle": "Arrastra o suéltalo aquí · solo .pdf"
+    },
+    "stalled": "La verificación está tardando más de lo normal.",
+    "refresh": "Actualizar estado",
+    "recent": "Cargas recientes",
+    "loadingHistory": "Cargando historial…",
+    "empty": "Aún no has subido comprobantes.",
+    "job": {
+      "queued": "En cola…",
+      "processing": "Procesando…",
+      "accepted": "{count, plural, one {# transacción importada} other {# transacciones importadas}}",
+      "duplicate": "{count, plural, one {# duplicada} other {# duplicadas}}",
+      "skipped": "{count, plural, one {# omitida} other {# omitidas}}",
+      "rejected": "{count, plural, one {# rechazada} other {# rechazadas}}",
+      "failed": "No se pudo procesar el archivo.",
+      "retry": "Reintentar",
+      "hideReview": "Ocultar importadas",
+      "review": "Revisar importadas",
+      "status": {
+        "QUEUED": "En cola",
+        "PROCESSING": "Procesando",
+        "COMPLETED": "Completado",
+        "DEAD_LETTER": "Error"
+      }
+    },
+    "review": {
+      "title": "Revisar importadas",
+      "count": "{count} en esta carga",
+      "loading": "Cargando transacciones…",
+      "empty": "No encontramos transacciones para revisar de esta carga.",
+      "permanent": "Eliminar una transacción es permanente y actualiza tu portafolio.",
+      "deleting": "Eliminando…",
+      "delete": "Eliminar",
+      "deleteAria": "Eliminar {symbol}"
+    },
+    "errors": {
+      "pdfOnly": "Solo se permiten archivos PDF.",
+      "uploadFailed": "No se pudieron subir los archivos.",
+      "retryFailed": "No se pudo reintentar la carga.",
+      "reviewLoadFailed": "No se pudieron cargar las transacciones importadas.",
+      "deleteFailed": "No se pudo eliminar la transacción."
+    }
+  },
+  "transactionsPage": {
+    "exportCsv": "Exportar CSV"
+  },
+  "markets": {
+    "title": "Mercados",
+    "globalMarket": "Mercado global:",
+    "marketCap": "Cap. de mercado",
+    "volume24h": "Volumen (24h)",
+    "btcDominance": "Dominancia BTC",
+    "gainers": "Mayores ganancias (24h)",
+    "noGainers": "Sin datos de variación 24h disponibles.",
+    "trending": "Tendencia en búsqueda",
+    "noTrending": "No se pudo construir la tendencia de búsqueda.",
+    "recent": "Añadidos recientemente",
+    "noRecent": "Tus activos recientes aparecerán aquí.",
+    "tabs": {
+      "crypto": "Criptomonedas",
+      "stock": "Acciones",
+      "etf": "ETFs",
+      "watchlist": "Watchlist",
+      "watchlistCount": "Watchlist ({count})",
+      "explore": "Explorar"
+    },
+    "filters": "Filtros",
+    "customize": "Personalizar",
+    "columns": {
+      "name": "Nombre",
+      "price": "Precio",
+      "h1": "1h %",
+      "h24": "24h %",
+      "d7": "7d %",
+      "last7": "Últimos 7 días",
+      "actions": "Acciones"
+    },
+    "showing": "Mostrando 1 - {count} de {count} activos",
+    "prev": "Ant",
+    "next": "Sig",
+    "loading": "Cargando mercados...",
+    "loadError": "No fue posible cargar los mercados. Intenta de nuevo.",
+    "empty": "No hay activos disponibles para esta vista.",
+    "addWatchlist": "Agregar a la watchlist",
+    "removeWatchlist": "Quitar de la watchlist",
+    "openChart": "Abrir gráfica de {symbol}",
+    "stockBadge": "Acción",
+    "closeChart": "Cerrar gráfica",
+    "widgetFailed": "No se pudo cargar el widget avanzado de TradingView para {symbol}.",
+    "hoursAgo": "Hace {count}h",
+    "yesterday": "Ayer",
+    "daysAgo": "Hace {count}d"
+  },
+  "explore": {
+    "loading": "Cargando activos...",
+    "empty": "No hay activos disponibles en esta categoría.",
+    "loadError": "No fue posible cargar los activos."
+  },
+  "settings": {
+    "label": "Configuración",
+    "navAria": "Navegación de configuración",
+    "nav": {
+      "account": "Cuenta",
+      "security": "Seguridad",
+      "sessions": "Sesiones",
+      "preferences": "Preferencias",
+      "connections": "Conexiones"
+    },
+    "processing": "Procesando",
+    "saving": "Guardando...",
+    "notAvailable": "No disponible",
+    "sessions": {
+      "title": "Gestión de sesiones",
+      "description": "Dispositivos con acceso activo a tu monitor de portafolio.",
+      "empty": "No hay sesiones activas.",
+      "current": "Actual",
+      "active": "Activa",
+      "created": "Creada",
+      "lastActive": "Última actividad",
+      "revoke": "Revocar",
+      "device": "Dispositivo",
+      "ip": "IP",
+      "loading": "Cargando sesiones...",
+      "currentSession": "Sesión actual",
+      "revokeBody": "Revocar el acceso de <b>{device}</b>. Esta acción no se puede deshacer.",
+      "revokeTitle": "Revocar sesión",
+      "loadFailed": "No se pudieron cargar las sesiones.",
+      "revokeFailed": "No se pudo revocar la sesión."
+    },
+    "account": {
+      "title": "Perfil",
+      "description": "Información personal y datos regionales de tu cuenta.",
+      "saved": "Perfil actualizado correctamente.",
+      "name": "Nombre",
+      "firstName": "Nombre",
+      "lastName": "Apellido",
+      "phone": "Teléfono",
+      "address": "Dirección",
+      "cityState": "Ciudad / Estado",
+      "city": "Ciudad",
+      "state": "Estado",
+      "postalCountry": "Código postal / País",
+      "postalCode": "Código postal",
+      "country": "País",
+      "dateOfBirth": "Fecha de nacimiento",
+      "currency": "Moneda base",
+      "timezone": "Zona horaria",
+      "placeholders": {
+        "firstName": "María",
+        "lastName": "López",
+        "address": "Av. Reforma 123",
+        "city": "Ciudad de México",
+        "state": "Jalisco",
+        "postalCode": "44100",
+        "country": "México"
+      },
+      "currencies": {
+        "USD": "USD - Dólar estadounidense",
+        "EUR": "EUR - Euro (no disponible)",
+        "MXN": "MXN - Peso mexicano"
+      },
+      "save": "Guardar cambios",
+      "loadFailed": "No se pudo cargar la cuenta.",
+      "saveFailed": "No se pudo guardar la cuenta.",
+      "dateInvalid": "Fecha inválida.",
+      "timezoneRequired": "Selecciona una zona horaria."
+    },
+    "preferences": {
+      "title": "Preferencias del portafolio",
+      "description": "Cálculo de PnL, moneda y datos por defecto.",
+      "saved": "Preferencias guardadas.",
+      "pnlMethod": "Método PnL",
+      "averageCost": "Costo promedio",
+      "chartRange": "Rango gráfico inicial",
+      "all": "Todo",
+      "provider": "Prioridad de proveedor",
+      "firstAvailable": "Primero disponible",
+      "manual": "Manual",
+      "syncFrequency": "Frecuencia de sincronización",
+      "frequency": {
+        "m15": "Cada 15 minutos",
+        "h1": "Cada hora",
+        "h6": "Cada 6 horas",
+        "d1": "Diario"
+      },
+      "autoSync": "Sincronización automática",
+      "autoSyncDescription": "Permite que el monitor actualice las integraciones de forma programada.",
+      "autoSyncLabel": "Sincronización automática activada",
+      "reset": "Restablecer",
+      "save": "Guardar preferencias",
+      "loadFailed": "No se pudieron cargar las preferencias.",
+      "saveFailed": "No se pudieron guardar las preferencias."
+    },
+    "security": {
+      "passwordTitle": "Contraseña",
+      "passwordDescription": "Control de acceso para tu monitor de portafolio.",
+      "lastUpdated": "Última actualización",
+      "tracked": "Registrada",
+      "twoFactorTitle": "Autenticación de dos factores",
+      "twoFactorDescription": "Estado reportado por el backend si la capacidad está disponible.",
+      "authenticator": "Autenticador",
+      "enabled": "Activada",
+      "disabled": "Desactivada",
+      "notReported": "El backend no reporta esta capacidad",
+      "unavailable": "No disponible",
+      "changeTitle": "Cambiar contraseña",
+      "changeDescription": "Confirma los cambios sensibles antes de enviarlos.",
+      "current": "Contraseña actual",
+      "new": "Nueva contraseña",
+      "confirm": "Confirmar contraseña",
+      "updating": "Actualizando...",
+      "update": "Actualizar contraseña",
+      "confirmBody": "Esto actualizará la contraseña con la que inicias sesión. Las sesiones existentes podrían seguir activas según la política del backend.",
+      "confirmLabel": "Actualizar",
+      "confirmTitle": "Confirmar cambio de contraseña",
+      "successBody": "Tu contraseña se actualizó correctamente.",
+      "done": "Listo",
+      "successTitle": "Contraseña actualizada",
+      "changeFailed": "No se pudo cambiar la contraseña.",
+      "confirmRequired": "Confirma la contraseña.",
+      "currentRequired": "Ingresa tu contraseña actual.",
+      "mismatch": "Las contraseñas no coinciden."
+    }
   }
 };
 export default messages;

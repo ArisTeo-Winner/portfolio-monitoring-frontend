@@ -1,4 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
+import { createIntlWrapper } from "@/test/intl";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { useGbmImport } from "../use-gbm-import";
 import {
@@ -55,7 +56,7 @@ describe("useGbmImport", () => {
   });
 
   it("rejects non-PDF files client-side without calling the upload endpoint", async () => {
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
 
     await act(async () => {
       await result.current.uploadConfirmations([new File(["x"], "note.txt", { type: "text/plain" })]);
@@ -74,7 +75,7 @@ describe("useGbmImport", () => {
       }),
     );
 
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
     await act(async () => {
       await result.current.uploadStatement(pdfFile());
     });
@@ -100,7 +101,7 @@ describe("useGbmImport", () => {
         }),
       );
 
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
 
     await act(async () => {
       await result.current.uploadConfirmations([pdfFile()]);
@@ -135,7 +136,7 @@ describe("useGbmImport", () => {
       job({ status: "DEAD_LETTER", errorMessage: "Formato de PDF no reconocido." }),
     );
 
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
     await act(async () => {
       await result.current.uploadConfirmations([pdfFile()]);
     });
@@ -153,7 +154,7 @@ describe("useGbmImport", () => {
     mockedGetJob.mockResolvedValueOnce(job({ status: "DEAD_LETTER", errorMessage: "boom" }));
     mockedRetry.mockResolvedValue(job({ status: "QUEUED", attemptCount: 1 }));
 
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
     await act(async () => {
       await result.current.uploadConfirmations([pdfFile()]);
     });
@@ -185,7 +186,7 @@ describe("useGbmImport", () => {
       new ApiError(429, "Too many requests", { status: 429, detail: "Demasiados reintentos, espera un momento." }),
     );
 
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
     await act(async () => {
       await result.current.uploadConfirmations([pdfFile()]);
     });
@@ -205,7 +206,7 @@ describe("useGbmImport", () => {
       job({ jobId: "new", createdAt: "2026-08-22T10:00:00Z", status: "COMPLETED", result: { fileName: "b.pdf", accepted: 1, duplicate: 0, skipped: 0, rejected: 0, messages: [] } }),
     ]);
 
-    const { result } = renderHook(() => useGbmImport());
+    const { result } = renderHook(() => useGbmImport(), { wrapper: createIntlWrapper() });
     await act(async () => {
       await result.current.loadRecent();
     });
@@ -217,7 +218,7 @@ describe("useGbmImport", () => {
     mockedUploadConfirmations.mockResolvedValue([job({ status: "QUEUED" })]);
     mockedGetJob.mockResolvedValue(job({ status: "PROCESSING" }));
 
-    const { result } = renderHook(() => useGbmImport({ pollIntervalMs: 1000, pollTimeoutMs: 3000 }));
+    const { result } = renderHook(() => useGbmImport({ pollIntervalMs: 1000, pollTimeoutMs: 3000 }), { wrapper: createIntlWrapper() });
     await act(async () => {
       await result.current.uploadConfirmations([pdfFile()]);
     });

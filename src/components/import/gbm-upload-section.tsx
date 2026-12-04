@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { GbmChannelCard } from "@/components/import/gbm-channel-card";
 import { ImportJobCard } from "@/components/import/import-job-card";
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function GbmUploadSection({ onImported }: Props) {
+  const t = useTranslations("import");
   const {
     jobs,
     uploading,
@@ -49,13 +51,13 @@ export function GbmUploadSection({ onImported }: Props) {
         <GbmChannelCard
           accent="mxn"
           currency="MXN"
-          custodian="GBM · Mercado nacional"
-          title="Estado de cuenta mensual"
-          description="Saldos y operaciones en pesos: Smart Cash (renta fija y efectivo) y Trading México en BMV y SIC."
+          custodian={t("statement.custodian")}
+          title={t("statement.title")}
+          description={t("statement.description")}
           useCases={["Smart Cash", "Trading México", "BMV", "SIC"]}
-          loadRule="Un archivo por mes de consulta"
+          loadRule={t("statement.loadRule")}
           multiple={false}
-          dropHint="Cargar estado de cuenta (.pdf)"
+          dropHint={t("statement.dropHint")}
           uploading={uploading.statement}
           error={uploadError.statement}
           onFiles={(files) => void uploadStatement(files[0])}
@@ -68,13 +70,13 @@ export function GbmUploadSection({ onImported }: Props) {
         <GbmChannelCard
           accent="usd"
           currency="USD"
-          custodian="Custodio DriveWealth LLC"
-          title="Confirmaciones DriveWealth"
-          description="Transacciones en dólares con soporte de fracciones para la estrategia de Trading Global / Trading USA."
-          useCases={["Trading Global", "Trading USA", "Fracciones"]}
-          loadRule="Carga múltiple: un PDF por día de operación"
+          custodian={t("drivewealth.custodian")}
+          title={t("drivewealth.title")}
+          description={t("drivewealth.description")}
+          useCases={["Trading Global", "Trading USA", t("drivewealth.fractions")]}
+          loadRule={t("drivewealth.loadRule")}
           multiple
-          dropHint="Cargar confirmaciones (.pdf)"
+          dropHint={t("drivewealth.dropHint")}
           uploading={uploading.confirmations}
           error={uploadError.confirmations}
           onFiles={(files) => void uploadConfirmations(files)}
@@ -87,16 +89,16 @@ export function GbmUploadSection({ onImported }: Props) {
           className="flex items-center justify-between gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-300"
           data-testid="import-poll-stalled"
         >
-          <span>La verificación está tardando más de lo normal.</span>
+          <span>{t("stalled")}</span>
           <Button data-testid="import-refresh" onClick={refresh} type="button" variant="outline">
-            Actualizar estado
+            {t("refresh")}
           </Button>
         </div>
       ) : null}
 
       {jobs.length > 0 ? (
         <div className="space-y-3" data-testid="import-jobs-list">
-          <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500">Cargas recientes</h4>
+          <h4 className="text-xs font-semibold uppercase tracking-[0.14em] text-neutral-500">{t("recent")}</h4>
           {jobs.map((job) => (
             <ImportJobCard
               job={job}
@@ -109,11 +111,11 @@ export function GbmUploadSection({ onImported }: Props) {
         </div>
       ) : loadingRecent ? (
         <p className="text-sm text-neutral-500" data-testid="import-jobs-loading">
-          Cargando historial…
+          {t("loadingHistory")}
         </p>
       ) : (
         <p className="text-sm text-neutral-500" data-testid="import-jobs-empty">
-          Aún no has subido comprobantes.
+          {t("empty")}
         </p>
       )}
     </div>

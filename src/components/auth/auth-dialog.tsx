@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
 import { LoginForm } from "@/components/auth/login-form";
 import { RegisterForm } from "@/components/auth/register-form";
@@ -27,6 +28,7 @@ export function AuthDialog({
   onRegistered,
   oauthErrorMessage = null,
 }: Props) {
+  const t = useTranslations("auth.dialog");
   if (!open) {
     return null;
   }
@@ -36,20 +38,21 @@ export function AuthDialog({
       hideDefaultCloseButton
       onClose={onClose}
       overlayClassName="bg-black/78 backdrop-blur-md"
+      panelTestId="auth-dialog"
       panelClassName="max-h-[92vh] max-w-[500px] overflow-y-auto rounded-2xl border border-[#262a31] bg-[#15181d] p-4 shadow-[0_20px_70px_rgba(0,0,0,0.45)] md:rounded-[1.65rem] md:p-7 md:shadow-[0_32px_95px_rgba(0,0,0,0.56)]"
     >
       <div className="space-y-3 md:space-y-5">
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-0.5 md:space-y-1">
             <h2 className="text-[1.45rem] font-bold tracking-[-0.04em] text-white md:text-[2.1rem] md:tracking-[-0.05em]">
-              {mode === "login" ? "Bienvenido" : "Crea tu cuenta"}
+              {mode === "login" ? t("welcome") : t("createAccount")}
             </h2>
             <p className="text-[0.875rem] text-[#9097a3] md:text-[1.03rem]">
-              {mode === "login" ? "Accede a tu portfolio." : "Empieza a rastrear tu patrimonio."}
+              {mode === "login" ? t("loginSubtitle") : t("registerSubtitle")}
             </p>
           </div>
           <button
-            aria-label="Cerrar"
+            aria-label={t("close")}
             className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#20232a] text-[#8f98a7] transition hover:bg-[#252932] hover:text-white md:h-10 md:w-10 md:rounded-[0.95rem]"
             onClick={onClose}
             suppressHydrationWarning
@@ -62,7 +65,7 @@ export function AuthDialog({
         <div className="grid grid-cols-1 gap-3">
           <GoogleAuthButton
             className="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] py-0 text-[0.875rem] font-semibold text-white shadow-none hover:bg-[#131720] md:h-[3.25rem] md:rounded-[1rem] md:py-3 md:text-base"
-            label="Google"
+            label={t("google")}
           />
         </div>
 
@@ -80,16 +83,16 @@ export function AuthDialog({
         <div className="pt-1 text-center text-[0.8125rem] text-[#8d98a8] md:text-sm">
           {mode === "login" ? (
             <>
-              No tienes cuenta?{" "}
+              {t("noAccount")}{" "}
               <button className="font-semibold text-[#19c37d] transition hover:text-[#29d28d]" onClick={() => onModeChange("register")} suppressHydrationWarning type="button">
-                Regístrate
+                {t("register")}
               </button>
             </>
           ) : (
             <>
-              Ya tienes cuenta?{" "}
+              {t("haveAccount")}{" "}
               <button className="font-semibold text-[#19c37d] transition hover:text-[#29d28d]" onClick={() => onModeChange("login")} suppressHydrationWarning type="button">
-                Inicia sesión
+                {t("signIn")}
               </button>
             </>
           )}

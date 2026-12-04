@@ -10,6 +10,7 @@ import type {
   UTCTimestamp,
 } from "lightweight-charts";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { areaColorsFor, areaSeriesOptions, baseChartOptions, CHART_THEME } from "@/lib/chart/lightweight-config";
 import { useAssetChart } from "@/features/portfolio/hooks/use-asset-chart";
 import { clipToPositionStart } from "@/features/portfolio/lib/range-utils";
@@ -34,16 +35,6 @@ function clamp(value: number, min: number, max: number) {
   return Math.max(min, Math.min(max, value));
 }
 
-function formatTooltipDate(unixSeconds: number) {
-  return new Date(unixSeconds * 1000).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 type Props = {
   symbol: string;
   range: ChartRange;
@@ -54,6 +45,16 @@ type Props = {
 
 export function AssetChart({ symbol, range, scaleMode = "linear", isLoss = false }: Props) {
   const { history, markers, loading, error } = useAssetChart(symbol, range);
+  const t = useTranslations("charts");
+  const format = useFormatter();
+  const formatTooltipDate = (unixSeconds: number) =>
+    format.dateTime(new Date(unixSeconds * 1000), {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
 
   // Captures the mount-time P&L sign so the create-once chart effect can pick the
   // right colors at creation (no green flash) without listing isLoss in its deps.
@@ -203,7 +204,7 @@ export function AssetChart({ symbol, range, scaleMode = "linear", isLoss = false
       {showError ? (
         <div className={`${CHART_HEIGHT} flex items-center justify-center`}>
           <p className="text-[0.82rem] text-fintech-muted">
-            No fue posible cargar el historial de precio.
+            {t("priceLoadError")}
           </p>
         </div>
       ) : null}
@@ -211,7 +212,7 @@ export function AssetChart({ symbol, range, scaleMode = "linear", isLoss = false
       {showEmpty ? (
         <div className={`${CHART_HEIGHT} flex items-center justify-center`}>
           <p className="text-[0.82rem] text-fintech-muted">
-            Sin datos históricos disponibles.
+            {t("noHistory")}
           </p>
         </div>
       ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import _userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AssetChart } from "@/components/portfolio/asset-chart";
@@ -94,7 +95,7 @@ describe("AssetChart", () => {
 
   it("shows loading skeleton while fetching", () => {
     mockedApiRequest.mockImplementation(() => new Promise(() => {})); // never resolves
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     // loading state renders an animated div, no error/empty text
     expect(screen.queryByText(/historial/i)).not.toBeInTheDocument();
@@ -103,7 +104,7 @@ describe("AssetChart", () => {
 
   it("shows error message when API fails", async () => {
     mockedApiRequest.mockRejectedValue(new Error("500 Server Error"));
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     await waitFor(() => {
       expect(screen.getByText("No fue posible cargar el historial de precio.")).toBeInTheDocument();
@@ -112,7 +113,7 @@ describe("AssetChart", () => {
 
   it("shows empty state when history array is empty", async () => {
     mockedApiRequest.mockResolvedValue([]);
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     await waitFor(() => {
       expect(screen.getByText("Sin datos históricos disponibles.")).toBeInTheDocument();
@@ -121,7 +122,7 @@ describe("AssetChart", () => {
 
   it("feeds flat history array directly to chart series", async () => {
     mockSuccess();
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     await waitFor(() => {
       expect(chartMock.setData).toHaveBeenCalledWith(
@@ -136,7 +137,7 @@ describe("AssetChart", () => {
       { time: 1779224441, value: 47.923456 },
     ];
     mockSuccess(precise);
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     await waitFor(() => {
       expect(chartMock.setData).toHaveBeenCalledWith(
@@ -147,7 +148,7 @@ describe("AssetChart", () => {
 
   it("passes pre-formatted markers directly to lightweight-charts without re-mapping", async () => {
     mockSuccess();
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     await waitFor(() => {
       expect(chartMock.setMarkers).toHaveBeenCalledWith(
@@ -158,7 +159,7 @@ describe("AssetChart", () => {
 
   it("clears markers when backend returns empty markers array", async () => {
     mockSuccess(HISTORY, []);
-    render(<AssetChart symbol="HYPE" range="ALL" />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" />);
 
     await waitFor(() => {
       expect(chartMock.setMarkers).toHaveBeenCalledWith([]);
@@ -167,7 +168,7 @@ describe("AssetChart", () => {
 
   it("calls history and markers endpoints with correct symbol", async () => {
     mockSuccess();
-    render(<AssetChart symbol="ETH" range="1S" />);
+    renderWithIntl(<AssetChart symbol="ETH" range="1S" />);
 
     await waitFor(() => expect(mockedApiRequest).toHaveBeenCalledTimes(2));
 
@@ -182,7 +183,7 @@ describe("AssetChart", () => {
       { time: 1771542044, value: 194.10 },
     ];
     mockSuccess(stockHistory, []);
-    render(<AssetChart symbol="AAPL" range="1M" />);
+    renderWithIntl(<AssetChart symbol="AAPL" range="1M" />);
 
     await waitFor(() => {
       expect(chartMock.setData).toHaveBeenCalledWith(
@@ -200,7 +201,7 @@ describe("AssetChart", () => {
       { time: 1779310841, value: 330.5 },
     ];
     mockSuccess(withLeadingZeros, []);
-    render(<AssetChart symbol="GOOG" range="6M" />);
+    renderWithIntl(<AssetChart symbol="GOOG" range="6M" />);
 
     await waitFor(() => {
       expect(chartMock.setData).toHaveBeenCalledWith([
@@ -212,7 +213,7 @@ describe("AssetChart", () => {
 
   it("paints the series red when the holding is at a loss", async () => {
     mockSuccess();
-    render(<AssetChart symbol="HYPE" range="ALL" isLoss />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" isLoss />);
 
     await waitFor(() => {
       expect(chartMock.applyOptions).toHaveBeenCalledWith(
@@ -223,7 +224,7 @@ describe("AssetChart", () => {
 
   it("paints the series green when the holding is in profit", async () => {
     mockSuccess();
-    render(<AssetChart symbol="HYPE" range="ALL" isLoss={false} />);
+    renderWithIntl(<AssetChart symbol="HYPE" range="ALL" isLoss={false} />);
 
     await waitFor(() => {
       expect(chartMock.applyOptions).toHaveBeenCalledWith(
@@ -242,7 +243,7 @@ describe("AssetChart", () => {
       return history90;
     });
 
-    const { rerender } = render(<AssetChart symbol="HYPE" range="3M" />);
+    const { rerender } = renderWithIntl(<AssetChart symbol="HYPE" range="3M" />);
 
     await waitFor(() => {
       expect(chartMock.setData).toHaveBeenCalledWith(

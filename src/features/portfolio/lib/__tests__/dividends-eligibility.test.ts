@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   dividendStatusBadge,
   formatDividendDate,
-  frequencyLabel,
+  frequencyKey,
   pickSoonestDividend,
   resolveDividendStatus,
 } from "@/features/portfolio/lib/dividends-eligibility";
@@ -30,22 +30,22 @@ describe("resolveDividendStatus", () => {
 });
 
 describe("dividendStatusBadge", () => {
-  it("labels in es-MX with the right tone, owned by the front", () => {
-    expect(dividendStatusBadge("pays")).toEqual({ label: "Paga dividendos", tone: "positive" });
-    expect(dividendStatusBadge("none")).toEqual({ label: "No reparte dividendos", tone: "neutral" });
-    expect(dividendStatusBadge("verifying")).toEqual({ label: "Verificando…", tone: "pending" });
+  it("maps each status to its tone (text comes from dividends.status.*)", () => {
+    expect(dividendStatusBadge("pays")).toEqual({ tone: "positive" });
+    expect(dividendStatusBadge("none")).toEqual({ tone: "neutral" });
+    expect(dividendStatusBadge("verifying")).toEqual({ tone: "pending" });
   });
 });
 
-describe("frequencyLabel", () => {
-  it("names the common cadences and returns null otherwise", () => {
-    expect(frequencyLabel(1)).toBe("anual");
-    expect(frequencyLabel(2)).toBe("semestral");
-    expect(frequencyLabel(4)).toBe("trimestral");
-    expect(frequencyLabel(12)).toBe("mensual");
-    expect(frequencyLabel(3)).toBeNull();
-    expect(frequencyLabel(null)).toBeNull();
-    expect(frequencyLabel(undefined)).toBeNull();
+describe("frequencyKey", () => {
+  it("keys the common cadences and returns null otherwise", () => {
+    expect(frequencyKey(1)).toBe("annual");
+    expect(frequencyKey(2)).toBe("semiannual");
+    expect(frequencyKey(4)).toBe("quarterly");
+    expect(frequencyKey(12)).toBe("monthly");
+    expect(frequencyKey(3)).toBeNull();
+    expect(frequencyKey(null)).toBeNull();
+    expect(frequencyKey(undefined)).toBeNull();
   });
 });
 
@@ -54,6 +54,11 @@ describe("formatDividendDate", () => {
     // Parsed as a local date: the 10th must stay the 10th, never roll back a day.
     expect(formatDividendDate("2026-03-10")).toMatch(/10/);
     expect(formatDividendDate("2026-03-10")).toMatch(/2026/);
+  });
+
+  it("formats in the requested locale", () => {
+    expect(formatDividendDate("2026-03-10", "es")).toMatch(/mar/);
+    expect(formatDividendDate("2026-03-10", "en")).toMatch(/Mar/);
   });
 
   it("returns null for empty or malformed input", () => {

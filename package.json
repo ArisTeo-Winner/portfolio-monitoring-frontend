@@ -30,7 +30,9 @@
     "audit:snyk": "snyk test --severity-threshold=high",
     "security:deps": "npm run audit:high",
     "quality": "npm run lint && npm run typecheck && npm run test && npm run build:isolated",
-    "quality:ci": "npm ci && npm run lint && npm run typecheck && npm run test && npm run build:isolated && npm run security:deps"
+    "quality:ci": "npm ci && npm run lint && npm run typecheck && npm run test && npm run build:isolated && npm run security:deps",
+    "i18n:push": "npx @tolgee/cli push",
+    "i18n:pull": "npx @tolgee/cli pull"
   },
   "overrides": {
     "postcss": "^8.5.10"
@@ -57,6 +59,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
+    "@tolgee/cli": "^2.21.0",
     "@types/node": "^22.13.10",
     "@types/react": "^19.0.10",
     "@types/react-dom": "^19.0.4",

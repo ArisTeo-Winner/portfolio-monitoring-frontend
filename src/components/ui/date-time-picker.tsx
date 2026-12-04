@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DayPicker } from "react-day-picker";
+import { useTranslations } from "next-intl";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { es } from "date-fns/locale";
 import "react-day-picker/style.css";
@@ -47,6 +48,7 @@ export function DateTimePicker({ value, onChange, max }: Props) {
     onChange(toLocalDateTimeString(base));
   }
 
+  const t = useTranslations("dateTimePicker");
   const maxDate = max ? parseLocalDateTime(max) : undefined;
   // "Sin hora exacta": 00:00 is the app-wide no-time sentinel (the list renders it
   // date-only too), so the trigger shows just the date when the time is midnight —
@@ -56,7 +58,7 @@ export function DateTimePicker({ value, onChange, max }: Props) {
     ? isMidnightSentinel
       ? formatDisplayDateOnly(parsed)
       : formatDisplay(parsed)
-    : "Seleccionar fecha";
+    : t("placeholder");
 
   return (
     <div className="relative" ref={ref}>
@@ -156,10 +158,10 @@ export function DateTimePicker({ value, onChange, max }: Props) {
           {/* Time section */}
           <div className="border-t border-[#1b2028] px-5 py-4 max-sm:px-4 max-sm:py-3">
             <p className="mb-2 text-[0.65rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] max-sm:mb-1.5 max-sm:text-[0.625rem]">
-              Hora (opcional)
+              {t("timeOptional")}
             </p>
             <p className="mb-2 text-[0.64rem] font-medium text-[#5f6d82] max-sm:text-[0.6rem]">
-              Déjala en 00:00 si tu comprobante no incluye hora.
+              {t("timeHint")}
             </p>
             <input
               className="w-full bg-transparent text-[0.875rem] font-medium text-white outline-none [color-scheme:dark] max-sm:text-[0.84rem]"

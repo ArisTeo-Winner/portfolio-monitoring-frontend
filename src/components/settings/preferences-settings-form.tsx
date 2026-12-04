@@ -4,6 +4,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { SlidersHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
+import { useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { ProblemAlert } from "@/components/ui/problem-alert";
@@ -29,6 +31,8 @@ const defaultValues: PreferencesSettings = {
 };
 
 export function PreferencesSettingsForm() {
+  const t = useTranslations("settings");
+  const errorMessages = useErrorMessages();
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +56,7 @@ export function PreferencesSettingsForm() {
         if (active) reset(preferences);
       })
       .catch((requestError) =>
-        setError(requestError instanceof Error ? requestError.message : "No se pudieron cargar las preferencias."),
+        setError(errorMessages.api(requestError, t("preferences.loadFailed"))),
       )
       .finally(() => {
         if (active) setLoading(false);
@@ -61,7 +65,7 @@ export function PreferencesSettingsForm() {
     return () => {
       active = false;
     };
-  }, [reset]);
+  }, [reset, errorMessages, t]);
 
   async function onSubmit(values: PreferencesSettings) {
     setError(null);
@@ -72,9 +76,7 @@ export function PreferencesSettingsForm() {
       reset({ ...values, ...updated });
       setSaved(true);
     } catch (requestError) {
-      setError(
-        requestError instanceof Error ? requestError.message : "No se pudieron guardar las preferencias.",
-      );
+      setError(errorMessages.api(requestError, t("preferences.saveFailed")));
     }
   }
 
@@ -82,8 +84,8 @@ export function PreferencesSettingsForm() {
     <div className="space-y-4">
       <SettingsCard data-testid="settings-card-preferences">
         <SettingsHeader
-          title="Preferencias del portfolio"
-          description="Cálculo de PnL, moneda y datos por defecto."
+          title={t("preferences.title")}
+          description={t("preferences.description")}
           icon={<SlidersHorizontal className="text-blue-400" size={20} />}
         />
 
@@ -92,7 +94,7 @@ export function PreferencesSettingsForm() {
             {error ? <ProblemAlert message={error} /> : null}
             {saved ? (
               <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-                Preferencias guardadas.
+                {t("preferences.saved")}
               </p>
             ) : null}
           </div>
@@ -100,67 +102,67 @@ export function PreferencesSettingsForm() {
 
         <form data-testid="preferences-settings-form" onSubmit={handleSubmit(onSubmit)}>
           <div className="divide-y divide-neutral-800">
-            <SettingsField label="Metodo PnL">
+            <SettingsField label={t("preferences.pnlMethod")}>
               <SettingsSelect
                 data-testid="pnl-method-select"
                 disabled={loading}
                 hideLabel
-                label="PnL Method"
+                label={t("preferences.pnlMethod")}
                 options={[
                   { label: "FIFO", value: "FIFO" },
-                  { label: "Average Cost", value: "AVERAGE_COST" },
+                  { label: t("preferences.averageCost"), value: "AVERAGE_COST" },
                 ]}
                 {...register("pnlMethod")}
               />
             </SettingsField>
-            <SettingsField label="Rango grafico inicial">
+            <SettingsField label={t("preferences.chartRange")}>
               <SettingsSelect
                 data-testid="chart-timeframe-select"
                 disabled={loading}
                 hideLabel
-                label="Chart Default Timeframe"
+                label={t("preferences.chartRange")}
                 options={[
                   { label: "24H", value: "24H" },
                   { label: "7D", value: "7D" },
                   { label: "30D", value: "30D" },
                   { label: "90D", value: "90D" },
                   { label: "1Y", value: "1Y" },
-                  { label: "All", value: "ALL" },
+                  { label: t("preferences.all"), value: "ALL" },
                 ]}
                 {...register("chartDefaultTimeframe")}
               />
             </SettingsField>
-            <SettingsField label="Prioridad de proveedor">
+            <SettingsField label={t("preferences.provider")}>
               <SettingsSelect
                 data-testid="data-provider-select"
                 disabled={loading}
                 hideLabel
-                label="Data Provider Priority"
+                label={t("preferences.provider")}
                 options={[
-                  { label: "First available", value: "FIRST_AVAILABLE" },
+                  { label: t("preferences.firstAvailable"), value: "FIRST_AVAILABLE" },
                   { label: "CoinGecko", value: "COINGECKO" },
-                  { label: "Manual", value: "MANUAL" },
+                  { label: t("preferences.manual"), value: "MANUAL" },
                 ]}
                 {...register("dataProviderPriority")}
               />
             </SettingsField>
-            <SettingsField label="Frecuencia de sincronización">
+            <SettingsField label={t("preferences.syncFrequency")}>
               <SettingsSelect
                 data-testid="sync-frequency-select"
                 disabled={loading}
                 hideLabel
-                label="Auto-sync Frequency"
+                label={t("preferences.syncFrequency")}
                 options={[
-                  { label: "Manual", value: "MANUAL" },
-                  { label: "Every 15 minutes", value: "15M" },
-                  { label: "Hourly", value: "1H" },
-                  { label: "Every 6 hours", value: "6H" },
-                  { label: "Daily", value: "24H" },
+                  { label: t("preferences.manual"), value: "MANUAL" },
+                  { label: t("preferences.frequency.m15"), value: "15M" },
+                  { label: t("preferences.frequency.h1"), value: "1H" },
+                  { label: t("preferences.frequency.h6"), value: "6H" },
+                  { label: t("preferences.frequency.d1"), value: "24H" },
                 ]}
                 {...register("autoSyncFrequency")}
               />
             </SettingsField>
-            <SettingsField label="Sincronización automática">
+            <SettingsField label={t("preferences.autoSync")}>
               <Controller
                 control={control}
                 name="autoSyncEnabled"
@@ -168,9 +170,9 @@ export function PreferencesSettingsForm() {
                   <SettingsToggle
                     checked={field.value}
                     data-testid="auto-sync-toggle"
-                    description="Allow the tracker to refresh integrations on schedule."
+                    description={t("preferences.autoSyncDescription")}
                     disabled={loading}
-                    label="Auto-sync enabled"
+                    label={t("preferences.autoSyncLabel")}
                     onChange={(event) => field.onChange(event.target.checked)}
                   />
                 )}
@@ -187,7 +189,7 @@ export function PreferencesSettingsForm() {
               type="button"
               variant="secondary"
             >
-              Reset
+              {t("preferences.reset")}
             </Button>
             <Button
               className="h-12 rounded-2xl font-semibold"
@@ -195,7 +197,7 @@ export function PreferencesSettingsForm() {
               disabled={loading || isSubmitting || !isDirty}
               type="submit"
             >
-              {isSubmitting ? "Guardando..." : "Save preferences"}
+              {isSubmitting ? t("saving") : t("preferences.save")}
             </Button>
           </SettingsActions>
         </form>

@@ -22,11 +22,13 @@ type Mode = "login" | "register";
 const EMPTY_MARKET_ROWS: MarketRow[] = [];
 const EMPTY_TRENDING_ASSETS: TrendingMarketAsset[] = [];
 
-const OAUTH_ERROR_MESSAGES: Record<string, string> = {
-  OIDC_LOGIN_FAILED: "No fue posible completar el acceso con Google.",
-  OAUTH2_PRINCIPAL_INVALID: "La sesión de Google no pudo vincularse a una cuenta válida.",
-  OAUTH2_TOKEN_ISSUE_FAILED: "Google autenticó la cuenta, pero el backend no pudo emitir los tokens.",
-};
+// Backend OAuth error codes with their own copy in `auth.oauth.<code>`.
+const KNOWN_OAUTH_ERRORS = ["OIDC_LOGIN_FAILED", "OAUTH2_PRINCIPAL_INVALID", "OAUTH2_TOKEN_ISSUE_FAILED"] as const;
+type KnownOAuthError = (typeof KNOWN_OAUTH_ERRORS)[number];
+
+function isKnownOAuthError(code: string): code is KnownOAuthError {
+  return (KNOWN_OAUTH_ERRORS as readonly string[]).includes(code);
+}
 
 const PARTNER_CHIPS = [
   "Binance",
@@ -45,15 +47,16 @@ export function LandingPage({
   openOnLoad?: boolean;
 } = {}) {
   const searchParams = useSearchParams();
+  const tAuth = useTranslations("auth");
   const oauthError = searchParams?.get("oauth_error");
   const sessionExpired = searchParams?.get("session_expired");
 
   const oauthErrorMessage = oauthError
-    ? (OAUTH_ERROR_MESSAGES[oauthError] ?? "No fue posible completar el acceso social.")
+    ? isKnownOAuthError(oauthError)
+      ? tAuth(`oauth.${oauthError}`)
+      : tAuth("oauth.generic")
     : null;
-  const sessionExpiredMessage = sessionExpired
-    ? "Tu sesión expiró o ya no pudo renovarse. Inicia sesión de nuevo para continuar."
-    : null;
+  const sessionExpiredMessage = sessionExpired ? tAuth("session.expired") : null;
   const authMessage = sessionExpiredMessage ?? oauthErrorMessage;
 
   const initialOpen = openOnLoad;
@@ -141,7 +144,7 @@ export function LandingPage({
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1fd68a] text-[#03120c] shadow-[0_12px_30px_rgba(31,214,138,0.18)]">
                 <TriangleIcon className="h-5 w-5" />
               </div>
-              <span className="text-[1.6rem] font-bold tracking-[-0.04em] text-white">TRACKER</span>
+              <span className="text-[1.6rem] font-bold tracking-[-0.04em] text-white">{tc("appName")}</span>
             </Link>
 
             <nav className="hidden items-center gap-8 text-sm font-medium text-[#9aa4b2] lg:flex">
@@ -190,7 +193,7 @@ export function LandingPage({
                 <div className="mx-auto mb-8 flex max-w-[760px] items-center justify-between gap-4 rounded-[1.35rem] border border-[#3a252b] bg-[#1b1014] px-5 py-4 text-left shadow-[0_18px_45px_rgba(0,0,0,0.18)]">
                   <div>
                     <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#ff7f95]">
-                      Estado de sesión
+                      {tAuth("session.title")}
                     </p>
                     <p className="mt-2 text-sm leading-6 text-[#f0c7d0]">{authMessage}</p>
                   </div>
@@ -199,7 +202,7 @@ export function LandingPage({
                     onClick={() => openAuth("login")}
                     type="button"
                   >
-                    Inicia sesión
+                    {tAuth("session.signIn")}
                   </button>
                 </div>
               ) : null}
@@ -257,7 +260,7 @@ export function LandingPage({
 
               <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
                 <section className="rounded-[1.7rem] bg-[#11151b] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.22)] ring-1 ring-[#171d25]">
-                  <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">Mercado en vivo</p>
+                  <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">{t("preview.liveMarket")}</p>
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="text-4xl font-extrabold tracking-[-0.06em] text-white">
@@ -268,7 +271,7 @@ export function LandingPage({
                       </div>
                     </div>
                     <div className="rounded-2xl bg-[#0d1117] px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
-                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#7f8998]">Dominancia BTC</p>
+                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#7f8998]">{t("preview.btcDominance")}</p>
                       <p className="mt-2 text-xl font-bold text-white">{formatPercent(globalStats.btcDominance, 1)}</p>
                     </div>
                   </div>
@@ -278,9 +281,9 @@ export function LandingPage({
                 </section>
 
                 <section className="rounded-[1.7rem] bg-[#11151b] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.22)] ring-1 ring-[#171d25]">
-                  <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">Distribución por Activo</p>
+                  <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">{t("preview.allocation")}</p>
                   <div className="mt-6 flex justify-center">
-                    <AllocationDonut items={allocation} />
+                    <AllocationDonut items={allocation} label={t("preview.assets")} />
                   </div>
                   <div className="mt-6 space-y-3">
                     {allocation.map((item) => (
@@ -302,30 +305,25 @@ export function LandingPage({
         <section className="py-24" id="features">
           <div className="mx-auto max-w-[1440px] px-6">
             <div className="mx-auto max-w-[820px] text-center">
-              <h2 className="text-[2.4rem] font-bold tracking-[-0.05em] text-white">
-                Diseñado para la claridad. Construido para la seguridad.
-              </h2>
-              <p className="mt-4 text-base leading-8 text-[#7c8799]">
-                No somos una wallet, un exchange ni un broker: somos la capa visual y de
-                análisis que necesitas para operar con criterio.
-              </p>
+              <h2 className="text-[2.4rem] font-bold tracking-[-0.05em] text-white">{t("features.title")}</h2>
+              <p className="mt-4 text-base leading-8 text-[#7c8799]">{t("features.subtitle")}</p>
             </div>
 
             <div className="mt-12 grid gap-5 md:grid-cols-3">
               <FeatureCard
-                description="Conecta tus exchanges mediante conexión segura sin mover la custodia de tus activos."
+                description={t("features.nonCustodialBody")}
                 icon={<ShieldIcon className="h-5 w-5 text-[#1fd68a]" />}
-                title="100% Sin Custodia"
+                title={t("features.nonCustodialTitle")}
               />
               <FeatureCard
-                description={`Precios reales integrados vía CoinGecko: ${assets.length || 0} activos vivos y mercado público actualizado.`}
+                description={t("features.realtimeBody", { count: String(assets.length || 0) })}
                 icon={<PulseIcon className="h-5 w-5 text-[#4f8dff]" />}
-                title="Datos en Tiempo Real"
+                title={t("features.realtimeTitle")}
               />
               <FeatureCard
-                description={`Tendencias y señales con ${trending.length || 0} activos en búsqueda destacada y cobertura multi-activo.`}
+                description={t("features.multiAssetBody", { count: String(trending.length || 0) })}
                 icon={<ChartIcon className="h-5 w-5 text-[#f6a63b]" />}
-                title="Soporte Multi-Activo"
+                title={t("features.multiAssetTitle")}
               />
             </div>
           </div>
@@ -335,22 +333,29 @@ export function LandingPage({
           <div className="mx-auto grid max-w-[1440px] gap-16 px-6 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
               <div className="inline-flex rounded-full bg-[#0f171d] px-3 py-1 text-xs font-semibold uppercase tracking-[0.18em] text-[#8ba2ff] shadow-[inset_0_0_0_1px_rgba(139,162,255,0.12)]">
-                Integraciones
+                {t("integrations.eyebrow")}
               </div>
-              <h2 className="mt-6 text-[2.3rem] font-bold tracking-[-0.05em] text-white">
-                Se conecta con tus plataformas favoritas.
-              </h2>
-              <p className="mt-4 max-w-[620px] text-base leading-8 text-[#7c8799]">
-                Datos de mercado sincronizados en tiempo real para analizar tus posiciones
-                con precisión.
-              </p>
+              <h2 className="mt-6 text-[2.3rem] font-bold tracking-[-0.05em] text-white">{t("integrations.title")}</h2>
+              <p className="mt-4 max-w-[620px] text-base leading-8 text-[#7c8799]">{t("integrations.body")}</p>
               <ul className="mt-8 space-y-3 text-sm text-[#b4bdca]">
-                <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />Top gainer 24h: {gainers[0]?.name ?? "Sin dato"} con {formatSignedPercent(gainers[0]?.change24h)}</li>
-                <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />Capitalización global: {formatCompactUsd(globalStats.marketCapUsd)}</li>
-                <li className="flex items-center gap-3"><span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />Volumen diario vivo: {formatCompactUsd(globalStats.volume24hUsd)}</li>
+                <li className="flex items-center gap-3">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />
+                  {t("integrations.topGainer", {
+                    name: gainers[0]?.name ?? t("integrations.noData"),
+                    change: formatSignedPercent(gainers[0]?.change24h),
+                  })}
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />
+                  {t("integrations.globalCap", { value: formatCompactUsd(globalStats.marketCapUsd) })}
+                </li>
+                <li className="flex items-center gap-3">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#1fd68a]" />
+                  {t("integrations.dailyVolume", { value: formatCompactUsd(globalStats.volume24hUsd) })}
+                </li>
               </ul>
               <a className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-[#1fd68a]" href="#community">
-                Ver más detalles de la plataforma
+                {t("integrations.moreDetails")}
                 <ArrowRightIcon className="h-4 w-4" />
               </a>
             </div>
@@ -371,29 +376,19 @@ export function LandingPage({
         <section className="py-20" id="community">
           <div className="mx-auto max-w-[1440px] px-6">
             <div className="mx-auto max-w-[820px] text-center">
-              <h2 className="text-[2.35rem] font-bold tracking-[-0.05em] text-white">
-                Entiende la diferencia. Toma el control.
-              </h2>
+              <h2 className="text-[2.35rem] font-bold tracking-[-0.05em] text-white">{t("community.title")}</h2>
             </div>
 
             <div className="mx-auto mt-12 grid max-w-[920px] gap-6 md:grid-cols-2">
               <ComparisonCard
                 accent="red"
-                items={[
-                  "Custodia de activos ajena a tu cartera.",
-                  "Visión fragmentada entre varias cuentas.",
-                  "Menor contexto al analizar holdings y movimientos.",
-                ]}
-                title="Lo que hace un exchange o wallet"
+                items={[t("community.others1"), t("community.others2"), t("community.others3")]}
+                title={t("community.othersTitle")}
               />
               <ComparisonCard
                 accent="green"
-                items={[
-                  "Agrega precios, histórico y señales en un solo lugar.",
-                  "Conecta múltiples fuentes sin mover custodia.",
-                  "Ofrece análisis consolidado para decidir mejor.",
-                ]}
-                title="Lo que hace TRACKER"
+                items={[t("community.ours1"), t("community.ours2"), t("community.ours3")]}
+                title={t("community.oursTitle")}
               />
             </div>
 
@@ -404,13 +399,13 @@ export function LandingPage({
                 suppressHydrationWarning
                 type="button"
               >
-                Salta directo y crea tu cuenta
+                {t("community.ctaRegister")}
               </button>
               <a
                 className="rounded-xl bg-[#12161d] px-5 py-3 text-sm font-semibold text-[#dbe3ee] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] transition hover:bg-[#171c24]"
                 href="#features"
               >
-                Vuelve a la comunidad
+                {t("community.ctaBack")}
               </a>
             </div>
           </div>
@@ -423,24 +418,26 @@ export function LandingPage({
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#19c37d] text-[#04120c]">
                   <TriangleIcon className="h-4 w-4" />
                 </div>
-                <span className="font-bold tracking-[-0.04em] text-white">TRACKER</span>
+                <span className="font-bold tracking-[-0.04em] text-white">{tc("appName")}</span>
               </div>
-              <p className="mt-4 max-w-[280px] text-sm leading-7 text-[#7c8799]">
-                La experiencia pública muestra señales y mercado vivo antes del onboarding,
-                pero conserva intactos tus flujos funcionales de acceso.
-              </p>
+              <p className="mt-4 max-w-[280px] text-sm leading-7 text-[#7c8799]">{t("footer.tagline")}</p>
             </div>
             <FooterColumn
-              links={["Dashboard", "Portfolio", "Mercados", "Analíticas"]}
-              title="Producto"
+              links={[
+                t("footer.productDashboard"),
+                t("footer.productPortfolio"),
+                t("footer.productMarkets"),
+                t("footer.productAnalytics"),
+              ]}
+              title={t("footer.product")}
             />
             <FooterColumn
-              links={["Documentación API", "Blog y novedades", "Estado del sistema"]}
-              title="Recursos"
+              links={[t("footer.resourcesApi"), t("footer.resourcesBlog"), t("footer.resourcesStatus")]}
+              title={t("footer.resources")}
             />
             <FooterColumn
-              links={["Iniciar sesión", "Registro", "Ayuda de acceso"]}
-              title="Acceso"
+              links={[t("footer.accessSignIn"), t("footer.accessRegister"), t("footer.accessHelp")]}
+              title={t("footer.access")}
             />
           </div>
         </footer>
@@ -536,8 +533,10 @@ function CompositePreviewChart({ data }: { data: number[] }) {
 
 function AllocationDonut({
   items,
+  label,
 }: {
   items: Array<{ color: string; name: string; share: number; symbol: string }>;
+  label: string;
 }) {
   const radius = 76;
   const circumference = 2 * Math.PI * radius;
@@ -570,7 +569,7 @@ function AllocationDonut({
         {items.length}
       </text>
       <text fill="#7c8799" fontSize="16" textAnchor="middle" x="110" y="130">
-        Activos
+        {label}
       </text>
     </svg>
   );

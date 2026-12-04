@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { persistSession } from "@/features/auth/lib/session";
 import { verifyAndConsumeOAuthState } from "@/features/auth/lib/oauth-state";
 import { ensureClientRuntimeConfig } from "@/lib/config/env";
 
+type CallbackError = "stateInvalid" | "missingTokens" | "sessionFailed" | "configInvalid";
+
 export default function AuthCallbackPage() {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
+  const t = useTranslations("auth.callback");
+  // A catalog key, never raw exception text: runtime-config errors can carry
+  // implementation details that must not reach the user (CLAUDE.md §7).
+  const [error, setError] = useState<CallbackError | null>(null);
 
-  const message = useMemo(
-    () => error ?? "Completing Google sign-in and securing your workspace...",
-    [error],
-  );
+  const message = error ? t(error) : t("processing");
 
   useEffect(() => {
     let cancelled = false;
@@ -43,13 +46,12 @@ export default function AuthCallbackPage() {
         // fixating an attacker-controlled session in the victim's browser. The
         // nonce is consumed here (one-time use) before any token is trusted.
         if (!verifyAndConsumeOAuthState(state)) {
-          if (!cancelled)
-            setError("This Google sign-in could not be verified. Please start the sign-in again.");
+          if (!cancelled) setError("stateInvalid");
           return;
         }
 
         if (!accessToken || !refreshToken) {
-          if (!cancelled) setError("Google login returned without tokens. Please retry the sign-in flow.");
+          if (!cancelled) setError("missingTokens");
           return;
         }
 
@@ -63,7 +65,7 @@ export default function AuthCallbackPage() {
         });
 
         if (!sessionRes.ok) {
-          if (!cancelled) setError("Failed to secure your session. Please try again.");
+          if (!cancelled) setError("sessionFailed");
           return;
         }
 
@@ -71,14 +73,8 @@ export default function AuthCallbackPage() {
         persistSession(accessToken);
         router.replace("/portfolio");
         router.refresh();
-      } catch (err) {
-        if (!cancelled) {
-          setError(
-            err instanceof Error
-              ? err.message
-              : "Google login failed because the frontend runtime config is invalid.",
-          );
-        }
+      } catch {
+        if (!cancelled) setError("configInvalid");
       }
     }
 
@@ -92,9 +88,9 @@ export default function AuthCallbackPage() {
   return (
     <main className="hero-grid flex min-h-screen items-center justify-center px-6 py-12">
       <section className="flex flex-col items-center rounded-[2rem] border border-zinc-800/80 bg-[#121214]/95 backdrop-blur-xl px-10 py-14 text-center shadow-[0_20px_60px_-15px_rgba(0,0,0,0.7)]">
-        <p className="mb-4 text-xs font-bold tracking-[0.25em] text-emerald-500 uppercase">OAuth2 callback</p>
+        <p className="mb-4 text-xs font-bold tracking-[0.25em] text-emerald-500 uppercase">{t("eyebrow")}</p>
         <h1 className="mb-4 text-3xl font-extrabold tracking-tight text-zinc-50">
-          {error ? "Google login failed" : "Signing you in"}
+          {error ? t("failedTitle") : t("title")}
         </h1>
         <p className="mb-10 text-sm leading-relaxed text-zinc-400 max-w-[320px] mx-auto">{message}</p>
         {error ? (
@@ -103,7 +99,7 @@ export default function AuthCallbackPage() {
               className="inline-flex rounded-full bg-[#17c784] px-6 py-3 text-sm font-semibold text-white"
               href="/login"
             >
-              Back to login
+              {t("backToLogin")}
             </Link>
           </div>
         ) : (
@@ -112,9 +108,7 @@ export default function AuthCallbackPage() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
             </div>
-            <span className="text-sm font-medium text-zinc-400">
-              Redirecting to portfolio...
-            </span>
+            <span className="text-sm font-medium text-zinc-400">{t("redirecting")}</span>
           </div>
         )}
       </section>

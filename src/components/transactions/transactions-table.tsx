@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { AddTransactionModal, type InitialTransactionDraft } from "@/components/transactions/add-transaction-modal";
 import { Modal } from "@/components/ui/modal";
 import { ProblemAlert } from "@/components/ui/problem-alert";
@@ -46,6 +47,9 @@ export function TransactionsTable({
   assetType?: string;
   onDeleted?: () => void | Promise<void>;
 }) {
+  const t = useTranslations("transactions");
+  const tType = useTranslations("txType");
+  const tc = useTranslations("common");
   const [transactions, setTransactions] = useState<TransactionResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -352,7 +356,7 @@ export function TransactionsTable({
 
   async function handleDeleteTransaction() {
     if (!transactionToDelete?.transactionId) {
-      setDeleteError("This transaction does not expose transactionId yet, so it cannot be removed from the frontend.");
+      setDeleteError(t("errors.missingId"));
       return;
     }
 
@@ -368,7 +372,7 @@ export function TransactionsTable({
       setTransactionToDelete(null);
     } catch (error) {
       console.error("Failed to delete transaction", error);
-      setDeleteError("No fue posible eliminar la transacción.");
+      setDeleteError(t("errors.deleteFailed"));
     } finally {
       setDeletingId(null);
     }
@@ -398,7 +402,7 @@ export function TransactionsTable({
       })
       .catch((error) => {
         console.error("Failed to load transaction details", error);
-        if (detailReqRef.current === id) setDetailError("No fue posible cargar el detalle completo de la transacción.");
+        if (detailReqRef.current === id) setDetailError(t("errors.detailFailed"));
       })
       .finally(() => {
         if (detailReqRef.current === id) setDetailLoading(false);
@@ -420,14 +424,14 @@ export function TransactionsTable({
           <div className="flex flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center">
             <div className="flex flex-wrap items-center gap-1.5 md:gap-3">
               <FilterSelect
-                label="All Type"
+                label={t("filters.allTypes")}
                 onChange={(event) => setTypeFilter(event.target.value as TransactionFilter)}
                 value={typeFilter}
               >
-                <option value="ALL">All Type</option>
-                <option value="BUY">Buy</option>
-                <option value="SELL">Sell</option>
-                <option value="TRANSFER">Transfer</option>
+                <option value="ALL">{t("filters.allTypes")}</option>
+                <option value="BUY">{tType("BUY")}</option>
+                <option value="SELL">{tType("SELL")}</option>
+                <option value="TRANSFER">{tType("TRANSFER")}</option>
                 {/* ADR-0029: /me/transactions no longer lists DIVIDEND rows (they
                     live in Portfolio > Dividendos / /me/dividends), so the Dividend
                     filter would be permanently empty here. The badge + type union
@@ -435,11 +439,11 @@ export function TransactionsTable({
               </FilterSelect>
 
               <FilterSelect
-                label="All Assets"
+                label={t("filters.allAssets")}
                 onChange={(event) => setAssetFilter(event.target.value)}
                 value={assetFilter}
               >
-                <option value="ALL">All Assets</option>
+                <option value="ALL">{t("filters.allAssets")}</option>
                 {assetOptions.map((option) => (
                   <option key={option} value={option}>
                     {option}
@@ -451,13 +455,13 @@ export function TransactionsTable({
           </div>
 
           <div className="hidden text-[0.76rem] font-medium text-[#8a94a6] md:block">
-            Showing {filteredTransactions.length} of {transactions.length} transactions
+            {t("showing", { shown: String(filteredTransactions.length), total: String(transactions.length) })}
           </div>
         </div>
 
         <section className="relative mt-2 overflow-hidden rounded-xl border border-white/5 bg-slate-900/50 md:hidden" data-testid="transactions-list">
           <div className="border-b border-white/5 px-3 py-2.5">
-            <h2 className="text-[0.9375rem] font-semibold text-white">Activos con movimientos</h2>
+            <h2 className="text-[0.9375rem] font-semibold text-white">{t("mobileTitle")}</h2>
           </div>
           {mobileAssetSummaries.length ? (
             <div className="divide-y divide-white/5">
@@ -477,7 +481,7 @@ export function TransactionsTable({
             </div>
           ) : (
             <div className="px-0 py-6 text-[0.8125rem] text-[#7f8aa3]">
-              No hay activos disponibles para esta vista.
+              {t("mobileEmpty")}
             </div>
           )}
         </section>
@@ -486,14 +490,14 @@ export function TransactionsTable({
         <table className="w-full border-collapse text-left text-sm whitespace-nowrap">
           <thead>
             <tr className="text-left text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b] [box-shadow:inset_0_-1px_0_#1a1f29]">
-              <th className="pb-4 pr-4 font-medium">Type</th>
-              <th className="px-4 pb-4 font-medium">Date</th>
-              <th className="px-4 pb-4 font-medium">Assets</th>
-              <th className="px-4 pb-4 text-right font-medium">Price</th>
-              <th className="px-4 pb-4 text-right font-medium">Amount</th>
-              <th className="px-4 pb-4 text-right font-medium">Fees</th>
-              <th className="px-4 pb-4 text-right font-medium">Notes</th>
-              <th className="pb-4 pl-4 text-center font-medium">Actions</th>
+              <th className="pb-4 pr-4 font-medium">{t("columns.type")}</th>
+              <th className="px-4 pb-4 font-medium">{t("columns.date")}</th>
+              <th className="px-4 pb-4 font-medium">{t("columns.assets")}</th>
+              <th className="px-4 pb-4 text-right font-medium">{t("columns.price")}</th>
+              <th className="px-4 pb-4 text-right font-medium">{t("columns.amount")}</th>
+              <th className="px-4 pb-4 text-right font-medium">{t("columns.fees")}</th>
+              <th className="px-4 pb-4 text-right font-medium">{t("columns.notes")}</th>
+              <th className="pb-4 pl-4 text-center font-medium">{t("columns.actions")}</th>
             </tr>
           </thead>
 
@@ -540,7 +544,7 @@ export function TransactionsTable({
                       </span>
                       <TransactionTypeBadge type={normalizedType} />
                       <span className="text-[0.84rem] font-semibold text-white">
-                        {normalizedType === "BUY" ? "Buy" : normalizedType === "SELL" ? "Sell" : normalizedType === "DIVIDEND" ? "Dividend" : "Transfer"}
+                        {tType(txTypeKey(normalizedType))}
                       </span>
                     </div>
                   </td>
@@ -594,7 +598,7 @@ export function TransactionsTable({
                       <button
                         aria-expanded={openMenuId === transaction.transactionId}
                         aria-haspopup="menu"
-                        aria-label="Transaction actions"
+                        aria-label={t("rowActions")}
                         className={`rounded-full p-1.5 transition hover:bg-[#1c2533] hover:text-white ${openMenuId === transaction.transactionId ? "bg-[#1c2533] text-white" : "text-[#8a94a6]"}`}
                         onClick={(event) => {
                           event.stopPropagation();
@@ -620,7 +624,7 @@ export function TransactionsTable({
                             type="button"
                           >
                             <EditIcon className="h-4 w-4" />
-                            Edit
+                            {tc("edit")}
                           </button>
                           <button
                             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[0.82rem] font-semibold text-[#ff7b8c] transition hover:bg-[#211219] hover:text-[#ff9aa7]"
@@ -634,7 +638,7 @@ export function TransactionsTable({
                             type="button"
                           >
                             <DeleteIcon className="h-4 w-4" />
-                            Delete
+                            {tc("delete")}
                           </button>
                         </div>
                       ) : null}
@@ -673,12 +677,12 @@ export function TransactionsTable({
         </div>
 
         <div className="hidden flex-col gap-3 border-t border-[#222b39] px-5 py-3.5 text-[0.72rem] font-medium text-[#8a94a6] md:flex md:flex-row md:items-center md:justify-between">
-          <div>Showing 1 - {filteredTransactions.length} out of {filteredTransactions.length}</div>
+          <div>{t("pagination.range", { count: String(filteredTransactions.length) })}</div>
           <div className="flex items-center gap-3">
-            <span className="flex h-7 min-w-7 items-center justify-center rounded-[0.55rem] bg-[#3861fb] px-2 text-white">1</span>
+            <span className="flex h-7 min-w-7 items-center justify-center rounded-[0.55rem] bg-[#3861fb] px-2 text-white">{1}</span>
             <div className="flex items-center gap-2 rounded-[0.65rem] border border-[#2a3344] bg-[#161d29] px-3 py-1.5">
-              <span>Show rows</span>
-              <span className="font-semibold text-white">20</span>
+              <span>{t("pagination.rows")}</span>
+              <span className="font-semibold text-white">{20}</span>
             </div>
           </div>
         </div>
@@ -787,11 +791,12 @@ function TransactionsLoadingState() {
 }
 
 function TransactionsEmptyState() {
+  const t = useTranslations("transactions.empty");
   return (
     <div className="mt-0 bg-[#121214] px-0 pb-0 pt-0">
       <div className="rounded-[1rem] border border-zinc-800/60 bg-[#121214] px-6 py-14 text-center shadow-[0_20px_70px_rgba(0,0,0,0.18)]">
-        <p className="text-[0.9rem] font-semibold text-white">No tienes transacciones registradas aún</p>
-        <p className="mt-2 text-[0.82rem] text-[#8a94a6]">Agrega una transacción para ver el historial de este portafolio aquí.</p>
+        <p className="text-[0.9rem] font-semibold text-white">{t("title")}</p>
+        <p className="mt-2 text-[0.82rem] text-[#8a94a6]">{t("body")}</p>
       </div>
     </div>
   );
@@ -876,19 +881,27 @@ function toLocalDateTimeInput(iso: string): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-function sourceLabel(source?: string): string {
+// Broker display name for an imported source; null when unknown (callers fall back to copy).
+function sourceLabel(source?: string): string | null {
   if (source === "DRIVEWEALTH") return "DriveWealth";
   if (source === "GBM_STATEMENT" || source === "GBM_EQUITY") return "GBM";
-  return source ?? "importada";
+  return source ?? null;
+}
+
+const TX_TYPE_KEYS = ["BUY", "SELL", "DIVIDEND", "TRANSFER"] as const;
+
+// Catalog key under `txType` for a normalized transaction type (unknown → TRANSFER, as before).
+function txTypeKey(type: string): (typeof TX_TYPE_KEYS)[number] {
+  return (TX_TYPE_KEYS as readonly string[]).includes(type) ? (type as (typeof TX_TYPE_KEYS)[number]) : "TRANSFER";
 }
 
 // Registration instant (createdAt, a UTC timestamp) in the viewer's local time.
 // This is the "Registrado el ..." line — deliberately kept separate from the
 // operation date so the two are never confused.
-function formatRegisteredAt(iso: string): string {
+function formatRegisteredAt(iso: string, format: ReturnType<typeof useFormatter>): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "--";
-  return date.toLocaleString("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+  return format.dateTime(date, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 function LockIcon({ className }: { className?: string }) {
@@ -951,6 +964,8 @@ function InlineTransactionEditor({
   transaction: TransactionResponse;
   transferType?: TransferDirection;
 }) {
+  const t = useTranslations("transactions.editor");
+  const tc = useTranslations("common");
   const isTransfer = normalizeTransactionType(transaction.transactionType) === "TRANSFER";
   // ADR-0007: imported transactions (DriveWealth / GBM) are the broker's
   // authoritative record — only Notes is editable; financial fields are locked.
@@ -1061,11 +1076,11 @@ function InlineTransactionEditor({
     if (submitting || loadingPolicy) return;
     if (manual) {
       if (!(quantityValue > 0)) {
-        setError("La cantidad debe ser mayor que cero.");
+        setError(t("errors.quantityPositive"));
         return;
       }
       if (!isTransfer && !(priceValue > 0)) {
-        setError("El precio no es válido.");
+        setError(t("errors.priceInvalid"));
         return;
       }
     }
@@ -1094,9 +1109,9 @@ function InlineTransactionEditor({
     } catch (updateError) {
       // Backend defense: a financial change on an imported row returns 409.
       if (updateError instanceof ApiError && updateError.status === 409) {
-        setError("Registro del broker importado: solo las notas son editables.");
+        setError(t("errors.brokerLocked"));
       } else {
-        setError(updateError instanceof Error ? updateError.message : "No fue posible actualizar la transacción.");
+        setError(t("errors.updateFailed"));
       }
       setSubmitting(false);
     }
@@ -1116,7 +1131,7 @@ function InlineTransactionEditor({
         >
           <div className="mb-3 flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-[#3861fb]/35 bg-[#3861fb]/[0.12] px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-[#4f74ff]">
-              Editar transacción
+              {t("badge")}
             </span>
             <span className="text-[0.84rem] font-semibold text-white">{resolveTransactionName(transaction.assetSymbol, transaction.assetName)}</span>
             <span className="text-[0.74rem] text-[#7f8aa3]">{transaction.assetSymbol.toUpperCase()}</span>
@@ -1126,14 +1141,14 @@ function InlineTransactionEditor({
             <div className="mb-3 flex items-start gap-2.5 rounded-[0.7rem] border border-[#e8b41f]/30 bg-[#e8b41f]/[0.08] px-3 py-2 text-[0.78rem] text-[#f0d79a]">
               <LockIcon className="mt-0.5 h-4 w-4 shrink-0 text-[#e8b41f]" />
               <p>
-                <span className="font-semibold text-[#ffe7b0]">Registro del broker ({sourceLabel(source)}).</span>{" "}
-                Es el registro autoritativo importado: solo puedes editar las <span className="font-semibold text-[#ffe7b0]">Notas</span>. Los campos financieros son de solo lectura.
+                <span className="font-semibold text-[#ffe7b0]">{t("brokerRecord", { source: sourceLabel(source) ?? t("importedSource") })}</span>{" "}
+                {t.rich("brokerRecordBody", { b: (chunks) => <span className="font-semibold text-[#ffe7b0]">{chunks}</span> })}
               </p>
             </div>
           ) : null}
 
           <div className={`grid grid-cols-2 gap-2 ${usesSplit ? "md:grid-cols-6" : "md:grid-cols-5"}`}>
-            <EditorField label="Date" locked={financialLocked}>
+            <EditorField label={t("date")} locked={financialLocked}>
               <input
                 className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none disabled:cursor-not-allowed disabled:text-[#8a94a6]"
                 disabled={financialLocked}
@@ -1144,7 +1159,7 @@ function InlineTransactionEditor({
               />
             </EditorField>
             {!isTransfer ? (
-              <EditorField label="Price / unit" locked={financialLocked}>
+              <EditorField label={t("pricePerUnit")} locked={financialLocked}>
                 <span className="text-[0.8rem] font-semibold text-[#7f8aa3]">$</span>
                 <input
                   className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none placeholder:text-[#5f6a7e] disabled:cursor-not-allowed disabled:text-[#8a94a6]"
@@ -1158,7 +1173,7 @@ function InlineTransactionEditor({
                 />
               </EditorField>
             ) : null}
-            <EditorField label="Amount (qty)" locked={financialLocked}>
+            <EditorField label={t("quantity")} locked={financialLocked}>
               <input
                 className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none placeholder:text-[#5f6a7e] disabled:cursor-not-allowed disabled:text-[#8a94a6]"
                 disabled={financialLocked}
@@ -1172,7 +1187,7 @@ function InlineTransactionEditor({
             </EditorField>
             {usesSplit ? (
               <>
-                <EditorField label="Comisión" locked={financialLocked}>
+                <EditorField label={t("commission")} locked={financialLocked}>
                   <span className="text-[0.8rem] font-semibold text-[#7f8aa3]">$</span>
                   <input
                     className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none placeholder:text-[#5f6a7e] disabled:cursor-not-allowed disabled:text-[#8a94a6]"
@@ -1186,7 +1201,7 @@ function InlineTransactionEditor({
                     value={brokerCommission}
                   />
                 </EditorField>
-                <EditorField label={feeCurrency === "MXN" ? "IVA (16%)" : "IVA"} locked={financialLocked}>
+                <EditorField label={feeCurrency === "MXN" ? t("iva16") : t("iva")} locked={financialLocked}>
                   <span className="text-[0.8rem] font-semibold text-[#7f8aa3]">$</span>
                   <input
                     className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none placeholder:text-[#5f6a7e] disabled:cursor-not-allowed disabled:text-[#8a94a6]"
@@ -1202,7 +1217,7 @@ function InlineTransactionEditor({
                 </EditorField>
               </>
             ) : (
-              <EditorField label="Fees" locked={financialLocked}>
+              <EditorField label={t("fees")} locked={financialLocked}>
                 <span className="text-[0.8rem] font-semibold text-[#7f8aa3]">$</span>
                 <input
                   className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none placeholder:text-[#5f6a7e] disabled:cursor-not-allowed disabled:text-[#8a94a6]"
@@ -1216,12 +1231,12 @@ function InlineTransactionEditor({
                 />
               </EditorField>
             )}
-            <EditorField highlight={!loadingPolicy && !manual} label="Notes">
+            <EditorField highlight={!loadingPolicy && !manual} label={t("notes")}>
               <input
                 className="w-full bg-transparent text-[0.82rem] font-semibold text-white outline-none placeholder:text-[#5f6a7e] disabled:cursor-not-allowed disabled:text-[#8a94a6]"
                 disabled={loadingPolicy}
                 onChange={(event) => setNotes(event.target.value)}
-                placeholder="Exchange, memo..."
+                placeholder={t("notesPlaceholder")}
                 ref={notesRef}
                 type="text"
                 value={notes}
@@ -1231,7 +1246,7 @@ function InlineTransactionEditor({
 
           {usesSplit ? (
             <p className="mt-2 px-1 text-[0.72rem] text-[#7f8aa3]">
-              Total costos:{" "}
+              {t("totalCosts")}{" "}
               <span className="font-semibold text-white" data-testid="edit-total-costs">{formatFeeCurrency(effectiveFee, feeCurrency)}</span>
             </p>
           ) : null}
@@ -1240,7 +1255,7 @@ function InlineTransactionEditor({
 
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <div className="mr-auto">
-              <p className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[#6f7a8f]">Total spent</p>
+              <p className="text-[0.625rem] font-bold uppercase tracking-[0.14em] text-[#6f7a8f]">{t("totalSpent")}</p>
               <p className="mt-0.5 text-[0.95rem] font-semibold text-white">{formatMoneyByCurrency(totalValue, resolveTransactionCurrency(transaction.currency))}</p>
             </div>
             <button
@@ -1249,7 +1264,7 @@ function InlineTransactionEditor({
               onClick={onCancel}
               type="button"
             >
-              Cancel
+              {tc("cancel")}
             </button>
             <button
               className="rounded-[0.7rem] bg-[#3861fb] px-5 py-2 text-[0.82rem] font-semibold text-white transition hover:bg-[#4f74ff] disabled:cursor-not-allowed disabled:opacity-55"
@@ -1257,7 +1272,7 @@ function InlineTransactionEditor({
               onClick={handleSave}
               type="button"
             >
-              {submitting ? "Saving…" : loadingPolicy ? "Verificando…" : manual ? "Save" : "Save notes"}
+              {submitting ? t("saving") : loadingPolicy ? t("verifying") : manual ? t("save") : t("saveNotes")}
             </button>
           </div>
         </div>
@@ -1279,6 +1294,7 @@ function MobileAssetActionRow({
   onMenuToggle: () => void;
   onOpenPanel: () => void;
 }) {
+  const t = useTranslations("transactions.mobile");
   return (
     <div
       className="relative px-3 py-1 transition-colors hover:bg-white/5"
@@ -1303,7 +1319,7 @@ function MobileAssetActionRow({
 
         <button
           aria-expanded={isMenuOpen}
-          aria-label={`Abrir acciones para ${asset.symbol}`}
+          aria-label={t("openActions", { symbol: asset.symbol })}
           className="inline-flex h-7 w-7 items-center justify-center rounded-[0.55rem] bg-[#16213e] text-[#4f7bff] transition hover:bg-[#1b2a4e] hover:text-white"
           onClick={(event) => {
             event.stopPropagation();
@@ -1324,12 +1340,12 @@ function MobileAssetActionRow({
         >
           <MobileRowMenuAction
             icon={<EyeIcon className="h-4 w-4" />}
-            label="Ver movimientos"
+            label={t("viewMovements")}
             onClick={onOpenPanel}
           />
           <MobileRowMenuAction
             icon={<PlusIcon className="h-4 w-4" />}
-            label="Agregar transacción"
+            label={t("addTransaction")}
             onClick={() => onAddTransaction(asset)}
           />
         </div>
@@ -1403,6 +1419,10 @@ function MobileAssetActionPanel({
   onEditTransaction: (transaction: TransactionResponse) => void;
   onRegisterTransfer: (asset: AssetActionSummary) => void;
 }) {
+  const t = useTranslations("transactions");
+  const tType = useTranslations("txType");
+  const tc = useTranslations("common");
+  const format = useFormatter();
   const [activeTransactionActionId, setActiveTransactionActionId] = useState<string | null>(null);
   // Inline movement detail (View) inside the panel — replaces the removed
   // TransactionDetailsDialog. Accordion: one movement expanded at a time.
@@ -1433,7 +1453,7 @@ function MobileAssetActionPanel({
       })
       .catch((error) => {
         console.error("Failed to load transaction details", error);
-        if (viewReqRef.current === key) setViewError("No fue posible cargar el detalle completo de la transacción.");
+        if (viewReqRef.current === key) setViewError(t("errors.detailFailed"));
       })
       .finally(() => {
         if (viewReqRef.current === key) setViewLoading(false);
@@ -1480,6 +1500,7 @@ function MobileAssetActionPanel({
           </div>
           <button
             className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[#8a94a6] transition hover:bg-[#1b2130] hover:text-white"
+            aria-label={tc("close")}
             onClick={onClose}
             type="button"
           >
@@ -1488,23 +1509,23 @@ function MobileAssetActionPanel({
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <TransactionMetric label="Movimientos" value={`${asset.movementCount}`} />
-          <TransactionMetric label={asset.currency ? `Actividad ${asset.currency}` : "Actividad"} value={formatMoneyByCurrency(asset.grossValue, asset.currency)} />
-          <TransactionMetric label="Balance neto" value={formatSignedQuantity(asset.netQuantity, asset.symbol)} />
+          <TransactionMetric label={t("mobile.movements")} value={`${asset.movementCount}`} />
+          <TransactionMetric label={asset.currency ? t("mobile.activityCurrency", { currency: asset.currency }) : t("mobile.activity")} value={formatMoneyByCurrency(asset.grossValue, asset.currency)} />
+          <TransactionMetric label={t("mobile.netBalance")} value={formatSignedQuantity(asset.netQuantity, asset.symbol)} />
           <TransactionMetric
-            label="Ultimo registro"
-            value={new Date(asset.lastTransactionAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+            label={t("mobile.lastRecord")}
+            value={format.dateTime(new Date(asset.lastTransactionAt), { month: "short", day: "numeric" })}
           />
         </div>
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <ActionPanelButton accent="emerald" label="Agregar transacción" onClick={() => onAddTransaction(asset)} />
-          <ActionPanelButton accent="blue" label="Transferir" onClick={() => onRegisterTransfer(asset)} />
+          <ActionPanelButton accent="emerald" label={t("mobile.addTransaction")} onClick={() => onAddTransaction(asset)} />
+          <ActionPanelButton accent="blue" label={t("mobile.transfer")} onClick={() => onRegisterTransfer(asset)} />
         </div>
 
         <div className="mt-4">
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[0.625rem] font-semibold uppercase tracking-[0.05em] text-[#6f7a8f]">Ultimos movimientos</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-[0.05em] text-[#6f7a8f]">{t("mobile.latestMovements")}</p>
           </div>
 
           <div className="space-y-1.5">
@@ -1531,10 +1552,10 @@ function MobileAssetActionPanel({
                     >
                       <div className="min-w-0">
                         <p className="text-[0.875rem] font-semibold text-white">
-                          {type === "BUY" ? "Compra" : type === "SELL" ? "Venta" : type === "DIVIDEND" ? "Dividendo" : "Transferencia"}
+                          {tType(txTypeKey(type))}
                         </p>
                         <p className="mt-0.5 text-[0.6875rem] text-slate-400">
-                          {new Date(transaction.transactionDate).toLocaleString("en-US", {
+                          {format.dateTime(new Date(transaction.transactionDate), {
                             month: "short",
                             day: "numeric",
                             hour: "2-digit",
@@ -1553,7 +1574,7 @@ function MobileAssetActionPanel({
 
                     <button
                       aria-expanded={activeTransactionActionId === actionKey}
-                      aria-label={`Abrir acciones del movimiento ${transaction.assetSymbol}`}
+                      aria-label={t("mobile.openMovementActions", { symbol: transaction.assetSymbol })}
                       className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#182031] text-[#8ea1bb] transition hover:bg-[#20283b] hover:text-white"
                       onClick={() => setActiveTransactionActionId((current) => current === actionKey ? null : actionKey)}
                       type="button"
@@ -1565,7 +1586,7 @@ function MobileAssetActionPanel({
                   {activeTransactionActionId === actionKey ? (
                     <>
                       <button
-                        aria-label="Cerrar menu de acciones"
+                        aria-label={t("mobile.closeActions")}
                         className="fixed inset-0 z-[999] bg-black/20"
                         onClick={() => setActiveTransactionActionId(null)}
                         type="button"
@@ -1573,12 +1594,12 @@ function MobileAssetActionPanel({
                       <div className="fixed bottom-[6.75rem] left-1/2 z-[1000] w-[calc(100%-32px)] max-w-[420px] -translate-x-1/2 overflow-hidden rounded-2xl border border-[#262d3a] bg-[#101317]">
                         <MobileRowMenuAction
                           icon={<EyeIcon className="h-4 w-4" />}
-                          label="Ver detalle"
+                          label={t("mobile.viewDetail")}
                           onClick={() => toggleView(transaction, actionKey)}
                         />
                         <MobileRowMenuAction
                           icon={<EditIcon className="h-4 w-4" />}
-                          label="Editar"
+                          label={tc("edit")}
                           onClick={() => {
                             setActiveTransactionActionId(null);
                             onEditTransaction(transaction);
@@ -1587,7 +1608,7 @@ function MobileAssetActionPanel({
                         <MobileRowMenuAction
                           destructive
                           icon={<DeleteIcon className="h-4 w-4" />}
-                          label="Eliminar"
+                          label={tc("delete")}
                           onClick={() => {
                             setActiveTransactionActionId(null);
                             onDeleteTransaction(transaction);
@@ -1792,6 +1813,9 @@ function DeleteTransactionDialog({
   onConfirm: () => void;
   transaction: TransactionResponse | null;
 }) {
+  const t = useTranslations("transactions.delete");
+  const tc = useTranslations("common");
+  const format = useFormatter();
   if (!isOpen || !transaction) return null;
 
   return (
@@ -1807,20 +1831,20 @@ function DeleteTransactionDialog({
           </div>
 
           <div className="min-w-0 md:hidden">
-            <h3 className="text-[1rem] font-semibold text-white">Eliminar transacción</h3>
+            <h3 className="text-[1rem] font-semibold text-white">{t("title")}</h3>
             <p className="mt-1 text-[0.8125rem] leading-5 text-[#9aa6bb]">
-              Esta acción quitará el movimiento de {transaction.assetSymbol.toUpperCase()}.
+              {t("body", { symbol: transaction.assetSymbol.toUpperCase() })}
             </p>
           </div>
         </div>
 
         <div className="space-y-2 text-left md:text-center">
-          <h3 className="hidden text-[1.05rem] font-semibold tracking-[-0.02em] text-white md:block">Remove Transaction</h3>
+          <h3 className="hidden text-[1.05rem] font-semibold tracking-[-0.02em] text-white md:block">{t("title")}</h3>
           <p className="hidden text-[0.88rem] leading-6 text-[#b3bdd1] md:block">
-            Are you sure you want to remove this {transaction.assetSymbol.toUpperCase()} transaction?
+            {t("confirm", { symbol: transaction.assetSymbol.toUpperCase() })}
           </p>
           <p className="rounded-xl border border-[#202838] bg-[#151a23] px-3 py-2 text-[0.75rem] text-[#8d99ad] md:border-0 md:bg-transparent md:px-0 md:py-0 md:text-[0.76rem]">
-            {new Date(transaction.transactionDate).toLocaleString("en-US")}
+            {format.dateTime(new Date(transaction.transactionDate), { dateStyle: "short", timeStyle: "medium" })}
           </p>
         </div>
 
@@ -1837,7 +1861,7 @@ function DeleteTransactionDialog({
             onClick={onConfirm}
             type="button"
           >
-            {isDeleting ? "Removing..." : "Remove"}
+            {isDeleting ? t("removing") : t("remove")}
           </button>
           <button
             className="h-10 w-full rounded-[0.875rem] border border-[#273142] bg-[#171d28] px-4 text-[0.875rem] font-semibold text-[#dce4f2] transition hover:bg-[#20283a] disabled:cursor-not-allowed disabled:opacity-55 md:h-auto md:rounded-[0.9rem] md:border-0 md:bg-[#353b4d] md:py-3 md:text-[0.95rem] md:text-white md:hover:bg-[#40485c]"
@@ -1845,7 +1869,7 @@ function DeleteTransactionDialog({
             onClick={onClose}
             type="button"
           >
-            Cancel
+            {tc("cancel")}
           </button>
         </div>
       </div>
@@ -1869,6 +1893,9 @@ function InlineTransactionDetail({
   logoUrl: string | null;
   transaction: TransactionResponse;
 }) {
+  const t = useTranslations("transactions.detail");
+  const tType = useTranslations("txType");
+  const format = useFormatter();
   const assetSymbol = (details?.assetSymbol ?? transaction.assetSymbol).toUpperCase();
   const detailCurrency = resolveTransactionCurrency(transaction.currency);
   const assetType = details?.assetType ?? transaction.assetType;
@@ -1909,7 +1936,7 @@ function InlineTransactionDetail({
     <div>
       <div className="mb-4 flex items-center gap-2">
         <span className="rounded-full border border-[#3861fb]/35 bg-[#3861fb]/[0.12] px-2.5 py-1 text-[0.625rem] font-bold uppercase tracking-[0.12em] text-[#4f74ff]">
-          Detalle de la transacción
+          {t("badge")}
         </span>
         <span className="text-[0.84rem] font-semibold text-white">{resolveTransactionName(transaction.assetSymbol, transaction.assetName)}</span>
         <span className="text-[0.74rem] text-[#7f8aa3]">{assetSymbol}</span>
@@ -1922,15 +1949,15 @@ function InlineTransactionDetail({
       ) : (
         <div className="grid grid-cols-1 gap-x-8 md:grid-cols-2">
           <div>
-            <DetailRow label="Tipo" value={normalizedType === "BUY" ? "Compra" : normalizedType === "SELL" ? "Venta" : normalizedType === "DIVIDEND" ? "Dividendo" : "Transferencia"} />
-            <DetailRow label="Fecha de operación" value={tradeDateLabel(transaction)} />
-            {transaction.createdAt ? <DetailRow label="Registrado el" value={formatRegisteredAt(transaction.createdAt)} /> : null}
+            <DetailRow label={t("type")} value={tType(txTypeKey(normalizedType))} />
+            <DetailRow label={t("tradeDate")} value={tradeDateLabel(transaction)} />
+            {transaction.createdAt ? <DetailRow label={t("registeredAt")} value={formatRegisteredAt(transaction.createdAt, format)} /> : null}
             <DetailRow
-              label={normalizeTransactionAssetType(assetType) === "STOCK" ? "Precio por acción" : "Precio por unidad"}
+              label={normalizeTransactionAssetType(assetType) === "STOCK" ? t("pricePerShare") : t("pricePerUnit")}
               value={pricePerUnit > 0 ? formatMoneyByCurrency(pricePerUnit, detailCurrency) : "--"}
             />
             <DetailRow
-              label="Cantidad"
+              label={t("quantity")}
               value={(
                 <span className="inline-flex items-center gap-2 font-semibold text-white">
                   <AssetAvatar assetType={assetType} logoUrl={logoUrl} symbol={assetSymbol} />
@@ -1938,25 +1965,25 @@ function InlineTransactionDetail({
                 </span>
               )}
             />
-            <DetailRow label="Notas" multiline value={notes} />
+            <DetailRow label={t("notes")} multiline value={notes} />
           </div>
 
           <div>
             {normalizedType === "TRANSFER" ? (
-              <DetailRow label="Cantidad transferida" value={`${formatQuantity(quantity)} ${assetSymbol}`} />
+              <DetailRow label={t("transferred")} value={`${formatQuantity(quantity)} ${assetSymbol}`} />
             ) : (
               <>
                 {!hasBreakdown ? (
                   <>
-                    <DetailRow label="Comisiones" value={fee > 0 ? formatFeeCurrency(fee, details?.feeCurrency ?? "USD") : "--"} />
+                    <DetailRow label={t("fees")} value={fee > 0 ? formatFeeCurrency(fee, details?.feeCurrency ?? "USD") : "--"} />
                     <DetailRow
-                      label={normalizedType === "SELL" ? "Monto bruto recibido" : "Monto bruto"}
+                      label={normalizedType === "SELL" ? t("grossReceived") : t("gross")}
                       value={formatMoneyByCurrency(grossAmount, detailCurrency)}
                     />
                   </>
                 ) : null}
                 <DetailRow
-                  label={normalizedType === "SELL" ? "Neto recibido" : "Total invertido"}
+                  label={normalizedType === "SELL" ? t("netReceived") : t("totalInvested")}
                   value={formatMoneyByCurrency(summaryValue, detailCurrency)}
                   highlight
                 />

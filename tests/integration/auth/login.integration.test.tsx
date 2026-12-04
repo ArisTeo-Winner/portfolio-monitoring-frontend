@@ -1,4 +1,5 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { http, HttpResponse } from "msw";
@@ -41,7 +42,7 @@ beforeEach(() => {
 
 describe("LoginForm – successful login (MSW)", () => {
   it("navigates to /portfolio after a successful login", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, authFixtures.validPassword);
 
     await waitFor(() => {
@@ -50,7 +51,7 @@ describe("LoginForm – successful login (MSW)", () => {
   });
 
   it("keeps the access token in memory only — never in sessionStorage", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, authFixtures.validPassword);
 
     await waitFor(() => expect(pushMock).toHaveBeenCalled());
@@ -61,7 +62,7 @@ describe("LoginForm – successful login (MSW)", () => {
   });
 
   it("updates the Zustand session store with the access token", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, authFixtures.validPassword);
 
     await waitFor(() => expect(pushMock).toHaveBeenCalled());
@@ -69,7 +70,7 @@ describe("LoginForm – successful login (MSW)", () => {
   });
 
   it("does not expose the access token anywhere in the rendered DOM", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, authFixtures.validPassword);
 
     await waitFor(() => expect(pushMock).toHaveBeenCalled());
@@ -79,7 +80,7 @@ describe("LoginForm – successful login (MSW)", () => {
 
 describe("LoginForm – invalid credentials (MSW)", () => {
   it("displays the error message returned by the server on 401", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, "WrongPassword1!");
 
     await waitFor(() => {
@@ -88,7 +89,7 @@ describe("LoginForm – invalid credentials (MSW)", () => {
   });
 
   it("does not navigate on invalid credentials", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, "WrongPassword1!");
 
     await waitFor(() => {
@@ -98,7 +99,7 @@ describe("LoginForm – invalid credentials (MSW)", () => {
   });
 
   it("does not store any token in sessionStorage on 401", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, "WrongPassword1!");
 
     await waitFor(() => {
@@ -119,7 +120,7 @@ describe("LoginForm – server error (MSW)", () => {
       ),
     );
 
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, authFixtures.validPassword);
 
     await waitFor(() => {
@@ -137,7 +138,7 @@ describe("LoginForm – server error (MSW)", () => {
       ),
     );
 
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit(authFixtures.validEmail, authFixtures.validPassword);
 
     // Sin detail/title en el body → login() lanza ApiError(502) y la UI muestra

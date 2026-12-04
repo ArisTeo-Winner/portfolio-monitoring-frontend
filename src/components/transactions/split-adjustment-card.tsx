@@ -1,28 +1,46 @@
 "use client";
 
+import { useFormatter, useTranslations } from "next-intl";
 import { formatCurrencyByCode, type CurrencyCode } from "@/lib/utils/currency";
 import { formatQuantity } from "@/lib/utils/format";
 import type { SplitPreviewResponse } from "@/features/portfolio/types/split-preview.types";
 
-// "2024-06-07" → "07/06/2024". Any other shape is returned untouched.
-function formatExecutionDate(date: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(date);
-  if (!match) return date;
-  const [, year, month, day] = match;
-  return `${day}/${month}/${year}`;
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})/;
+
+// Financial terms the split copy interpolates as ICU variables (glossary §2):
+// fin.shares and fin.corporateAction.split. Both are still drafts, so they come
+// from the `terms` catalog until the Terminology Service serves them. Splits only
+// apply to equity/ETF (ADR-0011), so the equity variant ("títulos") is the one used.
+function useSplitTerms() {
+  const tTerms = useTranslations("terms");
+  return { share: tTerms("share"), shares: tTerms("shares"), split: tTerms("split") };
 }
 
-// "10-for-1, 07/06/2024" for a single split; "2 splits · factor acumulado ×N"
-// when several stack. Used in both the detail badge and the modal notice.
-function splitSummaryLabel(preview: SplitPreviewResponse): string {
+// "10-for-1, 07/06/2024" (es) / "10-for-1, 06/07/2024" (en) for a single split;
+// "2 splits · factor ×N" when several stack. Used in both the detail badge and
+// the modal notice. A date that is not YYYY-MM-DD is shown untouched.
+function useSplitSummary(preview: SplitPreviewResponse): string {
+  const t = useTranslations("splitAdjustment");
+  const format = useFormatter();
+
   if (preview.splits.length === 1) {
     const split = preview.splits[0];
-    return `${split.ratio}, ${formatExecutionDate(split.executionDate)}`;
+    const match = ISO_DATE.exec(split.executionDate);
+    // Built in UTC so the calendar day never shifts with the browser's zone.
+    const date = match
+      ? format.dateTime(new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]))), {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+          timeZone: "UTC",
+        })
+      : split.executionDate;
+    return t("summarySingle", { ratio: split.ratio, date });
   }
   if (preview.splits.length > 1) {
-    return `${preview.splits.length} splits · factor ×${preview.factor}`;
+    return t("summaryMultiple", { count: String(preview.splits.length), factor: String(preview.factor) });
   }
-  return `factor ×${preview.factor}`;
+  return t("summaryFactor", { factor: String(preview.factor) });
 }
 
 function hasAdjustedAmounts(preview: SplitPreviewResponse): boolean {
@@ -43,10 +61,8 @@ function priceMovesUp(preview: SplitPreviewResponse): boolean {
   return preview.factor < 1;
 }
 
-// The one line retail users must always see: the split changes how shares are
-// counted, not what the position is worth.
-const VALUE_UNCHANGED_COPY =
-  "Tu inversión no cambió de valor — solo cambia cómo se cuentan los títulos.";
+// `splitAdjustment.valueUnchanged` is the one line retail users must always see:
+// the split changes how shares are counted, not what the position is worth.
 
 type Props = {
   preview: SplitPreviewResponse;
@@ -62,37 +78,39 @@ type Props = {
  * The ledger row keeps showing the RAW capture, faithful to the broker receipt.
  */
 export function SplitAdjustmentCard({ preview, currency }: Props) {
+  const t = useTranslations("splitAdjustment");
+  const terms = useSplitTerms();
+  const summary = useSplitSummary(preview);
   if (!hasAdjustedAmounts(preview)) return null;
   const money = (value: number) => formatCurrencyByCode(value, currency);
+  const title = t("title", { split: terms.split });
 
   return (
     <section
       className="mt-5 overflow-hidden rounded-[1.1rem] bg-[#0d0f13] p-4 shadow-[0_18px_36px_rgba(0,0,0,0.16)]"
       data-testid="split-adjustment-card"
-      aria-label="Ajuste por split"
+      aria-label={title}
     >
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">
-          Ajuste por split
-        </p>
+        <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{title}</p>
         <span
           className="inline-flex items-center rounded-full bg-[#15233a] px-2.5 py-1 text-[0.68rem] font-semibold text-[#5a8cff]"
           data-testid="split-ratio-badge"
         >
-          {splitSummaryLabel(preview)}
+          {summary}
         </span>
       </div>
 
       <dl className="mt-4 space-y-0">
         <EquivalenceRow
-          label="Capturado (comprobante)"
+          label={t("captured")}
           quantity={preview.original.quantity as number}
           price={money(preview.original.pricePerUnit as number)}
           testId="split-original"
         />
         <div className="my-2 border-t border-dashed border-[#1f2632]" />
         <EquivalenceRow
-          label="Equivalente post-split"
+          label={t("adjusted", { split: terms.split })}
           quantity={preview.adjusted.quantity as number}
           price={money(preview.adjusted.pricePerUnit as number)}
           emphasize
@@ -100,9 +118,11 @@ export function SplitAdjustmentCard({ preview, currency }: Props) {
         />
       </dl>
 
-      <p className="mt-3 text-[0.74rem] font-medium leading-5 text-[#8fe3b0]">{VALUE_UNCHANGED_COPY}</p>
+      <p className="mt-3 text-[0.74rem] font-medium leading-5 text-[#8fe3b0]">
+        {t("valueUnchanged", { shares: terms.shares })}
+      </p>
       <p className="mt-1 text-[0.72rem] leading-5 text-[#6f7a8f]">
-        Guardamos tu captura tal cual el comprobante; el portafolio muestra el equivalente post-split.
+        {t("storedAsCaptured", { split: terms.split })}
       </p>
     </section>
   );
@@ -144,10 +164,12 @@ function EquivalenceRow({
  * was detected with amounts.
  */
 export function SplitPreviewNotice({ preview, currency }: Props) {
+  const t = useTranslations("splitAdjustment");
+  const terms = useSplitTerms();
+  const summary = useSplitSummary(preview);
   if (!hasAdjustedAmounts(preview)) return null;
   const money = (value: number) => formatCurrencyByCode(value, currency);
   const isReverse = preview.splitType === "REVERSE";
-  const priceVerb = priceMovesUp(preview) ? "sube" : "baja";
 
   return (
     <div
@@ -164,15 +186,23 @@ export function SplitPreviewNotice({ preview, currency }: Props) {
         }`}
       >
         <ShieldCheck />
-        Detectamos un split {splitSummaryLabel(preview)}
+        {t("detected", { split: terms.split, summary })}
       </p>
       <p className="mt-1 text-[0.76rem] leading-5 text-[#aeb9cc]">
-        Tus {formatQuantity(preview.original.quantity as number)} títulos se mostrarán como{" "}
-        <span className="font-semibold text-white">{formatQuantity(preview.adjusted.quantity as number)}</span> y el
-        precio por título {priceVerb} de {money(preview.original.pricePerUnit as number)} a{" "}
-        <span className="font-semibold text-white">{money(preview.adjusted.pricePerUnit as number)}</span>.
+        {t.rich("noticeBody", {
+          fromQuantity: formatQuantity(preview.original.quantity as number),
+          toQuantity: formatQuantity(preview.adjusted.quantity as number),
+          fromPrice: money(preview.original.pricePerUnit as number),
+          toPrice: money(preview.adjusted.pricePerUnit as number),
+          direction: priceMovesUp(preview) ? "up" : "down",
+          share: terms.share,
+          shares: terms.shares,
+          strong: (chunks) => <span className="font-semibold text-white">{chunks}</span>,
+        })}
       </p>
-      <p className="mt-1.5 text-[0.74rem] font-medium leading-5 text-[#8fe3b0]">{VALUE_UNCHANGED_COPY}</p>
+      <p className="mt-1.5 text-[0.74rem] font-medium leading-5 text-[#8fe3b0]">
+        {t("valueUnchanged", { shares: terms.shares })}
+      </p>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { formatMarketPrice } from "@/lib/utils/format";
 
 export type Crypto = {
@@ -31,6 +32,7 @@ type CoinGeckoMarketCoin = {
 
 // Not shared with coingecko-crypto-logos.ts: that cache stores a reduced
 // {id, symbol, image} shape, which rendered here as nameless, priceless rows.
+const PRICE_CURRENCY = "USD";
 const CACHE_KEY = "coingecko-crypto-selector-markets-v1";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const INITIAL_VISIBLE_COUNT = 60;
@@ -77,7 +79,7 @@ export function CryptoSelector({ heading, onChange, value }: CryptoSelectorProps
         setError(null);
       } catch {
         if (!active) return;
-        if (!cached.length) setError("No fue posible cargar las criptomonedas en este momento.");
+        if (!cached.length) setError("loadError");
       } finally {
         if (active) setLoading(false);
       }
@@ -104,6 +106,7 @@ export function CryptoSelector({ heading, onChange, value }: CryptoSelectorProps
   }, [cryptos, query]);
 
   const selectedName = normalizeSearchValue(value);
+  const t = useTranslations("cryptoSelector");
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -113,28 +116,28 @@ export function CryptoSelector({ heading, onChange, value }: CryptoSelectorProps
           <div className="flex items-center gap-3">
             <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#6f7a8f]" />
             <input
-              aria-label="Buscar moneda"
+              aria-label={t("searchLabel")}
               autoFocus
               className="w-full bg-transparent text-[0.875rem] text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Buscar por nombre o símbolo"
+              placeholder={t("searchPlaceholder")}
               value={query}
             />
-            {query ? <button className="text-[0.8125rem] font-medium text-[#7f8aa3] transition hover:text-white md:text-sm" onClick={() => setQuery("")} type="button">Limpiar</button> : null}
+            {query ? <button className="text-[0.8125rem] font-medium text-[#7f8aa3] transition hover:text-white md:text-sm" onClick={() => setQuery("")} type="button">{t("clear")}</button> : null}
           </div>
         </div>
       </div>
 
       <div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-7 md:pb-7">
         <div className="grid grid-cols-[1fr_auto] gap-4 px-2 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]">
-          <span>Activo</span>
-          <span>Precio</span>
+          <span>{t("colAsset")}</span>
+          <span>{t("colPrice")}</span>
         </div>
 
-        {loading ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">Cargando monedas...</p> : null}
-        {!loading && error ? <p className="px-2 py-4 text-[0.8125rem] text-rose-400 md:py-5 md:text-sm">{error}</p> : null}
+        {loading ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">{t("loading")}</p> : null}
+        {!loading && error ? <p className="px-2 py-4 text-[0.8125rem] text-rose-400 md:py-5 md:text-sm">{t("loadError")}</p> : null}
         {!loading && !error && !filteredCryptos.length ? (
-          <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">No se encontraron monedas para esa búsqueda.</p>
+          <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">{t("noResults")}</p>
         ) : null}
 
         <div className="space-y-1 md:space-y-1.5">
@@ -184,7 +187,7 @@ export function CryptoSelector({ heading, onChange, value }: CryptoSelectorProps
                       <span className="text-[0.6875rem] text-[#7f8aa3] md:text-[0.8rem]">{crypto.symbol.toUpperCase()}</span>
                     </div>
                     {crypto.marketCapRank ? (
-                      <p className="mt-0.5 truncate text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">Rank #{crypto.marketCapRank}</p>
+                      <p className="mt-0.5 truncate text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">{t("rank", { rank: String(crypto.marketCapRank) })}</p>
                     ) : null}
                   </div>
                 </div>
@@ -194,7 +197,7 @@ export function CryptoSelector({ heading, onChange, value }: CryptoSelectorProps
                     <p className="text-[0.8125rem] font-medium text-white md:text-[0.85rem]">
                       {formatMarketPrice(crypto.currentPrice ?? null)}
                     </p>
-                    <p className="mt-0.5 text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">USD</p>
+                    <p className="mt-0.5 text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">{PRICE_CURRENCY}</p>
                   </div>
                   <span aria-hidden="true" className="text-[1rem] leading-none text-[#7f8aa3] md:text-lg">&rsaquo;</span>
                 </div>

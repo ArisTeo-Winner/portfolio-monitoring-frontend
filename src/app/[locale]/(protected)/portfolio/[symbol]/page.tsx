@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { CetesMarkToMarketCard } from "@/components/cetes/CetesMarkToMarketCard";
 import { CreatePortfolioModal } from "@/components/portfolio/create-portfolio-modal";
 import { PortfolioDetailCard } from "@/components/portfolio/portfolio-widgets";
@@ -44,6 +46,8 @@ const HOLDING_DETAIL_MEASURE_TYPES = {
 export default function PortfolioSymbolPage() {
   const params = useParams<{ symbol: string }>();
   const router = useRouter();
+  const t = useTranslations("holdingDetail");
+  const errorMessages = useErrorMessages();
   const symbol = String(params.symbol ?? "").toUpperCase();
   const [entry, setEntry] = useState<PortfolioEntry | null>(null);
   const [portfolioEntries, setPortfolioEntries] = useState<PortfolioEntry[]>([]);
@@ -97,7 +101,7 @@ export default function PortfolioSymbolPage() {
 
   const loadEntry = useCallback(async () => {
     if (!symbol) {
-      setError("Invalid asset symbol.");
+      setError(t("invalidSymbol"));
       setLoading(false);
       return;
     }
@@ -123,14 +127,14 @@ export default function PortfolioSymbolPage() {
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        setError(`The portfolio has no holding for ${symbol}.`);
+        setError(t("notHeld", { symbol }));
       } else {
-        setError(err instanceof ApiError ? err.message : "No fue posible cargar el holding.");
+        setError(errorMessages.api(err, t("loadError")));
       }
     } finally {
       setLoading(false);
     }
-  }, [symbol]);
+  }, [symbol, t, errorMessages]);
 
   const loadTransactions = useCallback(async () => {
     if (!symbol) {
@@ -162,13 +166,11 @@ export default function PortfolioSymbolPage() {
         );
       }
     } catch (err) {
-      setTransactionsError(
-        err instanceof ApiError ? err.message : "No fue posible cargar las transacciones.",
-      );
+      setTransactionsError(errorMessages.api(err, t("transactionsLoadError")));
     } finally {
       setTransactionsLoading(false);
     }
-  }, [symbol]);
+  }, [symbol, t, errorMessages]);
 
   useEffect(() => {
     const navigationTrace = readHoldingDetailTrace(symbol);
@@ -313,11 +315,11 @@ export default function PortfolioSymbolPage() {
               onClick={() => router.push(`/portfolio?type=${entry?.assetType ?? "CRYPTO"}`)}
               type="button"
             >
-              Back to portfolio
+              {t("back")}
             </button>
             <div className="flex items-center gap-3">
               <Link className="text-[0.8rem] font-semibold text-[var(--brand)]" href="/transactions">
-                Review all transactions
+                {t("reviewAll")}
               </Link>
               <button
                 className="rounded-full bg-[var(--brand)] px-4 py-2.5 text-[0.8rem] font-semibold text-white shadow-[0_14px_26px_rgba(67,97,238,0.22)] transition hover:translate-y-[-1px] disabled:cursor-not-allowed disabled:opacity-55"
@@ -325,7 +327,7 @@ export default function PortfolioSymbolPage() {
                 onClick={() => setModalOpen(true)}
                 type="button"
               >
-                + Add Transaction
+                {t("addTransaction")}
               </button>
             </div>
           </div>
@@ -346,7 +348,7 @@ export default function PortfolioSymbolPage() {
           ) : null}
           {!loading && error ? (
             <section className="glass rounded-[1.6rem] p-5 shadow-[0_18px_44px_rgba(15,23,42,0.08)]">
-              <h1 className="text-[1.35rem] font-bold text-slate-950">Holding unavailable</h1>
+              <h1 className="text-[1.35rem] font-bold text-slate-950">{t("unavailable")}</h1>
               <p className="mt-3 text-[0.84rem] leading-6 text-slate-600">{error}</p>
             </section>
           ) : null}
@@ -396,17 +398,19 @@ function AssetTransactionsSection({
   loading: boolean;
   transactions: TransactionResponse[];
 }) {
+  const t = useTranslations("holdingDetail.transactions");
+  const tType = useTranslations("txType");
   return (
     <section className="overflow-hidden rounded-[1.6rem] bg-[#111317] shadow-[0_30px_84px_rgba(0,0,0,0.32)]">
       <div className="flex items-center justify-between border-b border-[#1a1f29] px-5 py-4">
         <div>
-          <h2 className="text-[1.15rem] font-semibold text-white">Transactions</h2>
+          <h2 className="text-[1.15rem] font-semibold text-white">{t("title")}</h2>
           <p className="mt-1 text-[0.78rem] text-[#7f8aa3]">
-            Only {assetSymbol} operations are shown here.
+            {t("subtitle", { symbol: assetSymbol })}
           </p>
         </div>
         <span className="rounded-full bg-[#0f1217] px-3 py-1 text-[0.72rem] font-semibold text-[#8a94a6] shadow-[0_14px_30px_rgba(0,0,0,0.16)]">
-          {transactions.length} recorded
+          {t("count", { count: transactions.length })}
         </span>
       </div>
 
@@ -416,17 +420,17 @@ function AssetTransactionsSection({
       ) : null}
       {!loading && !error && !transactions.length ? (
         <p className="px-5 py-5 text-[0.82rem] text-[#8a94a6]">
-          No transactions have been registered for this asset yet.
+          {t("empty")}
         </p>
       ) : null}
 
       {!loading && !error && transactions.length ? (
         <>
           <div className="grid grid-cols-[1.35fr_0.9fr_1fr_0.72fr] gap-4 border-b border-[#1a1f29] px-5 py-3 text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#71819b]">
-            <span>Type</span>
-            <span>Price</span>
-            <span>Amount</span>
-            <span>Fee</span>
+            <span>{t("type")}</span>
+            <span>{t("price")}</span>
+            <span>{t("amount")}</span>
+            <span>{t("fee")}</span>
           </div>
           <div className="divide-y divide-[#1a1f29]">
             {transactions.map((transaction, index) => {
@@ -444,7 +448,9 @@ function AssetTransactionsSection({
                     </span>
                     <div>
                       <p className="text-[0.88rem] font-semibold text-white">
-                        {formatTransactionType(transaction.transactionType)}
+                        {isKnownTxType(transaction.transactionType)
+                          ? tType(transaction.transactionType)
+                          : transaction.transactionType}
                       </p>
                       <p className="mt-0.5 text-[0.74rem] text-[#7f8aa3]">
                         {tradeDateLabel(transaction)}
@@ -524,17 +530,10 @@ function HoldingDetailSkeleton() {
   );
 }
 
-function formatTransactionType(value: string) {
-  switch (value) {
-    case "BUY":
-      return "Buy";
-    case "SELL":
-      return "Sell";
-    case "TRANSFER":
-      return "Transfer";
-    default:
-      return value;
-  }
+const KNOWN_TX_TYPES = ["BUY", "SELL", "TRANSFER", "DIVIDEND"] as const;
+
+function isKnownTxType(value: string): value is (typeof KNOWN_TX_TYPES)[number] {
+  return (KNOWN_TX_TYPES as readonly string[]).includes(value);
 }
 
 

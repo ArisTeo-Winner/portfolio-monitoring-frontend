@@ -102,8 +102,8 @@ function detailsBody(id: string) {
 // Open the inline editor for the row whose Assets cell shows `symbol`.
 async function openEditor(page: import("@playwright/test").Page, symbol: string) {
   const row = page.locator("table tbody tr", { hasText: symbol }).first();
-  await row.getByRole("button", { name: "Transaction actions" }).click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
+  await row.getByRole("button", { name: "Acciones de la transacción" }).click();
+  await page.getByRole("menuitem", { name: "Editar" }).click();
   const editor = page.getByTestId("inline-transaction-editor");
   await expect(editor).toBeVisible({ timeout: 15_000 });
   return editor;
@@ -158,7 +158,7 @@ test.describe("Edición de transacción — paridad Comisión/IVA (ADR-0005)", (
     const editor = await openEditor(page, "NVDA");
     // Cambiar la comisión (IVA queda en 2.64: viene sembrado del breakdown → ivaTouched).
     await editor.getByTestId("edit-broker-commission").fill("20");
-    await editor.getByRole("button", { name: "Save", exact: true }).click();
+    await editor.getByRole("button", { name: "Guardar", exact: true }).click();
 
     await expect(editor).toBeHidden({ timeout: 15_000 });
     expect(putBody, "el editor debe emitir un PUT").not.toBeNull();
@@ -187,7 +187,7 @@ test.describe("Edición de transacción — paridad Comisión/IVA (ADR-0005)", (
 
     // Editar SOLO las notas (no toca costos) → se reenvía el fee original, sin split.
     await editor.getByPlaceholder("Exchange, memo...").fill("nota editada");
-    await editor.getByRole("button", { name: "Save", exact: true }).click();
+    await editor.getByRole("button", { name: "Guardar", exact: true }).click();
 
     await expect(editor).toBeHidden({ timeout: 15_000 });
     expect(putBody, "el editor debe emitir un PUT").not.toBeNull();

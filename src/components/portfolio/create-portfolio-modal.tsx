@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { GbmUploadSection } from "@/components/import/gbm-upload-section";
 import { invalidatePortfolioCache } from "@/features/portfolio/api/get-portfolio";
@@ -28,67 +29,22 @@ type Props = {
 
 // ─── Method cards ─────────────────────────────────────────────────────────────
 
+// Copy lives in the catalog under `createPortfolio.methods.<id>`.
 const METHODS = [
-  {
-    id: "wallet" as const,
-    icon: <WalletIcon />,
-    title: "Connect Your Wallet",
-    description: (
-      <>
-        Simply enter your wallet address{" "}
-        <strong className="text-white">(no signature needed!)</strong> and we&apos;ll sync it right away.
-      </>
-    ),
-    available: false,
-  },
-  {
-    id: "manual" as const,
-    icon: <ManualIcon />,
-    title: "Add Transactions Manually",
-    description: "Enter all transaction details at your own pace to track your portfolio.",
-    available: false,
-  },
-  {
-    id: "gbm" as const,
-    icon: <GbmIcon />,
-    title: "Importar desde GBM",
-    description: (
-      <>
-        Sube tu estado de cuenta mensual o tus confirmaciones DriveWealth{" "}
-        <strong className="text-white">en PDF</strong> y las transacciones se importan automáticamente.
-      </>
-    ),
-    available: true,
-  },
-  {
-    id: "binance" as const,
-    icon: <BinanceIcon />,
-    title: "Connect Binance Account",
-    description: (
-      <>
-        Securely sync assets from your Binance account{" "}
-        <strong className="text-white">without using API key</strong>.
-      </>
-    ),
-    available: false,
-  },
-  {
-    id: "okx" as const,
-    icon: <OkxIcon />,
-    title: "Connect OKX Account",
-    description: (
-      <>
-        Securely sync assets from your OKX account{" "}
-        <strong className="text-white">without using API key</strong>.
-      </>
-    ),
-    available: false,
-  },
+  { id: "wallet" as const, icon: <WalletIcon />, available: false },
+  { id: "manual" as const, icon: <ManualIcon />, available: false },
+  { id: "gbm" as const, icon: <GbmIcon />, available: true },
+  { id: "binance" as const, icon: <BinanceIcon />, available: false },
+  { id: "okx" as const, icon: <OkxIcon />, available: false },
 ] as const;
+
+const strong = (chunks: React.ReactNode) => <strong className="text-white">{chunks}</strong>;
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfolio }: Props) {
+  const t = useTranslations("createPortfolio");
+  const tc = useTranslations("common");
   const addPortfolio = usePortfolioStore((s) => s.addPortfolio);
   const editPortfolio = usePortfolioStore((s) => s.editPortfolio);
   const queryClient = useQueryClient();
@@ -141,8 +97,8 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
 
   function handleSubmit() {
     const trimmed = name.trim();
-    if (!trimmed) { setError("Portfolio name is required."); return; }
-    if (!assetType) { setError("Choose an asset class."); return; }
+    if (!trimmed) { setError(t("errors.nameRequired")); return; }
+    if (!assetType) { setError(t("errors.assetClassRequired")); return; }
 
     const preference = {
       assetType,
@@ -161,15 +117,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
     onCreated();
   }
 
-  const stepTitle =
-    step === "method" ? "Crear portfolio"
-    : isEditMode ? "Editar portfolio"
-    : step === "manual" ? "Add portfolio"
-    : step === "avatar" ? "Choose avatar"
-    : step === "wallet" ? "Connect Wallet"
-    : step === "okx" ? "Connect OKX"
-    : step === "gbm" ? "Importar desde GBM"
-    : "Connect Binance";
+  const stepTitle = step !== "method" && isEditMode ? t("steps.edit") : t(`steps.${step}`);
 
   const canGoBack = step !== "method" && !isEditMode;
 
@@ -187,7 +135,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
           <div className="flex items-center gap-3">
             {canGoBack ? (
               <button
-                aria-label="Back"
+                aria-label={tc("back")}
                 className="mr-1 flex h-8 w-8 items-center justify-center rounded-full text-[#8a94a6] transition hover:bg-[#1b2130] hover:text-white"
                 onClick={() => setStep(step === "avatar" ? "manual" : "method")}
                 type="button"
@@ -198,7 +146,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
             <h2 className="text-[1.05rem] font-semibold tracking-[-0.03em] text-white">{stepTitle}</h2>
           </div>
           <button
-            aria-label="Close"
+            aria-label={tc("close")}
             className="flex h-8 w-8 items-center justify-center rounded-full text-[#8a94a6] transition hover:bg-[#1b2130] hover:text-white"
             onClick={handleClose}
             type="button"
@@ -231,22 +179,22 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-[0.92rem] font-semibold text-white">{method.title}</p>
+                        <p className="text-[0.92rem] font-semibold text-white">{t(`methods.${method.id}.title`)}</p>
                         {!method.available ? (
                           <span className="shrink-0 rounded-full bg-[#1e2535] px-2.5 py-0.5 text-[0.64rem] font-semibold uppercase tracking-[0.12em] text-[#7f8aa3]">
-                            Próximamente
+                            {t("soon")}
                           </span>
                         ) : (
                           <ChevronIcon className="shrink-0 text-[#7f8aa3] transition group-hover:translate-x-0.5 group-hover:text-white" />
                         )}
                       </div>
-                      <p className="mt-1.5 text-[0.8rem] leading-[1.5] text-[#7f8aa3]">{method.description}</p>
+                      <p className="mt-1.5 text-[0.8rem] leading-[1.5] text-[#7f8aa3]">{t.rich(`methods.${method.id}.description`, { b: strong })}</p>
                     </div>
                   </div>
                 </button>
               ))}
               <p className="pt-1 text-center text-[0.8rem] text-[#5f6d82]">
-                ¿No ves tu exchange preferido? Escríbenos.
+                {t("missingExchange")}
               </p>
             </div>
           ) : null}
@@ -257,7 +205,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
 
               {/* Avatar */}
               <div>
-                <p className="mb-3 text-[0.82rem] font-semibold text-[#c4cede]">Portfolio avatar</p>
+                <p className="mb-3 text-[0.82rem] font-semibold text-[#c4cede]">{t("avatar")}</p>
                 <div className="flex items-center gap-4">
                   <div className="flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-[#0d1014] text-[2.5rem] shadow-[0_10px_28px_rgba(0,0,0,0.3)]">
                     {avatar ?? (name.trim() ? name.trim().slice(0, 1).toUpperCase() : "?")}
@@ -267,7 +215,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
                     onClick={() => setStep("avatar")}
                     type="button"
                   >
-                    Change
+                    {t("change")}
                   </button>
                   {avatar ? (
                     <button
@@ -275,7 +223,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
                       onClick={() => setAvatar(undefined)}
                       type="button"
                     >
-                      Reset
+                      {t("reset")}
                     </button>
                   ) : null}
                 </div>
@@ -283,26 +231,26 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
 
               {/* Name */}
               <div>
-                <p className="mb-2 text-[0.82rem] font-semibold text-[#c4cede]">Portfolio Name</p>
+                <p className="mb-2 text-[0.82rem] font-semibold text-[#c4cede]">{t("name")}</p>
                 <div className="rounded-[0.95rem] border border-[#1f2430] bg-[#0d1014] px-4 py-3 transition focus-within:border-[#2a3245]">
                   <input
                     autoFocus
                     className="w-full bg-transparent text-[0.95rem] font-medium text-white outline-none placeholder:text-[#3d4755]"
                     maxLength={MAX_NAME_LENGTH}
                     onChange={(e) => { setName(e.target.value); setError(null); }}
-                    placeholder="My portfolio"
+                    placeholder={t("namePlaceholder")}
                     type="text"
                     value={name}
                   />
                 </div>
                 <p className="mt-1.5 text-right text-[0.72rem] text-[#5f6d82]">
-                  {name.length}/{MAX_NAME_LENGTH} characters
+                  {t("nameCount", { count: String(name.length), max: String(MAX_NAME_LENGTH) })}
                 </p>
               </div>
 
               {/* Asset class */}
               <div>
-                <p className="mb-2 text-[0.82rem] font-semibold text-[#c4cede]">Asset class</p>
+                <p className="mb-2 text-[0.82rem] font-semibold text-[#c4cede]">{t("assetClass")}</p>
                 <div className="rounded-[0.95rem] border border-[#1f2430] bg-[#0d1014] px-4 py-3 transition focus-within:border-[#2a3245]">
                   <select
                     className="w-full bg-transparent text-[0.92rem] font-medium text-white outline-none disabled:opacity-60"
@@ -318,9 +266,9 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
               {/* Count as total toggle */}
               <div className="flex items-start justify-between gap-4 rounded-[0.95rem] border border-[#1a1f29] bg-[#0d1014] px-4 py-4">
                 <div>
-                  <p className="text-[0.88rem] font-semibold text-white">Count as my portfolio</p>
+                  <p className="text-[0.88rem] font-semibold text-white">{t("countAsTotal")}</p>
                   <p className="mt-1 text-[0.76rem] leading-[1.4] text-[#7f8aa3]">
-                    Assets in this portfolio will be included in total value
+                    {t("countAsTotalHint")}
                   </p>
                 </div>
                 <button
@@ -348,7 +296,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
                 onClick={handleSubmit}
                 type="button"
               >
-                {isEditMode ? "Guardar cambios" : "Create Portfolio"}
+                {isEditMode ? t("saveChanges") : t("create")}
               </button>
             </div>
           ) : null}
@@ -356,7 +304,7 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
           {/* ── Step: avatar picker ── */}
           {step === "avatar" ? (
             <div>
-              <p className="mb-4 text-[0.82rem] text-[#7f8aa3]">Select an emoji for your portfolio avatar.</p>
+              <p className="mb-4 text-[0.82rem] text-[#7f8aa3]">{t("avatarHint")}</p>
               <div className="grid grid-cols-5 gap-3">
                 {AVATAR_OPTIONS.map((emoji) => (
                   <button
@@ -378,13 +326,13 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
 
           {/* ── Step: wallet / binance placeholders ── */}
           {step === "wallet" ? (
-            <ComingSoon description="La conexión de wallets estará disponible en una próxima versión." icon={<WalletIcon large />} title="Connect Your Wallet" />
+            <ComingSoon description={t("comingSoon.wallet")} icon={<WalletIcon large />} title={t("methods.wallet.title")} />
           ) : null}
           {step === "binance" ? (
-            <ComingSoon description="La integración con Binance estará disponible en una próxima versión." icon={<BinanceIcon large />} title="Connect Binance" />
+            <ComingSoon description={t("comingSoon.binance")} icon={<BinanceIcon large />} title={t("steps.binance")} />
           ) : null}
           {step === "okx" ? (
-            <ComingSoon description="La integración con OKX estará disponible en una próxima versión." icon={<OkxIcon large />} title="Connect OKX" />
+            <ComingSoon description={t("comingSoon.okx")} icon={<OkxIcon large />} title={t("steps.okx")} />
           ) : null}
 
           {/* ── Step: GBM import (reuses the same flow as Settings → Conexiones) ── */}
@@ -402,12 +350,13 @@ export function CreatePortfolioModal({ isOpen, onClose, onCreated, editingPortfo
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function ComingSoon({ title, description, icon }: { title: string; description: string; icon: React.ReactNode }) {
+  const t = useTranslations("createPortfolio");
   return (
     <div className="flex flex-col items-center py-8 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-[1.2rem] bg-[#0d1014] shadow-[0_16px_36px_rgba(0,0,0,0.28)]">{icon}</div>
       <p className="mt-5 text-[1rem] font-semibold text-white">{title}</p>
       <p className="mt-2 max-w-[26rem] text-[0.82rem] leading-[1.6] text-[#7f8aa3]">{description}</p>
-      <span className="mt-4 rounded-full bg-[#1e2535] px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#7f8aa3]">Próximamente</span>
+      <span className="mt-4 rounded-full bg-[#1e2535] px-3 py-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[#7f8aa3]">{t("soon")}</span>
     </div>
   );
 }

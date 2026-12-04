@@ -16,7 +16,7 @@ import {
 } from "@/features/portfolio/lib/range-utils";
 import { tokens } from "@/lib/design-tokens";
 import { formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 
 type TooltipState = {
   visible: boolean;
@@ -54,6 +54,17 @@ export function HoldingsChart({
   // series/summary. Derived from the same envelope the money fields are shown in.
   const displayCurrency = useMemo(() => resolveDisplayCurrency(entries[0]?.presentation), [entries]);
   const t = useTranslations("holdings");
+  const tHistory = useTranslations("portfolio.history");
+  const tCharts = useTranslations("charts");
+  const format = useFormatter();
+  const formatTooltipDate = (unixTimestamp: number) =>
+    format.dateTime(new Date(unixTimestamp * 1000), {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   const { data, error, isLoading, fetchStatus } = usePortfolioHistory(range, portfolioId, displayCurrency);
   // ADR-0014: dividend-aware Total Return (price + income) over the whole
   // portfolio. Null on pre-ADR-0014 backends or an empty portfolio, in which
@@ -113,6 +124,7 @@ export function HoldingsChart({
   // header matches the Total Return card and includes realized gains from sells.
   const headlineProfit = totalReturn ? totalReturn.totalReturn : unrealizedProfit;
   const headlineProfitPercent = totalReturn ? totalReturn.totalReturnPercent : profitPercent;
+  const headlinePercentLabel = `${headlineProfitPercent >= 0 ? "+" : ""}${headlineProfitPercent.toFixed(2)}%`;
   const headlineLabel = totalReturn ? t("totalReturn") : t("unrealizedPnl");
   // The amount the headline % reconciles against, labelled by what it really is:
   // the summary's cumulative buys (incl. sold positions) when Total Return is shown,
@@ -354,15 +366,15 @@ export function HoldingsChart({
         <div className="flex flex-col gap-4 max-sm:gap-2 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#71819b] max-sm:hidden">
-              Historial de Holdings
+              {tHistory("eyebrow")}
             </p>
             {collapsibleOnMobile ? (
               <div className="hidden max-sm:flex max-sm:items-end max-sm:justify-between max-sm:gap-3">
                 <div className="min-w-0">
-                  <p className="text-[0.75rem] font-normal leading-[1.4] text-[#B0B6C3]">Saldo total</p>
+                  <p className="text-[0.75rem] font-normal leading-[1.4] text-[#B0B6C3]">{tHistory("totalBalance")}</p>
                   <p className="mt-1 text-[1.375rem] font-semibold leading-[1.2] text-white">{formatDisplayMoney(totalValue, displayCurrency)}</p>
                   <p className={`mt-1 text-[0.875rem] font-medium leading-[1.3] ${headlineProfit >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}`}>
-                    {formatSignedDisplayMoney(headlineProfit, displayCurrency)} ({headlineProfitPercent >= 0 ? "+" : ""}{headlineProfitPercent.toFixed(2)}%)
+                    {formatSignedDisplayMoney(headlineProfit, displayCurrency)} ({headlinePercentLabel})
                   </p>
                 </div>
 
@@ -382,8 +394,7 @@ export function HoldingsChart({
                 <strong className={headlineProfit >= 0 ? "text-fintech-positive" : "text-fintech-negative"}>
                   {formatSignedDisplayMoney(headlineProfit, displayCurrency)}{" "}
                   <span className="font-medium">
-                    ({headlineProfitPercent >= 0 ? "+" : ""}
-                    {headlineProfitPercent.toFixed(2)}%)
+                    ({headlinePercentLabel})
                   </span>
                 </strong>
               </span>
@@ -392,7 +403,7 @@ export function HoldingsChart({
               </span>
               {data?.meta.partial ? (
                 <span className="text-[0.82rem] font-medium text-[#e9b872]">
-                  Datos parciales — sin precio: {(data.meta.unavailableSymbols ?? []).join(", ")}
+                  {tHistory("partial", { symbols: (data.meta.unavailableSymbols ?? []).join(", ") })}
                 </span>
               ) : null}
             </div>
@@ -413,7 +424,7 @@ export function HoldingsChart({
                     onClick={() => setRange(item.value)}
                     type="button"
                   >
-                    {item.label}
+                    {tCharts(`range.${item.value}`)}
                   </button>
                 );
               })}
@@ -426,10 +437,10 @@ export function HoldingsChart({
                   : "text-fintech-muted hover:bg-white/[0.04] hover:text-white"
               }`}
               onClick={() => setScaleMode((m) => (m === "linear" ? "log" : "linear"))}
-              title={scaleMode === "log" ? "Cambiar a escala lineal" : "Cambiar a escala logarítmica"}
+              title={scaleMode === "log" ? tCharts("toLinear") : tCharts("toLog")}
               type="button"
             >
-              Log
+              {tCharts("log")}
             </button>
           </div>
         </div>
@@ -451,9 +462,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-negative" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">No fue posible cargar la serie</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("loadErrorTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      {error instanceof Error ? error.message : "Ocurrió un error al obtener el historial de holdings."}
+                      {tHistory("loadErrorBody")}
                     </p>
                   </div>
                 ) : isPaused ? (
@@ -461,9 +472,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-negative" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">Sin conexión</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("offlineTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      No fue posible actualizar el historial. Verifica tu conexión e intenta de nuevo.
+                      {tHistory("offlineBody")}
                     </p>
                   </div>
                 ) : !hasLoadedData ? (
@@ -471,9 +482,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-negative" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">No fue posible cargar la serie</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("loadErrorTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      No pudimos confirmar el historial para este rango. Intenta de nuevo en unos segundos.
+                      {tHistory("unconfirmedBody")}
                     </p>
                   </div>
                 ) : series.length === 0 ? (
@@ -481,9 +492,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-muted" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">Aún no hay historial suficiente</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("emptyTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      Registra transacciones para construir la evolución real del valor de tu portafolio.
+                      {tHistory("emptyBody")}
                     </p>
                   </div>
                 ) : (
@@ -493,7 +504,7 @@ export function HoldingsChart({
                         className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: lineColor }}
                       />
-                      <span className="font-medium text-white">Total portfolio value</span>
+                      <span className="font-medium text-white">{tHistory("seriesLegend")}</span>
                     </div>
 
                     <div
@@ -525,7 +536,7 @@ export function HoldingsChart({
                                           {formatTooltipDate(d.time / 1000)}
                                         </p>
                                         <p className="mt-1 text-[0.75rem] font-semibold leading-[1.25] text-white">
-                                          Total Value: {formatDisplayMoney(d.value, displayCurrency)}
+                                          {tHistory("tooltipValue", { value: formatDisplayMoney(d.value, displayCurrency) })}
                                         </p>
                                       </div>
                                     );
@@ -555,7 +566,7 @@ export function HoldingsChart({
                                 {formatTooltipDate(tooltip.point.time)}
                               </p>
                               <p className="mt-2 text-[0.98rem] font-semibold text-white">
-                                Total Value: {formatDisplayMoney(tooltip.value, displayCurrency)}
+                                {tHistory("tooltipValue", { value: formatDisplayMoney(tooltip.value, displayCurrency) })}
                               </p>
                             </div>
                           ) : null}
@@ -582,7 +593,7 @@ export function HoldingsChart({
                       onClick={() => setRange(item.value)}
                       type="button"
                     >
-                      {item.label}
+                      {tCharts(`range.${item.value}`)}
                     </button>
                   );
                 })}
@@ -594,7 +605,7 @@ export function HoldingsChart({
         <div className="mt-3 flex justify-center sm:hidden">
           <button
             aria-expanded={isChartExpanded}
-            aria-label={isChartExpanded ? "Reducir grafica" : "Expandir grafica"}
+            aria-label={isChartExpanded ? tHistory("collapse") : tHistory("expand")}
             className="flex h-12 w-12 items-center justify-center rounded-full border border-[#222936] bg-[#14181f] text-[#d3dbe8] shadow-[0_18px_34px_rgba(0,0,0,0.32)] transition hover:bg-[#1a2029] hover:text-white"
             onClick={toggleChart}
             type="button"
@@ -632,18 +643,18 @@ export function HoldingsChart({
             </span>
           </div>
           <p className="mt-2 text-[0.82rem] leading-6 text-fintech-muted">
-            {profitBreakdown.losing} {profitBreakdown.losing === 1 ? "activo en perdida" : "activos en perdida"}
-            {profitBreakdown.flat > 0 ? ` · ${profitBreakdown.flat} sin cambio` : ""}.
+            {tHistory("losing", { count: profitBreakdown.losing })}
+            {profitBreakdown.flat > 0 ? tHistory("flat", { count: String(profitBreakdown.flat) }) : null}
           </p>
         </article>
 
         {bestPerformer || worstPerformer ? (
           <div className="grid grid-cols-2 gap-4">
             {bestPerformer ? (
-              <PerformerCard label="Best Performer" performer={bestPerformer} />
+              <PerformerCard label={tHistory("best")} performer={bestPerformer} />
             ) : null}
             {worstPerformer ? (
-              <PerformerCard label="Worst Performer" performer={worstPerformer} />
+              <PerformerCard label={tHistory("worst")} performer={worstPerformer} />
             ) : null}
           </div>
         ) : null}
@@ -729,16 +740,6 @@ function clamp(value: number, min: number, max: number) {
 
 function roundCurrency(value: number) {
   return Number(value.toFixed(2));
-}
-
-function formatTooltipDate(unixTimestamp: number) {
-  return new Date(unixTimestamp * 1000).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 }
 
 function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number }) {

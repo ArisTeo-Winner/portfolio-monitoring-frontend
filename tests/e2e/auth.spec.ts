@@ -80,6 +80,11 @@ test.describe("Login flow", () => {
       await expect(page.getByTestId("email-input")).toBeVisible({ timeout: 8_000 });
     }
 
-    await expect(page).toHaveScreenshot("login-dialog-mobile.png", { maxDiffPixels: 50 });
+    // Capture only the dialog panel: the landing page blurred behind it
+    // (live ticker, CTA band) changes between runs and made full-page
+    // screenshots unstable.
+    await expect(page.getByTestId("auth-dialog")).toHaveScreenshot("login-dialog-mobile.png", {
+      maxDiffPixels: 50,
+    });
   });
 });

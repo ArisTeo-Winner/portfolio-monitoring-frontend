@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { CreatePortfolioModal } from "@/components/portfolio/create-portfolio-modal";
@@ -17,11 +18,13 @@ import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types"
 import { usePortfolioStore } from "@/state/portfolio.store";
 import type { SidebarGroup } from "@/components/portfolio/portfolio-sidebar-data";
 import type { AssetOption } from "@/features/assets/types/asset.types";
-import { ApiError } from "@/lib/api/problem-details";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { computePortfolioTotals, formatPortfolioTotal } from "@/lib/utils/currency";
 
 function PortfolioPageContent() {
   const searchParams = useSearchParams();
+  const t = useTranslations("portfolio");
+  const errorMessages = useErrorMessages();
   const queryClient = useQueryClient();
   const syncStore = usePortfolioStore((s) => s.syncFromEntries);
   const removePortfolio = usePortfolioStore((s) => s.removePortfolio);
@@ -58,11 +61,11 @@ function PortfolioPageContent() {
       setUsdMxnRate(fxRate);
       void syncStore(data);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No fue posible cargar el portfolio.");
+      setError(errorMessages.api(err, t("loadError")));
     } finally {
       setLoading(false);
     }
-  }, [syncStore]);
+  }, [syncStore, errorMessages, t]);
 
   const loadPreferences = useCallback(() => {
     setPreferences(readPortfolioPreferences());
@@ -202,12 +205,13 @@ function PortfolioLoadingState() {
 }
 
 function PortfolioErrorState({ message, onOpenModal, transactionsEnabled }: { message: string; onOpenModal: () => void; transactionsEnabled: boolean }) {
+  const t = useTranslations("portfolio");
   return (
     <section className="rounded-[1.65rem] bg-[#111317] p-6 text-[#eaecef] shadow-[0_30px_84px_rgba(0,0,0,0.32)]">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div>
-          <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#ff6b6b]">Portfolio unavailable</p>
-          <h2 className="mt-3 text-[1.5rem] font-semibold tracking-[-0.04em] text-white">No fue posible cargar el dashboard</h2>
+          <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#ff6b6b]">{t("error.eyebrow")}</p>
+          <h2 className="mt-3 text-[1.5rem] font-semibold tracking-[-0.04em] text-white">{t("error.title")}</h2>
           <p className="mt-2 max-w-[44rem] text-[0.92rem] leading-7 text-[#8a94a6]">{message}</p>
         </div>
         <button
@@ -216,7 +220,7 @@ function PortfolioErrorState({ message, onOpenModal, transactionsEnabled }: { me
           onClick={onOpenModal}
           type="button"
         >
-          Registrar transacción
+          {t("registerTransaction")}
         </button>
       </div>
     </section>
@@ -224,13 +228,14 @@ function PortfolioErrorState({ message, onOpenModal, transactionsEnabled }: { me
 }
 
 function PortfolioCompactIntro({ onAddTransaction }: { onAddTransaction: () => void }) {
+  const t = useTranslations("portfolio.intro");
   return (
     <section className="hidden items-start justify-between gap-4 px-1 pt-1 md:flex">
       <div className="space-y-2">
-        <p className="text-[0.72rem] font-medium uppercase tracking-[0.28em] text-[#17c784]">Portfolio tracker</p>
-        <h1 className="text-[2rem] font-semibold tracking-[-0.05em] text-white md:text-[2.3rem]">Vista Consolidada</h1>
+        <p className="text-[0.72rem] font-medium uppercase tracking-[0.28em] text-[#17c784]">{t("eyebrow")}</p>
+        <h1 className="text-[2rem] font-semibold tracking-[-0.05em] text-white md:text-[2.3rem]">{t("title")}</h1>
         <p className="max-w-[52rem] text-[0.92rem] leading-7 text-[#7f8aa3]">
-          Administra activos, sigue el rendimiento de tu portafolio y mantén tu historial en un solo lugar.
+          {t("body")}
         </p>
       </div>
       <button
@@ -239,7 +244,7 @@ function PortfolioCompactIntro({ onAddTransaction }: { onAddTransaction: () => v
         type="button"
       >
         <Plus className="h-4 w-4" />
-        Add Transaction
+        {t("addTransaction")}
       </button>
     </section>
   );
@@ -250,6 +255,7 @@ function MobilePortfolioActions({
 }: {
   onAddTransaction: () => void;
 }) {
+  const t = useTranslations("portfolio");
   return (
     <section className="grid grid-cols-2 gap-2 border-b border-[#262D3D] bg-[#0F1116] px-3 py-3 md:hidden">
       <button
@@ -258,14 +264,14 @@ function MobilePortfolioActions({
         type="button"
       >
         <Plus className="h-4 w-4" />
-        Comprar
+        {t("buy")}
       </button>
       <button
         className="inline-flex h-9 items-center justify-center rounded-[0.8rem] bg-[#262D3D] px-3 text-[0.875rem] font-medium text-white active:brightness-110"
         onClick={onAddTransaction}
         type="button"
       >
-        Vender
+        {t("sell")}
       </button>
     </section>
   );

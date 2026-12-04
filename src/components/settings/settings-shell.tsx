@@ -3,18 +3,20 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils/cn";
 import { settingsDensity } from "@/features/settings/ui/settings-density";
 
 const settingsNav = [
-  { href: "/settings/account", label: "Cuenta" },
-  { href: "/settings/security", label: "Seguridad" },
-  { href: "/settings/sessions", label: "Sesiones" },
-  { href: "/settings/preferences", label: "Preferencias" },
-  { href: "/settings/connections", label: "Conexiones" },
-];
+  { href: "/settings/account", labelKey: "account" },
+  { href: "/settings/security", labelKey: "security" },
+  { href: "/settings/sessions", labelKey: "sessions" },
+  { href: "/settings/preferences", labelKey: "preferences" },
+  { href: "/settings/connections", labelKey: "connections" },
+] as const;
 
 export function SettingsShell({ children }: { children: ReactNode }) {
+  const t = useTranslations("settings");
   const pathname = usePathname();
   const router = useRouter();
   const activeItem = settingsNav.find((item) => pathname.startsWith(item.href)) ?? settingsNav[0];
@@ -23,7 +25,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
     <div data-testid="settings-page" className={settingsDensity.page}>
       <div className="mb-6">
         <label className="block md:hidden">
-          <span className="mb-2 block text-xs font-medium uppercase tracking-wide text-neutral-400">Settings</span>
+          <span className="mb-2 block text-xs font-medium uppercase tracking-wide text-neutral-400">{t("label")}</span>
           <select
             className="h-11 w-full rounded-xl border border-neutral-800 bg-neutral-950 px-3 text-sm font-medium text-neutral-100 outline-none transition duration-150 ease-out focus:border-blue-500"
             data-testid="settings-category-select"
@@ -32,14 +34,14 @@ export function SettingsShell({ children }: { children: ReactNode }) {
           >
             {settingsNav.map((item) => (
               <option key={item.href} value={item.href}>
-                {item.label}
+                {t(`nav.${item.labelKey}`)}
               </option>
             ))}
           </select>
         </label>
 
         <nav
-          aria-label="Settings navigation"
+          aria-label={t("navAria")}
           className="hidden overflow-x-auto border-b border-neutral-800 md:flex md:items-end md:gap-8"
         >
           {settingsNav.map((item) => {
@@ -54,7 +56,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
                 )}
                 href={item.href}
               >
-                {item.label}
+                {t(`nav.${item.labelKey}`)}
               </Link>
             );
           })}

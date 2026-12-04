@@ -1,64 +1,1220 @@
 {
-  "metadata": {
-    "title": "Portfolio Tracker — Crypto, Stocks, ETFs & Bonds",
-    "description": "Track crypto, stocks, ETFs, bonds and dividends in one place. Live prices, performance and allocation for your whole portfolio — you keep custody."
+  "addTransaction": {
+    "asset": {
+      "label": "Asset",
+      "select": "Select Asset"
+    },
+    "bond": {
+      "autoReinvest": "Automatic reinvestment",
+      "couponRate": "Coupon rate % (0=zero)",
+      "detail": "{count, plural, one {· # security at {price} each} other {· # securities at {price} each}}",
+      "estimatedGain": "Estimated gain:",
+      "label": "Bond",
+      "loadingRate": "Loading current rate...",
+      "maturity": "Maturity",
+      "no": "No",
+      "rate": " · rate {rate}%",
+      "yes": "Yes"
+    },
+    "currency": {
+      "hint": "Currency the trade executed in (GBM MX = MXN)",
+      "title": "Currency / Market"
+    },
+    "dividendType": {
+      "cash": "Cash",
+      "stock": "Stock (DRIP)"
+    },
+    "editDescription": "Update the trade details.",
+    "errors": {
+      "bondInsufficient": "The amount entered isn't enough to buy a whole security.",
+      "conflict": "This trade was already recorded (idempotency conflict). Check your history before retrying.",
+      "createFailed": "We couldn't record the transaction.",
+      "dividendPositive": "The dividend amount must be greater than zero.",
+      "faceValueRequired": "The bond's face value is required.",
+      "maturityRequired": "The bond's maturity date is required.",
+      "priceInvalid": "There's no valid price to complete the transaction.",
+      "priceLoad": "We couldn't load the current price of {symbol}.",
+      "quantityPositive": "Quantity must be greater than zero.",
+      "selectAsset": "Select an asset before recording the transaction.",
+      "updateFailed": "We couldn't update the transaction."
+    },
+    "fee": {
+      "add": "Add fee",
+      "brokerCommission": "Broker commission",
+      "commissionIva": "Commission / VAT",
+      "costs": "Costs",
+      "cta": "Apply Fee",
+      "iva": "VAT",
+      "ivaAuto": "VAT (16% auto · editable)",
+      "label": "Fee",
+      "splitCta": "Apply costs",
+      "splitTitle": "Commission and VAT",
+      "title": "Add Fee",
+      "totalCosts": "Total costs:"
+    },
+    "fields": {
+      "bondPrice": "Purchase Price",
+      "broker": "Broker (optional)",
+      "dividendAmount": "Amount received",
+      "exDate": "Ex-dividend date (optional)",
+      "investAmount": "Amount to invest",
+      "priceLoading": "Loading...",
+      "pricePerCoin": "Price Per Coin",
+      "pricePerShare": "Price Per Share",
+      "quantity": "Quantity",
+      "referencePrice": "Reference Price",
+      "taxWithheld": "Tax withheld (optional)",
+      "tradeDate": "Trade date",
+      "tradeDateHint": "The one on your confirmation, not today's",
+      "units": "units"
+    },
+    "filter": {
+      "all": "All",
+      "bond": "Gov. Bonds",
+      "crypto": "Crypto",
+      "etf": "ETFs",
+      "index": "Indices",
+      "stock": "Stocks"
+    },
+    "notes": {
+      "add": "Add notes",
+      "cta": "Save Notes",
+      "label": "Notes",
+      "placeholder": "Exchange, source wallet, memo, reasoning...",
+      "title": "Add Notes"
+    },
+    "origin": {
+      "auto": {
+        "description": "Integrations, APIs and PDFs. Import from GBM, Binance, OKX, Interactive Brokers and more.",
+        "title": "Automatic Sync"
+      },
+      "manual": {
+        "description": "Pick the asset class and enter the trade yourself, prefilled at market price.",
+        "title": "Traditional Manual Entry"
+      },
+      "questionAsset": "How do you want to add your asset?",
+      "questionTransaction": "How do you want to record your trade?",
+      "subtitle": "Choose how to load your data.",
+      "title": "Data Source"
+    },
+    "portfolioEyebrow": "{label} portfolio",
+    "portfolioType": {
+      "bond": "Government Bonds",
+      "crypto": "Crypto",
+      "etf": "ETFs",
+      "index": "Index",
+      "multi": "Multi-asset",
+      "stock": "Stocks"
+    },
+    "providers": {
+      "binance": {
+        "description": "Sync your assets without an API key",
+        "title": "Connect Binance Account"
+      },
+      "gbm": {
+        "description": "DriveWealth account statement / confirmations in PDF",
+        "title": "Import from GBM"
+      },
+      "ibkr": {
+        "description": "Import positions and trades (Flex Query)",
+        "title": "Interactive Brokers"
+      },
+      "okx": {
+        "description": "Sync your assets without an API key",
+        "title": "Connect OKX Account"
+      },
+      "wallet": {
+        "description": "Paste your public address (nothing gets signed)",
+        "title": "Connect Your Wallet"
+      }
+    },
+    "providersView": {
+      "active": "Active",
+      "heading": "Connect a source and let it import for you",
+      "missing": "Don't see your favorite exchange? Write to us.",
+      "soon": "Coming soon",
+      "subtitle": "GBM is available today.",
+      "title": "Automatic Sync"
+    },
+    "saving": {
+      "create": "Saving transaction...",
+      "edit": "Saving changes..."
+    },
+    "selector": {
+      "clear": "Clear",
+      "colAsset": "Asset",
+      "colClass": "Class",
+      "groups": {
+        "bonds": "Government Bonds",
+        "cryptos": "Crypto",
+        "etfs": "ETFs",
+        "stocks": "Stocks"
+      },
+      "heading": "Select an asset to record your trade",
+      "headingCrypto": "Select a coin to record your trade",
+      "loadingPopular": "Loading popular assets...",
+      "noResults": "No assets found for that search.",
+      "popular": "Popular",
+      "recent": "Recent",
+      "searching": "Searching assets...",
+      "searchLabel": "Search asset",
+      "searchPlaceholder": "Search symbol, company or asset",
+      "title": "Select Asset",
+      "viewOnly": "View only, not tradable"
+    },
+    "stepDescription": "{step}. Fill in the trade details.",
+    "step": {
+      "of": "Step {current} of {total}",
+      "only": "Step {current}"
+    },
+    "submit": {
+      "add": "Add Transaction",
+      "dividend": "Register Dividend",
+      "edit": "Edit Transaction",
+      "sell": "Record Sale",
+      "transfer": "Record Transfer"
+    },
+    "totals": {
+      "received": "Total Received",
+      "spent": "Total Spent",
+      "transferQuantity": "Transfer Quantity"
+    },
+    "transfer": {
+      "in": "Transfer In",
+      "out": "Transfer Out"
+    },
+    "typeCard": {
+      "all": {
+        "description": "Select the asset class.",
+        "title": "Asset"
+      },
+      "bond": {
+        "description": "CETES, UDIBONO, BONDM",
+        "title": "Government Bonds"
+      },
+      "crypto": {
+        "description": "Tokens, DeFi, Stablecoins",
+        "title": "Cryptocurrencies"
+      },
+      "etf": {
+        "description": "Index and mutual funds",
+        "title": "ETFs / Funds"
+      },
+      "index": {
+        "description": "Benchmarks and market baskets",
+        "title": "Indices"
+      },
+      "stock": {
+        "description": "Global stock market",
+        "title": "Stocks"
+      }
+    },
+    "typeView": {
+      "heading": "Select the asset class you want to record",
+      "title": "Asset Type"
+    }
+  },
+  "auth": {
+    "callback": {
+      "backToLogin": "Back to sign in",
+      "configInvalid": "Google sign-in failed because of an app configuration problem.",
+      "eyebrow": "Google sign-in",
+      "failedTitle": "Google sign-in failed",
+      "missingTokens": "Google returned without credentials. Please try signing in again.",
+      "processing": "Completing Google sign-in and securing your session...",
+      "redirecting": "Redirecting to your portfolio...",
+      "sessionFailed": "We could not secure your session. Please try again.",
+      "stateInvalid": "This Google sign-in could not be verified. Please sign in again.",
+      "title": "Signing you in"
+    },
+    "dialog": {
+      "close": "Close",
+      "createAccount": "Create your account",
+      "google": "Google",
+      "haveAccount": "Already have an account?",
+      "loginSubtitle": "Access your portfolio.",
+      "noAccount": "Don't have an account?",
+      "register": "Sign up",
+      "registerSubtitle": "Start tracking your net worth.",
+      "signIn": "Sign in",
+      "welcome": "Welcome"
+    },
+    "fields": {
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "firstName": "First name",
+      "hidePassword": "Hide password",
+      "lastName": "Last name",
+      "password": "Password",
+      "showPassword": "Show password",
+      "username": "Username",
+      "usernamePlaceholder": "username"
+    },
+    "login": {
+      "error": "We could not sign you in.",
+      "submit": "Sign in",
+      "submitting": "Signing in..."
+    },
+    "oauth": {
+      "generic": "We could not complete the social sign-in.",
+      "OAUTH2_PRINCIPAL_INVALID": "The Google session could not be linked to a valid account.",
+      "OAUTH2_TOKEN_ISSUE_FAILED": "Google authenticated the account, but the backend could not issue the tokens.",
+      "OIDC_LOGIN_FAILED": "We could not complete the Google sign-in."
+    },
+    "register": {
+      "error": "We could not create the account.",
+      "passwordHint": "Use uppercase, lowercase, a number and a symbol.",
+      "rules": {
+        "lowercase": "One lowercase letter",
+        "minLength": "At least 8 characters",
+        "number": "One number",
+        "symbol": "One symbol (@#$%^&+=!)",
+        "uppercase": "One uppercase letter"
+      },
+      "strength": {
+        "medium": "Fair",
+        "pending": "Pending",
+        "strong": "Strong",
+        "weak": "Weak"
+      },
+      "submit": "Create account",
+      "submitting": "Creating account..."
+    },
+    "session": {
+      "expired": "Your session expired or could not be renewed. Sign in again to continue.",
+      "signIn": "Sign in",
+      "title": "Session status"
+    },
+    "slowConnection": "Connecting to the server… the first time can take a few seconds."
+  },
+  "cetes": {
+    "curve": {
+      "days": "{count} days",
+      "loadError": "We couldn't load the CETES rates.",
+      "rate": "Rate",
+      "term": "Term",
+      "title": "Current CETES rates (Banxico)"
+    },
+    "mtm": {
+      "atMaturity": "At maturity",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "finalGain": "Final gain",
+      "ifSettledToday": "If you settle today",
+      "info": "Market value = what you would get if you sold today, at Banxico's current rate. At maturity you receive the face value.",
+      "infoIcon": "i",
+      "invested": "Invested",
+      "loadError": "We couldn't load the mark-to-market value.",
+      "matured": "Matured position",
+      "maturesOn": " · matures {date}",
+      "rates": "Purchase rate {buy} · Today's rate {today}",
+      "received": "Amount received",
+      "settled": "Settled",
+      "title": "Market value",
+      "titleToday": "Market value (today)",
+      "unavailable": "Market valuation temporarily unavailable.",
+      "valueToday": "Value today"
+    }
+  },
+  "charts": {
+    "historyLoadError": "We couldn't load the history.",
+    "log": "Log",
+    "noHistory": "No historical data available.",
+    "priceHistory": "Price history",
+    "priceLoadError": "We couldn't load the price history.",
+    "range": {
+      "1D": "1D",
+      "1M": "1M",
+      "1S": "1W",
+      "1Y": "1Y",
+      "3M": "3M",
+      "6M": "6M",
+      "ALL": "All"
+    },
+    "toLinear": "Switch to linear scale",
+    "toLog": "Switch to log scale"
   },
   "common": {
     "appName": "TRACKER",
-    "signIn": "Sign in",
-    "getStarted": "Get started"
+    "back": "Back",
+    "cancel": "Cancel",
+    "close": "Close",
+    "confirm": "Confirm",
+    "delete": "Delete",
+    "edit": "Edit",
+    "getStarted": "Get started",
+    "loading": "Loading…",
+    "notAvailable": "N/A",
+    "retry": "Retry",
+    "save": "Save",
+    "saving": "Saving…",
+    "signIn": "Sign in"
+  },
+  "createPortfolio": {
+    "assetClass": "Asset class",
+    "avatar": "Portfolio avatar",
+    "avatarHint": "Select an emoji for your portfolio avatar.",
+    "change": "Change",
+    "comingSoon": {
+      "binance": "The Binance integration will be available in an upcoming release.",
+      "okx": "The OKX integration will be available in an upcoming release.",
+      "wallet": "Wallet connections will be available in an upcoming release."
+    },
+    "countAsTotal": "Count as my portfolio",
+    "countAsTotalHint": "Assets in this portfolio will be included in total value",
+    "create": "Create portfolio",
+    "errors": {
+      "assetClassRequired": "Choose an asset class.",
+      "nameRequired": "Portfolio name is required."
+    },
+    "methods": {
+      "binance": {
+        "description": "Securely sync assets from your Binance account <b>without using an API key</b>.",
+        "title": "Connect Binance account"
+      },
+      "gbm": {
+        "description": "Upload your monthly statement or your DriveWealth confirmations <b>as PDF</b> and the transactions are imported automatically.",
+        "title": "Import from GBM"
+      },
+      "manual": {
+        "description": "Enter all transaction details at your own pace to track your portfolio.",
+        "title": "Add transactions manually"
+      },
+      "okx": {
+        "description": "Securely sync assets from your OKX account <b>without using an API key</b>.",
+        "title": "Connect OKX account"
+      },
+      "wallet": {
+        "description": "Simply enter your wallet address <b>(no signature needed!)</b> and we'll sync it right away.",
+        "title": "Connect your wallet"
+      }
+    },
+    "missingExchange": "Don't see your exchange? Write to us.",
+    "name": "Portfolio name",
+    "nameCount": "{count}/{max} characters",
+    "namePlaceholder": "My portfolio",
+    "reset": "Reset",
+    "saveChanges": "Save changes",
+    "soon": "Coming soon",
+    "steps": {
+      "avatar": "Choose avatar",
+      "binance": "Connect Binance",
+      "edit": "Edit portfolio",
+      "gbm": "Import from GBM",
+      "manual": "Add portfolio",
+      "method": "Create portfolio",
+      "okx": "Connect OKX",
+      "wallet": "Connect wallet"
+    }
+  },
+  "cryptoSelector": {
+    "clear": "Clear",
+    "colAsset": "Asset",
+    "colPrice": "Price",
+    "loadError": "We couldn't load cryptocurrencies right now.",
+    "loading": "Loading coins...",
+    "noResults": "No coins found for that search.",
+    "rank": "Rank #{rank}",
+    "searchLabel": "Search coin",
+    "searchPlaceholder": "Search by name or symbol"
+  },
+  "dashboard": {
+    "activity": {
+      "emptyDescription": "New trades will appear here automatically.",
+      "emptyTitle": "No recent activity",
+      "noNote": "No note",
+      "title": "Recent activity",
+      "trade": "{type, select, sell {Sold {asset}} other {Bought {asset}}}",
+      "viewAll": "View all ->"
+    },
+    "assetCount": "{count, plural, one {# asset in portfolio} other {# assets in portfolio}}",
+    "bestAsset": "Top performer",
+    "btcEquivalent": "~ {amount} BTC",
+    "distribution": {
+      "assets": "Assets",
+      "empty": "Not enough assets to build the allocation.",
+      "title": "Allocation"
+    },
+    "error": {
+      "eyebrow": "Overview unavailable",
+      "title": "We could not load the global view"
+    },
+    "generateReport": "Generate report",
+    "greeting": "Hi, Investor",
+    "loadError": "We could not load your overview.",
+    "netBalance": "Net balance",
+    "noBtcReference": "No BTC reference",
+    "noData": "No data",
+    "subtitle": "Here is a summary of your net worth as of today.",
+    "topHoldings": {
+      "emptyDescription": "There are no assets in your portfolio to show yet.",
+      "emptyTitle": "No assets in portfolio",
+      "title": "Top holdings"
+    },
+    "warmup": {
+      "body": "The backend may take a few seconds to respond after periods of inactivity.",
+      "checking": "Checking backend...",
+      "eyebrow": "Demo version",
+      "starting": "Backend starting..."
+    }
+  },
+  "dateTimePicker": {
+    "placeholder": "Select date",
+    "timeHint": "Leave it at 00:00 if your confirmation has no time.",
+    "timeOptional": "Time (optional)"
+  },
+  "dividendGrowth": {
+    "barTitle": "{year}: {value} DPS",
+    "horizon": {
+      "cagr10y": "10Y",
+      "cagr1y": "1Y",
+      "cagr3y": "3Y",
+      "cagr5y": "5Y"
+    },
+    "latest": "DPS {year}:",
+    "subtitle": "Dividend per share (DPS) CAGR",
+    "title": "Dividend growth"
+  },
+  "dividends": {
+    "annualIncome": "Estimated annual income",
+    "byCurrency": {
+      "count": "{count, plural, one {# asset · {pct}%} other {# assets · {pct}%}}",
+      "multi": "Your income arrives in <b>{count} currencies</b>.",
+      "note": "The split is by number of assets. Amounts are never added across currencies.",
+      "single": "All your income arrives in <b>{currency}</b>.",
+      "title": "Your income by currency"
+    },
+    "columns": {
+      "dividendYear": "Dividend/yr",
+      "exDividend": "Ex-dividend",
+      "growth5y": "5Y growth",
+      "holding": "Holding",
+      "nextPayment": "Next payment",
+      "shares": "Shares",
+      "yield": "Yield"
+    },
+    "detailIntro": "Full view: annual dividend, growth and dates, analyst style.",
+    "empty": "No assets to analyze for dividends yet.",
+    "exDividendOn": "Ex-dividend: {date}",
+    "frequency": {
+      "annual": "annual",
+      "monthly": "monthly",
+      "quarterly": "quarterly",
+      "semiannual": "semiannual"
+    },
+    "frequencySuffix": " · {frequency}",
+    "growth5yShort": "5Y growth",
+    "loading": "Loading your dividends…",
+    "modeDetail": "Detailed",
+    "modeZen": "Zen",
+    "nextPayment": "Your next payment",
+    "nonPayers": "No dividends",
+    "noPayers": "Your assets don't pay dividends yet.",
+    "notifyLater": "We'll let you know when the next one is confirmed",
+    "noUpcoming": "No upcoming payments announced for now.",
+    "payerIncome": "pays you <b>{amount} {currency}/yr</b> · {shares} {isOne, select, yes {share} other {shares}}",
+    "payerOnly": "<b>{name}</b>",
+    "payerWithDate": "<b>{name}</b> pays you on <b>{date}</b>",
+    "perMonth": "≈ <b>{amount}</b> every month, without lifting a finger",
+    "perShare": "{currency}/share",
+    "perYear": "{currency}/yr",
+    "received": {
+      "columns": {
+        "asset": "Asset",
+        "exDate": "Ex-date",
+        "gross": "Gross",
+        "net": "Net",
+        "paid": "Paid",
+        "perShare": "Div/share",
+        "shares": "Shares",
+        "type": "Type",
+        "withheld": "Withholding"
+      },
+      "loading": "Loading your received dividends…",
+      "net": "net",
+      "note": "Only dividends already collected (payment date ≤ today). Each row in its own currency; amounts are never added across currencies. Net already includes withholding.",
+      "subtitle": "What you actually collected — gross, withholding and net.",
+      "title": "My received dividends",
+      "type": {
+        "cash": "Cash",
+        "stock": "Stock"
+      }
+    },
+    "status": {
+      "none": "Doesn't pay dividends",
+      "pays": "Pays dividends",
+      "verifying": "Verifying…"
+    },
+    "verifying": "Verifying…",
+    "verifyingHint": "We're still checking with the provider whether they pay dividends.",
+    "whoPays": "Who pays you",
+    "zenIntro": "The money your investments pay you — no jargon."
+  },
+  "errors": {
+    "default": "We could not complete the request. Please try again.",
+    "http": {
+      "400": "The request contains invalid data.",
+      "401": "We could not verify your credentials.",
+      "403": "You do not have permission to do this.",
+      "404": "The requested resource was not found.",
+      "409": "A record with that data already exists.",
+      "422": "The request contains invalid data.",
+      "429": "Too many requests. Try again in a few seconds."
+    },
+    "tooManyAttempts": "Too many attempts. Wait {seconds} seconds and try again."
+  },
+  "explore": {
+    "empty": "No assets available in this category.",
+    "loadError": "We couldn't load the assets.",
+    "loading": "Loading assets..."
+  },
+  "friction": {
+    "adjustedBuy": "Break-even price/u",
+    "adjustedSell": "Net price/u",
+    "ariaLabel": "Brokerage friction breakdown",
+    "commission": "Broker commission",
+    "execution": "Execution price/u",
+    "gross": "Gross amount",
+    "iva": "VAT",
+    "needsReview": "Needs review",
+    "netBuy": "Cost basis (actual net)",
+    "netSell": "Actual net received",
+    "otherFees": "Other fees",
+    "perUnit": "friction/u",
+    "title": "Friction breakdown",
+    "total": "Total friction cost"
+  },
+  "holdingDetail": {
+    "addTransaction": "+ Add transaction",
+    "back": "Back to portfolio",
+    "invalidSymbol": "Invalid asset symbol.",
+    "loadError": "We couldn't load the holding.",
+    "notHeld": "The portfolio has no holding for {symbol}.",
+    "reviewAll": "Review all transactions",
+    "transactions": {
+      "amount": "Amount",
+      "count": "{count, plural, other {{count} recorded}}",
+      "empty": "No transactions have been registered for this asset yet.",
+      "fee": "Fee",
+      "price": "Price",
+      "subtitle": "Only {symbol} operations are shown here.",
+      "title": "Transactions",
+      "type": "Type"
+    },
+    "transactionsLoadError": "We couldn't load the transactions.",
+    "unavailable": "Holding unavailable"
+  },
+  "holdings": {
+    "allTimeProfit": "All-time profit",
+    "assetsInProfit": "Assets in profit",
+    "averageCostMethod": "Method: average cost",
+    "dividendsNet": "Net dividends",
+    "openCostBasis": "Cost of open positions",
+    "realizedShort": "Realized",
+    "totalInvested": "Total invested",
+    "totalInvestedHint": "Includes sold positions",
+    "totalReturn": "Total return",
+    "unrealizedPnl": "Unrealized gain",
+    "unrealizedShort": "Unrealized"
+  },
+  "import": {
+    "channel": {
+      "disabledNote": "This channel is temporarily disabled.",
+      "dragMultiple": "Drag or drop them here · .pdf only",
+      "dragSingle": "Drag or drop it here · .pdf only",
+      "unavailable": "Unavailable",
+      "unavailableNow": "Unavailable for now",
+      "uploading": "Uploading…"
+    },
+    "drivewealth": {
+      "custodian": "Custodian DriveWealth LLC",
+      "description": "Dollar trades with fractional support for the Trading Global / Trading USA strategy.",
+      "dropHint": "Upload confirmations (.pdf)",
+      "fractions": "Fractions",
+      "loadRule": "Multiple upload: one PDF per trading day",
+      "title": "DriveWealth confirmations"
+    },
+    "empty": "You haven't uploaded any confirmations yet.",
+    "errors": {
+      "deleteFailed": "The transaction couldn't be deleted.",
+      "pdfOnly": "Only PDF files are allowed.",
+      "retryFailed": "The upload couldn't be retried.",
+      "reviewLoadFailed": "The imported transactions couldn't be loaded.",
+      "uploadFailed": "The files couldn't be uploaded."
+    },
+    "job": {
+      "accepted": "{count, plural, one {# transaction imported} other {# transactions imported}}",
+      "duplicate": "{count, plural, one {# duplicate} other {# duplicates}}",
+      "failed": "The file couldn't be processed.",
+      "hideReview": "Hide imported",
+      "processing": "Processing…",
+      "queued": "Queued…",
+      "rejected": "{count, plural, other {# rejected} }",
+      "retry": "Retry",
+      "review": "Review imported",
+      "skipped": "{count, plural, other {# skipped} }",
+      "status": {
+        "COMPLETED": "Completed",
+        "DEAD_LETTER": "Error",
+        "PROCESSING": "Processing",
+        "QUEUED": "Queued"
+      }
+    },
+    "loadingHistory": "Loading history…",
+    "panel": {
+      "description": "Pick the channel by your trade's currency: monthly statement in pesos (MXN) or DriveWealth confirmations in dollars (USD).",
+      "title": "Connect broker: GBM"
+    },
+    "recent": "Recent uploads",
+    "refresh": "Refresh status",
+    "review": {
+      "count": "{count} in this upload",
+      "delete": "Delete",
+      "deleteAria": "Delete {symbol}",
+      "deleting": "Deleting…",
+      "empty": "We found no transactions to review from this upload.",
+      "loading": "Loading transactions…",
+      "permanent": "Deleting a transaction is permanent and updates your portfolio.",
+      "title": "Review imported"
+    },
+    "stalled": "Verification is taking longer than usual.",
+    "statement": {
+      "custodian": "GBM · Domestic market",
+      "description": "Balances and trades in pesos: Smart Cash (fixed income and cash) and Trading México on BMV and SIC.",
+      "dropHint": "Upload statement (.pdf)",
+      "loadRule": "One file per statement month",
+      "title": "Monthly statement"
+    }
+  },
+  "landing": {
+    "badge": "Real-time tracking, guaranteed",
+    "community": {
+      "ctaBack": "Back to the community",
+      "ctaRegister": "Jump straight in and create your account",
+      "others1": "Holds your assets in accounts you do not control.",
+      "others2": "A fragmented view across several accounts.",
+      "others3": "Less context when analyzing holdings and activity.",
+      "othersTitle": "What an exchange or wallet does",
+      "ours1": "Brings prices, history and signals together in one place.",
+      "ours2": "Connects multiple sources without moving custody.",
+      "ours3": "Offers consolidated analysis to decide better.",
+      "oursTitle": "What TRACKER does",
+      "title": "Understand the difference. Take control."
+    },
+    "ctaPrimary": "Create your free account",
+    "ctaSecondary": "Explore the interactive demo",
+    "features": {
+      "multiAssetBody": "Trends and signals with {count} trending assets and multi-asset coverage.",
+      "multiAssetTitle": "Multi-asset support",
+      "nonCustodialBody": "Connect your exchanges through a secure connection without moving custody of your assets.",
+      "nonCustodialTitle": "100% non-custodial",
+      "realtimeBody": "Live prices via CoinGecko: {count} live assets and an up-to-date public market.",
+      "realtimeTitle": "Real-time data",
+      "subtitle": "We are not a wallet, an exchange or a broker: we are the visual and analytics layer you need to invest with judgment.",
+      "title": "Designed for clarity. Built for security."
+    },
+    "footer": {
+      "access": "Access",
+      "accessHelp": "Sign-in help",
+      "accessRegister": "Sign up",
+      "accessSignIn": "Sign in",
+      "product": "Product",
+      "productAnalytics": "Analytics",
+      "productDashboard": "Dashboard",
+      "productMarkets": "Markets",
+      "productPortfolio": "Portfolio",
+      "resources": "Resources",
+      "resourcesApi": "API documentation",
+      "resourcesBlog": "Blog and news",
+      "resourcesStatus": "System status",
+      "tagline": "The public experience shows signals and the live market before onboarding, while keeping your sign-in flows intact."
+    },
+    "heroSubtitle": "The definitive portfolio tracker for serious investors. Connect your exchanges and brokers without giving up custody of your assets. Visualization and high-performance analytics only.",
+    "heroTitleLine1": "All your portfolio",
+    "heroTitleLine2": "in one place.",
+    "integrations": {
+      "body": "Market data synced in real time to analyze your positions precisely.",
+      "dailyVolume": "Live daily volume: {value}",
+      "eyebrow": "Integrations",
+      "globalCap": "Global market cap: {value}",
+      "moreDetails": "See more platform details",
+      "noData": "No data",
+      "title": "Connects with your favorite platforms.",
+      "topGainer": "Top gainer 24h: {name} at {change}"
+    },
+    "nav": {
+      "community": "Community",
+      "features": "Features",
+      "integrations": "Integrations"
+    },
+    "preview": {
+      "allocation": "Allocation by asset",
+      "assets": "Assets",
+      "btcDominance": "BTC dominance",
+      "liveMarket": "Live market"
+    },
+    "sessionBanner": "Session status",
+    "trust": "Not an exchange. Your keys and funds stay 100% with you."
   },
   "languageSwitcher": {
-    "label": "Language",
+    "en": "English",
     "es": "Español",
-    "en": "English"
+    "label": "Language"
   },
-  "preferencesMenu": {
-    "trigger": "Language and currency",
-    "baseCurrency": "Base currency",
-    "unavailable": "Unavailable",
-    "saving": "Saving…",
-    "currencyError": "Couldn't change the base currency. Please try again.",
-    "currency": {
-      "USD": "USD - US dollar",
-      "EUR": "EUR - Euro",
-      "MXN": "MXN - Mexican peso"
-    }
+  "markets": {
+    "addWatchlist": "Add to watchlist",
+    "btcDominance": "BTC dominance",
+    "closeChart": "Close chart",
+    "columns": {
+      "actions": "Actions",
+      "d7": "7d %",
+      "h1": "1h %",
+      "h24": "24h %",
+      "last7": "Last 7 days",
+      "name": "Name",
+      "price": "Price"
+    },
+    "customize": "Customize",
+    "daysAgo": "{count}d ago",
+    "empty": "No assets available for this view.",
+    "filters": "Filters",
+    "gainers": "Top gainers (24h)",
+    "globalMarket": "Global market:",
+    "hoursAgo": "{count}h ago",
+    "loadError": "We couldn't load the markets. Try again.",
+    "loading": "Loading markets...",
+    "marketCap": "Market cap",
+    "next": "Next",
+    "noGainers": "No 24h change data available.",
+    "noRecent": "Your recent assets will show up here.",
+    "noTrending": "We couldn't build the search trend.",
+    "openChart": "Open {symbol} chart",
+    "prev": "Prev",
+    "recent": "Recently added",
+    "removeWatchlist": "Remove from watchlist",
+    "showing": "Showing 1 - {count} of {count} assets",
+    "stockBadge": "Stock",
+    "tabs": {
+      "crypto": "Cryptocurrencies",
+      "etf": "ETFs",
+      "explore": "Explore",
+      "stock": "Stocks",
+      "watchlist": "Watchlist",
+      "watchlistCount": "Watchlist ({count})"
+    },
+    "title": "Markets",
+    "trending": "Trending searches",
+    "volume24h": "Volume (24h)",
+    "widgetFailed": "We couldn't load the advanced TradingView widget for {symbol}.",
+    "yesterday": "Yesterday"
+  },
+  "metadata": {
+    "description": "Track crypto, stocks, ETFs, bonds and dividends in one place. Live prices, performance and allocation for your whole portfolio — you keep custody.",
+    "title": "Portfolio Tracker — Crypto, Stocks, ETFs & Bonds"
   },
   "nav": {
     "dashboard": "Dashboard",
     "dashboardShort": "Home",
     "markets": "Markets",
+    "newBadge": "New",
     "portfolio": "Portfolio",
+    "soon": "Soon",
     "transactions": "Transactions",
-    "transactionsShort": "Activity",
-    "soon": "Soon"
+    "transactionsShort": "Activity"
   },
-  "holdings": {
-    "totalReturn": "Total return",
-    "allTimeProfit": "All-time profit",
-    "unrealizedPnl": "Unrealized gain",
-    "unrealizedShort": "Unrealized",
-    "realizedShort": "Realized",
-    "dividendsNet": "Net dividends",
-    "totalInvested": "Total invested",
-    "totalInvestedHint": "Includes sold positions",
-    "openCostBasis": "Cost of open positions",
-    "averageCostMethod": "Method: average cost",
-    "assetsInProfit": "Assets in profit"
-  },
-  "landing": {
-    "nav": {
-      "features": "Features",
-      "integrations": "Integrations",
-      "community": "Community"
+  "portfolio": {
+    "buy": "Buy",
+    "detail": {
+      "currentPrice": "Current price",
+      "currentValue": "Current value",
+      "eyebrow": "Holding detail",
+      "totalQuantity": "Total quantity"
     },
-    "badge": "Real-time tracking, guaranteed",
-    "heroTitleLine1": "All your portfolio",
-    "heroTitleLine2": "in one place.",
-    "heroSubtitle": "The definitive portfolio tracker for serious investors. Connect your exchanges and brokers without giving up custody of your assets. Visualization and high-performance analytics only.",
-    "ctaPrimary": "Create your free account",
-    "ctaSecondary": "Explore the interactive demo",
-    "trust": "Not an exchange. Your keys and funds stay 100% with you."
+    "empty": {
+      "body": "Your data is clean. Start tracking your portfolio by recording your first purchase of crypto, stocks or ETFs.",
+      "cta": "+ Record first transaction",
+      "title": "You have no assets yet"
+    },
+    "error": {
+      "eyebrow": "Portfolio unavailable",
+      "title": "We couldn't load the dashboard"
+    },
+    "history": {
+      "best": "Best performer",
+      "collapse": "Collapse chart",
+      "emptyBody": "Record transactions to build the real evolution of your portfolio's value.",
+      "emptyTitle": "Not enough history yet",
+      "expand": "Expand chart",
+      "eyebrow": "Holdings history",
+      "flat": " · {count} unchanged",
+      "loadErrorBody": "Something went wrong while fetching the holdings history.",
+      "loadErrorTitle": "We couldn't load the series",
+      "losing": "{count, plural, one {# asset at a loss} other {# assets at a loss}}",
+      "offlineBody": "We couldn't refresh the history. Check your connection and try again.",
+      "offlineTitle": "Offline",
+      "partial": "Partial data — no price: {symbols}",
+      "seriesLegend": "Total portfolio value",
+      "tooltipValue": "Total value: {value}",
+      "totalBalance": "Total balance",
+      "unconfirmedBody": "We couldn't confirm the history for this range. Try again in a few seconds.",
+      "worst": "Worst performer"
+    },
+    "intro": {
+      "addTransaction": "Add transaction",
+      "body": "Manage assets, track your portfolio's performance and keep your history in one place.",
+      "eyebrow": "Portfolio tracker",
+      "title": "Consolidated view"
+    },
+    "invested": "Invested:",
+    "loadError": "We couldn't load the portfolio.",
+    "performance": "Return:",
+    "pnl": "P&L",
+    "registerTransaction": "Add transaction",
+    "searchPlaceholder": "Search asset or ticker...",
+    "sell": "Sell",
+    "sidebar": {
+      "assetCount": "{count, plural, one {# asset} other {# assets}}",
+      "closeMenu": "Close menu",
+      "create": "Create portfolio",
+      "defaultBadge": "Default",
+      "emptyBody": "Record a first transaction to start building them.",
+      "emptyTitle": "No active portfolios yet",
+      "isDefault": "This is the default",
+      "myPortfolios": "My portfolios",
+      "options": "Options",
+      "setDefault": "Set as default",
+      "summary": "Summary",
+      "summaryHint": "Consolidated view of your portfolio"
+    },
+    "table": {
+      "actions": "Actions",
+      "asset": "Asset",
+      "balance": "Balance",
+      "costBase": "Cost: {value}",
+      "currentPrice": "Current price",
+      "open": "Open",
+      "value": "Value"
+    },
+    "tabs": {
+      "assets": "Assets",
+      "dividends": "Dividends",
+      "history": "Transactions"
+    }
+  },
+  "preferencesMenu": {
+    "baseCurrency": "Base currency",
+    "currencyError": "Couldn't change the base currency. Please try again.",
+    "currency": {
+      "EUR": "EUR - Euro",
+      "MXN": "MXN - Mexican peso",
+      "USD": "USD - US dollar"
+    },
+    "saving": "Saving…",
+    "trigger": "Language and currency",
+    "unavailable": "Unavailable"
+  },
+  "settings": {
+    "account": {
+      "address": "Address",
+      "city": "City",
+      "cityState": "City / State",
+      "country": "Country",
+      "currencies": {
+        "EUR": "EUR - Euro (unavailable)",
+        "MXN": "MXN - Mexican Peso",
+        "USD": "USD - US Dollar"
+      },
+      "currency": "Base currency",
+      "dateInvalid": "Invalid date.",
+      "dateOfBirth": "Date of birth",
+      "description": "Personal information and regional settings for your account.",
+      "firstName": "First name",
+      "lastName": "Last name",
+      "loadFailed": "We couldn't load your account.",
+      "name": "Name",
+      "phone": "Phone",
+      "placeholders": {
+        "address": "123 Main St",
+        "city": "Mexico City",
+        "country": "Mexico",
+        "firstName": "Jane",
+        "lastName": "Doe",
+        "postalCode": "44100",
+        "state": "Jalisco"
+      },
+      "postalCode": "Postal code",
+      "postalCountry": "Postal code / Country",
+      "save": "Save changes",
+      "saved": "Profile updated successfully.",
+      "saveFailed": "We couldn't save your account.",
+      "state": "State",
+      "timezone": "Time zone",
+      "timezoneRequired": "Select a time zone.",
+      "title": "Profile"
+    },
+    "label": "Settings",
+    "nav": {
+      "account": "Account",
+      "connections": "Connections",
+      "preferences": "Preferences",
+      "security": "Security",
+      "sessions": "Sessions"
+    },
+    "navAria": "Settings navigation",
+    "notAvailable": "Not available",
+    "preferences": {
+      "all": "All",
+      "autoSync": "Automatic sync",
+      "autoSyncDescription": "Allow the tracker to refresh integrations on schedule.",
+      "autoSyncLabel": "Auto-sync enabled",
+      "averageCost": "Average cost",
+      "chartRange": "Default chart range",
+      "description": "PnL calculation, currency and default data.",
+      "firstAvailable": "First available",
+      "frequency": {
+        "d1": "Daily",
+        "h1": "Hourly",
+        "h6": "Every 6 hours",
+        "m15": "Every 15 minutes"
+      },
+      "loadFailed": "We couldn't load your preferences.",
+      "manual": "Manual",
+      "pnlMethod": "PnL method",
+      "provider": "Data provider priority",
+      "reset": "Reset",
+      "save": "Save preferences",
+      "saved": "Preferences saved.",
+      "saveFailed": "We couldn't save your preferences.",
+      "syncFrequency": "Sync frequency",
+      "title": "Portfolio preferences"
+    },
+    "processing": "Processing",
+    "saving": "Saving...",
+    "security": {
+      "authenticator": "Authenticator",
+      "changeDescription": "Confirm sensitive changes before submitting.",
+      "changeFailed": "We couldn't change your password.",
+      "changeTitle": "Change password",
+      "confirm": "Confirm password",
+      "confirmBody": "This will update the password you sign in with. Existing sessions may remain active depending on backend policy.",
+      "confirmLabel": "Update",
+      "confirmRequired": "Confirm your password.",
+      "confirmTitle": "Confirm password change",
+      "current": "Current password",
+      "currentRequired": "Enter your current password.",
+      "disabled": "Disabled",
+      "done": "Done",
+      "enabled": "Enabled",
+      "lastUpdated": "Last updated",
+      "mismatch": "Passwords don't match.",
+      "new": "New password",
+      "notReported": "Backend capability not reported",
+      "passwordDescription": "Access control for your portfolio tracker.",
+      "passwordTitle": "Password",
+      "successBody": "Your password has been updated successfully.",
+      "successTitle": "Password updated",
+      "tracked": "Tracked",
+      "twoFactorDescription": "Status reported by the backend when the capability is available.",
+      "twoFactorTitle": "Two-factor authentication",
+      "unavailable": "Unavailable",
+      "update": "Update password",
+      "updating": "Updating..."
+    },
+    "sessions": {
+      "active": "Active",
+      "created": "Created",
+      "current": "Current",
+      "currentSession": "Current session",
+      "description": "Devices with active access to your portfolio tracker.",
+      "device": "Device",
+      "empty": "No active sessions reported.",
+      "ip": "IP",
+      "lastActive": "Last active",
+      "loadFailed": "We couldn't load your sessions.",
+      "loading": "Loading sessions...",
+      "revoke": "Revoke",
+      "revokeBody": "Revoke access for <b>{device}</b>. This action cannot be undone.",
+      "revokeFailed": "We couldn't revoke the session.",
+      "revokeTitle": "Revoke session",
+      "title": "Session management"
+    }
+  },
+  "shell": {
+    "account": "Account",
+    "accountSummary": "Account overview",
+    "addAsset": "Asset",
+    "addAssetButton": "+ Asset",
+    "balanceTotal": "Total balance",
+    "changePassword": "Change password",
+    "closeMenu": "Close menu",
+    "closeProfile": "Close profile",
+    "configure": "Set up",
+    "defaultUserName": "User",
+    "email": "Email",
+    "faq": "FAQ",
+    "importCsv": "Import CSV",
+    "loggingOut": "Signing out...",
+    "logout": "Sign out",
+    "logoutShort": "Sign out",
+    "management": "Manage",
+    "markRead": "Mark as read",
+    "myPortfolios": "My portfolios",
+    "notifications": "Notifications",
+    "openMenu": "Open menu",
+    "password": "Password",
+    "policy": "Privacy policy",
+    "preferences": "Preferences",
+    "sampleNotification": {
+      "body": "Your transactions are up to date.",
+      "time": "2 min ago",
+      "title": "Sync successful"
+    },
+    "search": "Search",
+    "searchPlaceholder": "Search assets, transactions...",
+    "securityShort": "Security / 2FA",
+    "securityTokens": "Security (2FA, tokens)",
+    "settings": "Settings",
+    "support": "Support",
+    "terms": "Terms",
+    "theme": "Theme",
+    "themeDark": "Dark",
+    "viewAllNotifications": "View all notifications",
+    "visualTheme": "Theme"
+  },
+  "splitAdjustment": {
+    "adjusted": "Post-{split} equivalent",
+    "captured": "Captured (receipt)",
+    "detected": "We detected a {split}: {summary}",
+    "noticeBody": "Your {fromQuantity} {shares} will show as <strong>{toQuantity}</strong> and the price per {share} {direction, select, up {rises} other {drops}} from {fromPrice} to <strong>{toPrice}</strong>.",
+    "storedAsCaptured": "We keep your entry exactly as on the receipt; the portfolio shows the post-{split} equivalent.",
+    "summaryFactor": "factor ×{factor}",
+    "summaryMultiple": "{count} splits · factor ×{factor}",
+    "summarySingle": "{ratio}, {date}",
+    "title": "{split} adjustment",
+    "valueUnchanged": "Your investment did not change in value — only how your {shares} are counted."
+  },
+  "terms": {
+    "share": "share",
+    "shares": "shares",
+    "split": "split"
+  },
+  "transactions": {
+    "columns": {
+      "actions": "Actions",
+      "amount": "Amount",
+      "assets": "Assets",
+      "date": "Date",
+      "fees": "Fees",
+      "notes": "Notes",
+      "price": "Price",
+      "type": "Type"
+    },
+    "delete": {
+      "body": "This will remove the {symbol} movement.",
+      "confirm": "Are you sure you want to remove this {symbol} transaction?",
+      "remove": "Remove",
+      "removing": "Removing...",
+      "title": "Remove transaction"
+    },
+    "detail": {
+      "badge": "Transaction detail",
+      "fees": "Fees",
+      "gross": "Gross amount",
+      "grossReceived": "Gross amount received",
+      "netReceived": "Net received",
+      "notes": "Notes",
+      "pricePerShare": "Price per share",
+      "pricePerUnit": "Price per unit",
+      "quantity": "Quantity",
+      "registeredAt": "Recorded on",
+      "totalInvested": "Total invested",
+      "tradeDate": "Trade date",
+      "transferred": "Quantity transferred",
+      "type": "Type"
+    },
+    "editor": {
+      "badge": "Edit transaction",
+      "brokerRecord": "Broker record ({source}).",
+      "brokerRecordBody": "This is the authoritative imported record: you can only edit the <b>Notes</b>. Financial fields are read-only.",
+      "commission": "Commission",
+      "date": "Date",
+      "errors": {
+        "brokerLocked": "Imported broker record: only notes can be edited.",
+        "priceInvalid": "The price isn't valid.",
+        "quantityPositive": "Quantity must be greater than zero.",
+        "updateFailed": "We couldn't update the transaction."
+      },
+      "fees": "Fees",
+      "importedSource": "imported",
+      "iva": "VAT",
+      "iva16": "VAT (16%)",
+      "notes": "Notes",
+      "notesPlaceholder": "Exchange, memo...",
+      "pricePerUnit": "Price / unit",
+      "quantity": "Amount (qty)",
+      "save": "Save",
+      "saveNotes": "Save notes",
+      "saving": "Saving…",
+      "totalCosts": "Total costs:",
+      "totalSpent": "Total spent",
+      "verifying": "Verifying…"
+    },
+    "empty": {
+      "body": "Add a transaction to see this portfolio's history here.",
+      "title": "You have no transactions yet"
+    },
+    "errors": {
+      "deleteFailed": "We couldn't delete the transaction.",
+      "detailFailed": "We couldn't load the full transaction detail.",
+      "missingId": "This transaction doesn't expose its identifier yet, so it can't be removed from here."
+    },
+    "filters": {
+      "allAssets": "All assets",
+      "allTypes": "All types"
+    },
+    "mobile": {
+      "activity": "Activity",
+      "activityCurrency": "Activity {currency}",
+      "addTransaction": "Add transaction",
+      "closeActions": "Close actions menu",
+      "lastRecord": "Last record",
+      "latestMovements": "Latest movements",
+      "movements": "Movements",
+      "netBalance": "Net balance",
+      "openActions": "Open actions for {symbol}",
+      "openMovementActions": "Open actions for the {symbol} movement",
+      "transfer": "Transfer",
+      "viewDetail": "View detail",
+      "viewMovements": "View activity"
+    },
+    "mobileEmpty": "No assets available for this view.",
+    "mobileTitle": "Assets with activity",
+    "pagination": {
+      "range": "Showing 1 - {count} out of {count}",
+      "rows": "Show rows"
+    },
+    "rowActions": "Transaction actions",
+    "showing": "Showing {shown} of {total} transactions"
+  },
+  "transactionsPage": {
+    "exportCsv": "Export CSV"
+  },
+  "txType": {
+    "BUY": "Buy",
+    "DIVIDEND": "Dividend",
+    "SELL": "Sell",
+    "TRANSFER": "Transfer"
+  },
+  "validation": {
+    "emailInvalid": "Invalid email",
+    "lettersOnly": "Letters only",
+    "maxChars": "At most {count} characters",
+    "minChars": "At least {count} characters",
+    "needsLowercase": "Needs a lowercase letter",
+    "needsNumber": "Needs a number",
+    "needsSymbol": "Needs a symbol",
+    "needsUppercase": "Needs an uppercase letter",
+    "passwordRequired": "Password required",
+    "required": "Required field",
+    "usernameChars": "Letters, numbers and underscore (_) only"
   }
 }

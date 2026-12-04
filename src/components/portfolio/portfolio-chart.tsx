@@ -3,6 +3,7 @@
 import { AreaSeries, createChart } from "lightweight-charts";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { useEffect, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { areaSeriesOptions, baseChartOptions, CHART_THEME } from "@/lib/chart/lightweight-config";
 import { usePortfolioChart } from "@/features/portfolio/hooks/use-portfolio-chart";
 import type { ChartRange } from "@/types/portfolio-chart";
@@ -16,6 +17,7 @@ type Props = {
 
 export function PortfolioChart({ range }: Props) {
   const { response, loading, error } = usePortfolioChart(range);
+  const t = useTranslations("charts");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -92,7 +94,7 @@ export function PortfolioChart({ range }: Props) {
     return (
       <div className={`${CHART_HEIGHT} flex items-center justify-center`}>
         <p className="text-[0.82rem] text-fintech-muted">
-          No fue posible cargar el historial.
+          {t("historyLoadError")}
         </p>
       </div>
     );
@@ -102,7 +104,7 @@ export function PortfolioChart({ range }: Props) {
     return (
       <div className={`${CHART_HEIGHT} flex items-center justify-center`}>
         <p className="text-[0.82rem] text-fintech-muted">
-          Sin datos históricos disponibles.
+          {t("noHistory")}
         </p>
       </div>
     );

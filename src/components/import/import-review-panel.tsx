@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { useImportReview } from "@/features/import/hooks/use-import-review";
@@ -16,20 +17,15 @@ type Props = {
   onChanged?: () => void;
 };
 
-function sideLabel(type: string): { label: string; className: string } {
-  const t = type.toUpperCase();
-  if (t.includes("BUY") || t.includes("COMPRA")) return { label: "Compra", className: "text-[#20d48d]" };
-  if (t.includes("SELL") || t.includes("VENTA")) return { label: "Venta", className: "text-[#ff8088]" };
-  return { label: type, className: "text-[#8a94a6]" };
-}
-
-function shortDate(iso: string): string {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return "—";
-  return new Intl.DateTimeFormat("es-MX", { day: "2-digit", month: "short", year: "numeric" }).format(t);
+function sideOf(type: string): { side: "BUY" | "SELL" | null; className: string } {
+  const upper = type.toUpperCase();
+  if (upper.includes("BUY") || upper.includes("COMPRA")) return { side: "BUY", className: "text-[#20d48d]" };
+  if (upper.includes("SELL") || upper.includes("VENTA")) return { side: "SELL", className: "text-[#ff8088]" };
+  return { side: null, className: "text-[#8a94a6]" };
 }
 
 export function ImportReviewPanel({ job, onChanged }: Props) {
+  const t = useTranslations("import.review");
   const channel = channelOfJob(job);
   const currency = (channel?.currency ?? "USD") as CurrencyCode;
   const { transactions, loading, loaded, loadError, deletingId, deleteError, load, remove } = useImportReview(job, {
@@ -44,18 +40,18 @@ export function ImportReviewPanel({ job, onChanged }: Props) {
     <div className="mt-2.5 border-t border-[#161b24] pt-2.5" data-testid="import-review-panel">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h5 className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-neutral-500">
-          Revisar importadas
+          {t("title")}
         </h5>
         {loaded && transactions.length > 0 ? (
           <span className="text-[0.68rem] text-neutral-500" data-testid="import-review-count">
-            {transactions.length} en esta carga
+            {t("count", { count: String(transactions.length) })}
           </span>
         ) : null}
       </div>
 
       {loading ? (
         <p className="text-xs text-[#8a94a6]" data-testid="import-review-loading">
-          Cargando transacciones…
+          {t("loading")}
         </p>
       ) : loadError ? (
         <ProblemAlert
@@ -64,7 +60,7 @@ export function ImportReviewPanel({ job, onChanged }: Props) {
         />
       ) : transactions.length === 0 ? (
         <p className="text-xs text-[#8a94a6]" data-testid="import-review-empty">
-          No encontramos transacciones para revisar de esta carga.
+          {t("empty")}
         </p>
       ) : (
         <>
@@ -85,7 +81,7 @@ export function ImportReviewPanel({ job, onChanged }: Props) {
             </p>
           ) : null}
           <p className="mt-2 text-[0.68rem] leading-4 text-neutral-500">
-            Eliminar una transacción es permanente y actualiza tu portafolio.
+            {t("permanent")}
           </p>
         </>
       )}
@@ -104,8 +100,17 @@ function ReviewRow({
   deleting: boolean;
   onDelete: () => void;
 }) {
+  const t = useTranslations("import.review");
+  const tCommon = useTranslations("common");
+  const tTxType = useTranslations("txType");
+  const format = useFormatter();
   const [confirming, setConfirming] = useState(false);
-  const side = sideLabel(tx.transactionType);
+  const side = sideOf(tx.transactionType);
+  const sideLabel = side.side ? tTxType(side.side) : tx.transactionType;
+  const parsedDate = Date.parse(tx.transactionDate);
+  const shortDate = Number.isFinite(parsedDate)
+    ? format.dateTime(parsedDate, { day: "2-digit", month: "short", year: "numeric" })
+    : "—";
 
   return (
     <li
@@ -118,14 +123,14 @@ function ReviewRow({
             {tx.assetSymbol}
           </span>
           <span className={`shrink-0 text-[0.68rem] font-semibold uppercase tracking-wide ${side.className}`}>
-            {side.label}
+            {sideLabel}
           </span>
         </p>
         <p
           className="mt-0.5 truncate text-[0.7rem] text-[#71819b]"
-          title={`${formatQuantity(tx.quantity)} × ${formatCurrencyByCode(tx.pricePerUnit, currency)} · ${shortDate(tx.transactionDate)}`}
+          title={`${formatQuantity(tx.quantity)} × ${formatCurrencyByCode(tx.pricePerUnit, currency)} · ${shortDate}`}
         >
-          {formatQuantity(tx.quantity)} × {formatCurrencyByCode(tx.pricePerUnit, currency)} · {shortDate(tx.transactionDate)}
+          {formatQuantity(tx.quantity)} × {formatCurrencyByCode(tx.pricePerUnit, currency)} · {shortDate}
         </p>
       </div>
 
@@ -140,7 +145,7 @@ function ReviewRow({
             type="button"
             variant="danger"
           >
-            {deleting ? "Eliminando…" : "Eliminar"}
+            {deleting ? t("deleting") : t("delete")}
           </Button>
           <Button
             className="h-9 px-2.5 py-1 text-xs"
@@ -149,7 +154,7 @@ function ReviewRow({
             type="button"
             variant="outline"
           >
-            Cancelar
+            {tCommon("cancel")}
           </Button>
         </span>
       ) : (
@@ -158,7 +163,7 @@ function ReviewRow({
             {formatCurrencyByCode(tx.totalValue, currency)}
           </span>
           <button
-            aria-label={`Eliminar ${tx.assetSymbol}`}
+            aria-label={t("deleteAria", { symbol: tx.assetSymbol })}
             className="grid h-9 w-9 place-items-center rounded-lg border border-[#1c222d] text-[#8a94a6] transition-colors hover:border-red-500/40 hover:text-red-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/50"
             data-testid="import-review-delete"
             onClick={() => setConfirming(true)}

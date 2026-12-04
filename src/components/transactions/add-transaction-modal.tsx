@@ -3,6 +3,8 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { CryptoSelector } from "@/components/transactions/cryptoSelector";
 import { GbmUploadSection } from "@/components/import/gbm-upload-section";
 import { invalidatePortfolioCache } from "@/features/portfolio/api/get-portfolio";
@@ -47,11 +49,11 @@ type DataOrigin = "auto" | "manual";
 // today; the rest render disabled with a "Próximamente" badge (same policy as
 // the create-portfolio method grid).
 const DATA_PROVIDERS = [
-  { id: "gbm", title: "Importar desde GBM", description: "Estado de cuenta / confirmaciones DriveWealth en PDF", channel: "PDF", available: true },
-  { id: "binance", title: "Connect Binance Account", description: "Sincroniza tus activos sin usar API key", channel: "API", available: false },
-  { id: "ibkr", title: "Interactive Brokers", description: "Importa posiciones y operaciones (Flex Query)", channel: "API", available: false },
-  { id: "okx", title: "Connect OKX Account", description: "Sincroniza tus activos sin usar API key", channel: "API", available: false },
-  { id: "wallet", title: "Connect Your Wallet", description: "Pega tu dirección pública (no se firma nada)", channel: "WEB3", available: false },
+  { id: "gbm", channel: "PDF", available: true },
+  { id: "binance", channel: "API", available: false },
+  { id: "ibkr", channel: "API", available: false },
+  { id: "okx", channel: "API", available: false },
+  { id: "wallet", channel: "WEB3", available: false },
 ] as const;
 
 export type InitialTransactionDraft = {
@@ -84,6 +86,9 @@ type AddTransactionModalProps = {
 };
 
 export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAssets = EMPTY_SUGGESTED_ASSETS, portfolioAssetType, portfolioName, initialAsset = null, initialDraft = null, requireAssetTypeSelection = false, editingTransactionId = null }: AddTransactionModalProps) {
+  const t = useTranslations("addTransaction");
+  const tTxType = useTranslations("txType");
+  const errorMessages = useErrorMessages();
   const isEditing = Boolean(editingTransactionId);
   const lockedAssetType = portfolioAssetType ? normalizeAssetType(portfolioAssetType) : undefined;
   const initialFilter = ((initialAsset?.assetType ? normalizeAssetType(initialAsset.assetType) : undefined) ?? lockedAssetType ?? "ALL") as SelectorFilter;
@@ -253,14 +258,14 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     getAssetPrice(selectedAsset.symbol, selectedAsset.assetType, selectedAsset.mic).then((value) => {
       if (active) setPricePerUnit(formatEditableNumber(value));
     }).catch(() => {
-      if (active && !selectedAsset.suggestedPrice) setError(`No fue posible cargar el precio actual de ${selectedAsset.symbol}.`);
+      if (active && !selectedAsset.suggestedPrice) setError(t("errors.priceLoad", { symbol: selectedAsset.symbol }));
     }).finally(() => {
       if (active) setPriceLoading(false);
     });
     return () => {
       active = false;
     };
-  }, [isOpen, mode, pricePerUnit, selectedAsset]);
+  }, [isOpen, mode, pricePerUnit, selectedAsset, t]);
 
   useEffect(() => {
     if (!isOpen || mode !== "BUY" || normalizeAssetType(selectedAsset?.assetType ?? "") !== "GOVERNMENT_BOND") return;
@@ -365,15 +370,15 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   const faceValueValue = isBondBuy ? bondTitulos * CETES_FACE_VALUE_PER_TITLE : 0;
   const couponRateValue = parseDecimal(couponRate);
   const totalValue = mode === "SELL" ? calculateSellTotal(quantityValue, priceValue, effectiveFeeValue) : calculateBuyTotal(quantityValue, priceValue, effectiveFeeValue);
-  const totalLabel = mode === "SELL" ? "Total Received" : mode === "TRANSFER" ? "Transfer Quantity" : "Total Spent";
-  const submitLabel = isEditing ? "Edit Transaction" : mode === "BUY" ? "Add Transaction" : mode === "SELL" ? "Record Sale" : mode === "DIVIDEND" ? "Register Dividend" : "Record Transfer";
+  const totalLabel = mode === "SELL" ? t("totals.received") : mode === "TRANSFER" ? t("totals.transferQuantity") : t("totals.spent");
+  const submitLabel = isEditing ? t("submit.edit") : mode === "BUY" ? t("submit.add") : mode === "SELL" ? t("submit.sell") : mode === "DIVIDEND" ? t("submit.dividend") : t("submit.transfer");
   const selectorFilters = lockedAssetType
     ? [lockedAssetType as SelectorFilter]
     : availableFilterTypes.includes(selectedFilter)
       ? availableFilterTypes
       : [selectedFilter, ...availableFilterTypes.filter((filter) => filter !== selectedFilter)];
   const typeSelectionFilters = lockedAssetType ? [lockedAssetType as SelectorFilter] : SELECTOR_FILTERS.filter((filter) => filter !== "ALL");
-  const portfolioLabel = portfolioName ?? getPortfolioLabel(((initialAsset?.assetType ? normalizeAssetType(initialAsset.assetType) : undefined) as SelectorFilter | undefined) ?? (lockedAssetType as SelectorFilter | undefined) ?? selectedAsset?.assetType ?? selectedFilter);
+  const portfolioLabel = portfolioName ?? t(`portfolioType.${portfolioTypeKey(((initialAsset?.assetType ? normalizeAssetType(initialAsset.assetType) : undefined) as SelectorFilter | undefined) ?? (lockedAssetType as SelectorFilter | undefined) ?? selectedAsset?.assetType ?? selectedFilter)}`);
   const activeSelectorFilter = (lockedAssetType as SelectorFilter | undefined) ?? selectedFilter;
   // Default currency: CETES/bonds settle in MXN; everything else follows the
   // symbol convention (trailing "*" = MXN, else USD). The user can override it
@@ -443,10 +448,10 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   const dividendAllowed = selectedAsset ? supportsDividend(selectedAsset.assetType) : false;
   const estimatedBondGain = faceValueValue - totalValue;
   const brokerPlaceholder = currency === "MXN" ? "GBM / Bursanet / cetesdirecto" : "GBM / IBKR";
-  const formTitle = isEditing ? "Edit Transaction" : "Add Transaction";
+  const formTitle = isEditing ? t("submit.edit") : t("submit.add");
   const formDescription = isEditing
-    ? "Actualiza los datos de la operación."
-    : `${stepLabelFor("form")}. Completa los datos de la operación.`;
+    ? t("editDescription")
+    : t("stepDescription", { step: stepLabelFor("form") });
 
   const submitDisabled =
     submitting ||
@@ -461,15 +466,15 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   if (!isOpen) return null;
 
   async function handleSubmit() {
-    if (!selectedAsset) return setError("Selecciona un activo antes de registrar la transacción.");
+    if (!selectedAsset) return setError(t("errors.selectAsset"));
     if (mode === "DIVIDEND") {
-      if (dividendAmountValue <= 0) return setError("El monto del dividendo debe ser mayor que cero.");
+      if (dividendAmountValue <= 0) return setError(t("errors.dividendPositive"));
     } else {
-      if (isBondBuy && investAmountValue > 0 && quantityValue <= 0) return setError("El monto ingresado no alcanza para comprar un título completo.");
-      if (quantityValue <= 0) return setError("La cantidad debe ser mayor que cero.");
-      if (mode !== "TRANSFER" && priceValue <= 0) return setError("No hay precio válido para completar la transacción.");
-      if (isBondBuy && faceValueValue <= 0) return setError("El valor nominal (faceValue) del bono es requerido.");
-      if (isBondBuy && !maturityDate) return setError("La fecha de vencimiento del bono es requerida.");
+      if (isBondBuy && investAmountValue > 0 && quantityValue <= 0) return setError(t("errors.bondInsufficient"));
+      if (quantityValue <= 0) return setError(t("errors.quantityPositive"));
+      if (mode !== "TRANSFER" && priceValue <= 0) return setError(t("errors.priceInvalid"));
+      if (isBondBuy && faceValueValue <= 0) return setError(t("errors.faceValueRequired"));
+      if (isBondBuy && !maturityDate) return setError(t("errors.maturityRequired"));
     }
     setSubmitting(true);
     setError(null);
@@ -586,9 +591,9 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       onClose();
     } catch (submitError) {
       if (submitError instanceof ApiError && submitError.status === 409) {
-        setError("Ya se registró esta operación (conflicto de idempotencia). Revisa el historial antes de reintentar.");
+        setError(t("errors.conflict"));
       } else {
-        setError(submitError instanceof Error ? submitError.message : isEditing ? "No fue posible actualizar la transacción." : "No fue posible registrar la transacción.");
+        setError(errorMessages.api(submitError, isEditing ? t("errors.updateFailed") : t("errors.createFailed")));
       }
     } finally {
       setSubmitting(false);
@@ -648,14 +653,14 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   // category→asset→form sub-steps (4 total); the automatic branch is
   // origin→provider→import (3 total). Non-guided entries keep the legacy "de 2".
   function stepLabelFor(target: ModalView): string {
-    if (!shouldSelectAssetTypeFirst) return target === "asset" ? "Paso 1 de 2" : "Paso 2 de 2";
-    if (target === "origin") return "Paso 1";
+    if (!shouldSelectAssetTypeFirst) return t("step.of", { current: target === "asset" ? "1" : "2", total: "2" });
+    if (target === "origin") return t("step.only", { current: "1" });
     if (dataOrigin === "auto") {
       const n = target === "providers" ? 2 : 3; // gbm
-      return `Paso ${n} de 3`;
+      return t("step.of", { current: String(n), total: "3" });
     }
     const n = target === "type" ? 2 : target === "asset" ? 3 : 4; // form / fee / notes = 4
-    return `Paso ${n} de 4`;
+    return t("step.of", { current: String(n), total: "4" });
   }
 
   // Selector-style steps share the wide, padding-less panel and render their own close button.
@@ -667,7 +672,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       {view === "providers" ? <ProviderSelectionView onBack={() => setView("origin")} onClose={onClose} onSelect={handleProviderSelect} stepLabel={stepLabelFor("providers")} /> : null}
       {view === "gbm" ? (
         <div className="flex max-h-[90vh] flex-col md:max-h-[82vh]">
-          <SelectorHeader onBack={() => setView("providers")} onClose={onClose} stepLabel={stepLabelFor("gbm")} title="Importar desde GBM" />
+          <SelectorHeader onBack={() => setView("providers")} onClose={onClose} stepLabel={stepLabelFor("gbm")} title={t("providers.gbm.title")} />
           <div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:px-7 md:pb-7">
             <GbmUploadSection onImported={refreshAfterImport} />
           </div>
@@ -696,26 +701,26 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       ) : null}
       {view === "fee" ? (
         usesSplit ? (
-          <SimpleEditor title="Comisión e IVA" cta="Aplicar costos" onBack={() => setView("form")} stepLabel={stepLabelFor("fee")}>
+          <SimpleEditor title={t("fee.splitTitle")} cta={t("fee.splitCta")} onBack={() => setView("form")} stepLabel={stepLabelFor("fee")}>
             <div className="space-y-2">
-              <Field label="Comisión del broker">
+              <Field label={t("fee.brokerCommission")}>
                 <div className="flex items-center gap-2.5"><span className="text-[0.875rem] font-semibold text-[#7f8aa3] md:text-[1rem]">$</span><input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[1.15rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => setBrokerCommission(event.target.value)} placeholder="0.00" step="any" type="number" value={brokerCommission} /></div>
               </Field>
-              <Field label={currency === "MXN" ? "IVA (16% auto · editable)" : "IVA"}>
+              <Field label={currency === "MXN" ? t("fee.ivaAuto") : t("fee.iva")}>
                 <div className="flex items-center gap-2.5"><span className="text-[0.875rem] font-semibold text-[#7f8aa3] md:text-[1rem]">$</span><input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[1.15rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => { setIvaTouched(true); setBrokerIva(event.target.value); }} placeholder="0.00" step="any" type="number" value={brokerIva} /></div>
               </Field>
-              <p className="px-1 text-[0.72rem] font-medium text-[#7f8aa3]">Total costos: <span className="font-semibold text-white">{formatFeeCurrency(commissionValue + ivaValue, currency)}</span></p>
+              <p className="px-1 text-[0.72rem] font-medium text-[#7f8aa3]">{t("fee.totalCosts")} <span className="font-semibold text-white">{formatFeeCurrency(commissionValue + ivaValue, currency)}</span></p>
             </div>
           </SimpleEditor>
         ) : (
-          <SimpleEditor title="Add Fee" cta="Apply Fee" onBack={() => setView("form")} stepLabel={stepLabelFor("fee")}><Field label="Fee"><div className="flex items-center gap-2.5"><span className="text-[0.875rem] font-semibold text-[#7f8aa3] md:text-[1rem]">$</span><input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[1.35rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => setFee(event.target.value)} placeholder="0.00" step="any" type="number" value={fee} /></div></Field></SimpleEditor>
+          <SimpleEditor title={t("fee.title")} cta={t("fee.cta")} onBack={() => setView("form")} stepLabel={stepLabelFor("fee")}><Field label={t("fee.label")}><div className="flex items-center gap-2.5"><span className="text-[0.875rem] font-semibold text-[#7f8aa3] md:text-[1rem]">$</span><input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[1.35rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => setFee(event.target.value)} placeholder="0.00" step="any" type="number" value={fee} /></div></Field></SimpleEditor>
         )
       ) : null}
-      {view === "notes" ? <SimpleEditor title="Add Notes" cta="Save Notes" onBack={() => setView("form")} stepLabel={stepLabelFor("fee")}><Field label="Notes"><textarea className="min-h-24 w-full resize-none bg-transparent text-[0.875rem] leading-5 text-white outline-none placeholder:text-[#6f7a8f] md:min-h-32 md:text-[0.95rem] md:leading-7" maxLength={255} onChange={(event) => setNotes(event.target.value)} placeholder="Exchange, source wallet, memo, reasoning..." value={notes} /></Field></SimpleEditor> : null}
+      {view === "notes" ? <SimpleEditor title={t("notes.title")} cta={t("notes.cta")} onBack={() => setView("form")} stepLabel={stepLabelFor("fee")}><Field label={t("notes.label")}><textarea className="min-h-24 w-full resize-none bg-transparent text-[0.875rem] leading-5 text-white outline-none placeholder:text-[#6f7a8f] md:min-h-32 md:text-[0.95rem] md:leading-7" maxLength={255} onChange={(event) => setNotes(event.target.value)} placeholder={t("notes.placeholder")} value={notes} /></Field></SimpleEditor> : null}
       {view === "form" ? (
         <div className="space-y-2">
           <header className="pr-8 md:space-y-0.5 md:border-b md:border-[#1b2028] md:pb-2">
-            <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem] md:tracking-[0.18em]">{portfolioLabel} portfolio</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem] md:tracking-[0.18em]">{t("portfolioEyebrow", { label: portfolioLabel })}</p>
             <h2 className="text-[1.125rem] font-semibold text-white md:text-[1.38rem] md:tracking-[-0.03em]">{formTitle}</h2>
             <p className="hidden text-sm text-[#7f8aa3] md:block">{formDescription}</p>
           </header>
@@ -733,7 +738,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                       onClick={() => setMode(tab)}
                       type="button"
                     >
-                      {tab === "BUY" ? "Buy" : tab === "SELL" ? "Sell" : tab === "TRANSFER" ? "Transfer" : "Dividend"}
+                      {tTxType(tab)}
                     </button>
                   );
                 })}
@@ -748,7 +753,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                   const active = transferType === option;
                   return (
                     <button className={active ? "h-7 rounded-xl border border-[#2a313b] bg-[#1a2028] px-3 text-[0.8125rem] font-semibold text-white md:h-auto md:rounded-[0.85rem] md:px-4 md:py-2.5 md:text-sm" : "h-7 rounded-xl px-3 text-[0.8125rem] font-semibold text-[#6f7a8f] transition hover:bg-[#151a21] hover:text-white md:h-auto md:rounded-[0.85rem] md:px-4 md:py-2.5 md:text-sm"} key={option} onClick={() => setTransferType(option)} type="button">
-                      {option === "TRANSFER_IN" ? "Transfer In" : "Transfer Out"}
+                      {option === "TRANSFER_IN" ? t("transfer.in") : t("transfer.out")}
                     </button>
                   );
                 })}
@@ -763,7 +768,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                   const active = dividendType === option;
                   return (
                     <button className={active ? "h-7 rounded-xl border border-[#2a313b] bg-[#1a2028] px-3 text-[0.8125rem] font-semibold text-white md:h-auto md:rounded-[0.85rem] md:px-4 md:py-2.5 md:text-sm" : "h-7 rounded-xl px-3 text-[0.8125rem] font-semibold text-[#6f7a8f] transition hover:bg-[#151a21] hover:text-white md:h-auto md:rounded-[0.85rem] md:px-4 md:py-2.5 md:text-sm"} key={option} onClick={() => setDividendType(option)} type="button">
-                      {option === "CASH" ? "Cash" : "Stock (DRIP)"}
+                      {option === "CASH" ? t("dividendType.cash") : t("dividendType.stock")}
                     </button>
                   );
                 })}
@@ -777,10 +782,10 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                 <div className="flex items-center gap-3">
                   <AssetAvatar assetType={selectedAsset?.assetType} symbol={selectedAsset?.symbol ?? "?"} logoUrl={selectedAsset?.logoUrl ?? null} />
                   <div>
-                    <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]">Asset</p>
+                    <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]">{t("asset.label")}</p>
                     <div className="mt-0.5 flex items-baseline gap-2 md:mt-1">
-                      <span className="text-[0.875rem] font-medium text-white md:text-[0.95rem]">{selectedAsset?.name ?? "Select Asset"}</span>
-                      <span className="text-[0.75rem] text-[#7f8aa3] md:text-[0.76rem]">{selectedAsset?.symbol ?? getFilterLabel(lockedAssetType ?? selectedFilter)}</span>
+                      <span className="text-[0.875rem] font-medium text-white md:text-[0.95rem]">{selectedAsset?.name ?? t("asset.select")}</span>
+                      <span className="text-[0.75rem] text-[#7f8aa3] md:text-[0.76rem]">{selectedAsset?.symbol ?? t(`filter.${filterKey(lockedAssetType ?? selectedFilter)}`)}</span>
                     </div>
                   </div>
                 </div>
@@ -792,8 +797,8 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
               <div className="rounded-[0.875rem] border border-[#232931] bg-[#14191f] px-3 py-2 md:rounded-[0.95rem]">
                 <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Moneda / Mercado</p>
-                    <p className="mt-0.5 text-[0.7rem] text-[#7f8aa3]">Moneda en que se ejecutó (GBM MX = MXN)</p>
+                    <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{t("currency.title")}</p>
+                    <p className="mt-0.5 text-[0.7rem] text-[#7f8aa3]">{t("currency.hint")}</p>
                   </div>
                   <div className="grid shrink-0 grid-cols-2 gap-0.5 rounded-[0.7rem] border border-[#1b2028] bg-[#101418] p-0.5">
                     {(["USD", "MXN"] as CurrencyCode[]).map((code) => {
@@ -817,23 +822,23 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             const quantityOrAmountFields =
               mode === "DIVIDEND" ? (
                 <>
-                  <Field label="Monto recibido">
+                  <Field label={t("fields.dividendAmount")}>
                     <div className="flex items-center gap-2.5">
                       <span className="text-[0.8125rem] font-semibold text-[#7f8aa3] md:text-[0.82rem]">$</span>
                       <input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.98rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => setDividendAmount(event.target.value)} placeholder="0.00" step="any" type="number" value={dividendAmount} />
                     </div>
                   </Field>
                   <div className="grid gap-3 md:grid-cols-2">
-                    <Field label="Fecha ex-dividendo (opcional)">
+                    <Field label={t("fields.exDate")}>
                       <input className="w-full bg-transparent text-[0.875rem] font-medium text-white outline-none md:text-[0.92rem]" onChange={(event) => setExDividendDate(event.target.value)} type="date" value={exDividendDate} />
                     </Field>
-                    <Field label="Retención fiscal (opcional)">
+                    <Field label={t("fields.taxWithheld")}>
                       <input className="w-full bg-transparent text-[0.875rem] font-medium text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]" inputMode="decimal" onChange={(event) => setTaxWithheld(event.target.value)} placeholder="0.00" step="any" type="number" value={taxWithheld} />
                     </Field>
                   </div>
                 </>
               ) : isBondBuy ? (
-                <Field label="Monto a invertir">
+                <Field label={t("fields.investAmount")}>
                   <div className="flex items-center gap-2.5">
                     <span className="text-[0.8125rem] font-semibold text-[#7f8aa3] md:text-[0.82rem]">$</span>
                     <input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[1rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => setInvestAmount(event.target.value)} placeholder="0.00" step="any" type="number" value={investAmount} />
@@ -841,13 +846,13 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                 </Field>
               ) : (
                 <div className="grid gap-3 md:grid-cols-2">
-                  <Field label="Quantity">
+                  <Field label={t("fields.quantity")}>
                     <input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] md:text-[1rem] md:tracking-[-0.03em]" inputMode="decimal" onChange={(event) => setQuantity(event.target.value)} placeholder="0.00" step="any" type="number" value={quantity} />
                   </Field>
-                  <Field label={mode === "TRANSFER" ? "Reference Price" : assetFieldType === "STOCK" ? "Price Per Share" : assetFieldType === "GOVERNMENT_BOND" ? "Precio de Compra" : "Price Per Coin"}>
+                  <Field label={mode === "TRANSFER" ? t("fields.referencePrice") : assetFieldType === "STOCK" ? t("fields.pricePerShare") : assetFieldType === "GOVERNMENT_BOND" ? t("fields.bondPrice") : t("fields.pricePerCoin")}>
                     <div className="flex items-center gap-2.5">
                       <span className="text-[0.8125rem] font-semibold text-[#7f8aa3] md:text-[0.82rem]">$</span>
-                      <input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] disabled:text-[#6f7a8f]/60 md:text-[0.98rem] md:tracking-[-0.03em]" disabled={mode === "TRANSFER"} inputMode="decimal" onChange={(event) => setPricePerUnit(event.target.value)} placeholder={priceLoading ? "Loading..." : "0.00"} step="any" type="number" value={pricePerUnit} />
+                      <input className="w-full bg-transparent text-[0.875rem] font-semibold text-white outline-none placeholder:text-[#6f7a8f] disabled:text-[#6f7a8f]/60 md:text-[0.98rem] md:tracking-[-0.03em]" disabled={mode === "TRANSFER"} inputMode="decimal" onChange={(event) => setPricePerUnit(event.target.value)} placeholder={priceLoading ? t("fields.priceLoading") : "0.00"} step="any" type="number" value={pricePerUnit} />
                     </div>
                   </Field>
                 </div>
@@ -857,30 +862,30 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
               <div className="space-y-2 rounded-[0.875rem] border border-[#232931] bg-[#14191f] p-2.5 md:rounded-[0.95rem]">
                 {bondUnitPrice !== null ? (
                   <p className="text-[0.76rem] font-medium text-[#9daccc]">
-                    <span className="font-semibold uppercase tracking-[0.1em] text-[#6f7a8f]">Bono</span>{" "}
-                    · {bondTitulos} título{bondTitulos === 1 ? "" : "s"} a {formatCurrencyByCode(bondUnitPrice, currency)} c/u
-                    {bondRate !== undefined ? ` · tasa ${bondRate.toFixed(2)}%` : ""}
+                    <span className="font-semibold uppercase tracking-[0.1em] text-[#6f7a8f]">{t("bond.label")}</span>{" "}
+                    {t("bond.detail", { count: bondTitulos, price: formatCurrencyByCode(bondUnitPrice, currency) })}
+                    {bondRate !== undefined ? t("bond.rate", { rate: bondRate.toFixed(2) }) : ""}
                   </p>
                 ) : (
-                  <p className="text-[0.76rem] text-[#6f7a8f]">Cargando tasa vigente...</p>
+                  <p className="text-[0.76rem] text-[#6f7a8f]">{t("bond.loadingRate")}</p>
                 )}
                 <div className="grid grid-cols-2 gap-2 md:gap-3">
-                  <Field label="Vencimiento">
+                  <Field label={t("bond.maturity")}>
                     <input className="w-full bg-transparent text-[0.8rem] font-medium text-white outline-none md:text-[0.92rem]" onChange={(event) => setMaturityDate(event.target.value)} type="date" value={maturityDate} />
                   </Field>
-                  <Field label="Tasa cupon % (0=cero)">
+                  <Field label={t("bond.couponRate")}>
                     <input className="w-full bg-transparent text-[0.8rem] font-medium text-white outline-none md:text-[0.92rem]" inputMode="decimal" onChange={(event) => setCouponRate(event.target.value)} placeholder="0" step="any" type="number" value={couponRate} />
                   </Field>
                 </div>
                 <label className="flex items-center justify-between rounded-[0.875rem] border border-[#232931] bg-[#181d24] px-3 py-1.5 md:rounded-[0.95rem]">
-                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Reinversión automática</span>
+                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{t("bond.autoReinvest")}</span>
                   <button className={autoReinvestment ? "rounded-full bg-[#3f8c53] px-2.5 py-1 text-[0.72rem] font-semibold text-white" : "rounded-full bg-[#232931] px-2.5 py-1 text-[0.72rem] font-semibold text-[#7f8aa3]"} onClick={() => setAutoReinvestment((value) => !value)} type="button">
-                    {autoReinvestment ? "Si" : "No"}
+                    {autoReinvestment ? t("bond.yes") : t("bond.no")}
                   </button>
                 </label>
                 {faceValueValue > 0 ? (
                   <p className="text-[0.76rem] font-medium text-[#9daccc]">
-                    Ganancia estimada: <span className={estimatedBondGain >= 0 ? "font-semibold text-[#17c784]" : "font-semibold text-[#ff6b6b]"}>{formatCurrencyByCode(estimatedBondGain, currency)}</span>
+                    {t("bond.estimatedGain")} <span className={estimatedBondGain >= 0 ? "font-semibold text-[#17c784]" : "font-semibold text-[#ff6b6b]"}>{formatCurrencyByCode(estimatedBondGain, currency)}</span>
                   </p>
                 ) : null}
               </div>
@@ -888,7 +893,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
 
             const brokerField =
               mode !== "TRANSFER" ? (
-                <Field label="Broker (opcional)">
+                <Field label={t("fields.broker")}>
                   <input className="w-full bg-transparent text-[0.875rem] font-medium text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]" onChange={(event) => setBroker(event.target.value)} placeholder={brokerPlaceholder} value={broker} />
                 </Field>
               ) : null;
@@ -896,8 +901,8 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             const dateFeeNotesRow = (
               <div className="grid grid-cols-[1.3fr_0.6fr_0.75fr] gap-1.5 md:gap-2">
                 <div className="block min-w-0 rounded-[0.875rem] border border-[#232931] bg-[#14191f] px-2.5 py-1.5 md:rounded-[0.95rem]">
-                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Fecha de operación</span>
-                  <span className="mt-0.5 block text-[0.6rem] font-medium normal-case tracking-normal text-[#5f6d82] md:text-[0.66rem]">La de tu comprobante, no la de hoy</span>
+                  <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{t("fields.tradeDate")}</span>
+                  <span className="mt-0.5 block text-[0.6rem] font-medium normal-case tracking-normal text-[#5f6d82] md:text-[0.66rem]">{t("fields.tradeDateHint")}</span>
                   <div className="mt-1 min-w-0">
                     <DateTimePicker max={createDefaultDateTime()} onChange={setTransactionDate} value={transactionDate} />
                   </div>
@@ -905,19 +910,19 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                 {mode === "DIVIDEND" ? (
                   <div className="col-span-2 flex items-center justify-end">
                     <button className="rounded-[0.875rem] border border-[#232931] bg-[#14191f] px-3 py-1.5 text-left transition hover:border-[#2f3742] hover:bg-[#181d24] md:rounded-[0.95rem]" onClick={() => setView("notes")} type="button">
-                      <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Notes</span>
-                      <p className="mt-1 line-clamp-2 text-[0.875rem] font-medium text-white md:text-[0.84rem]">{notes.trim() ? notes : "Add notes"}</p>
+                      <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{t("notes.label")}</span>
+                      <p className="mt-1 line-clamp-2 text-[0.875rem] font-medium text-white md:text-[0.84rem]">{notes.trim() ? notes : t("notes.add")}</p>
                     </button>
                   </div>
                 ) : (
                   <>
                     <button className="rounded-[0.875rem] border border-[#232931] bg-[#14191f] px-3 py-1.5 text-left transition hover:border-[#2f3742] hover:bg-[#181d24] md:rounded-[0.95rem]" onClick={() => setView("fee")} type="button">
-                      <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{usesSplit ? "Costos" : "Fee"}</span>
-                      <p className="mt-1 text-[0.875rem] font-medium text-white md:text-[0.84rem]">{effectiveFeeValue > 0 ? formatFeeCurrency(effectiveFeeValue, currency) : usesSplit ? "Comisión / IVA" : "Add fee"}</p>
+                      <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{usesSplit ? t("fee.costs") : t("fee.label")}</span>
+                      <p className="mt-1 text-[0.875rem] font-medium text-white md:text-[0.84rem]">{effectiveFeeValue > 0 ? formatFeeCurrency(effectiveFeeValue, currency) : usesSplit ? t("fee.commissionIva") : t("fee.add")}</p>
                     </button>
                     <button className="rounded-[0.875rem] border border-[#232931] bg-[#14191f] px-3 py-1.5 text-left transition hover:border-[#2f3742] hover:bg-[#181d24] md:rounded-[0.95rem]" onClick={() => setView("notes")} type="button">
-                      <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">Notes</span>
-                      <p className="mt-1 line-clamp-2 text-[0.875rem] font-medium text-white md:text-[0.84rem]">{notes.trim() ? notes : "Add notes"}</p>
+                      <span className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.68rem]">{t("notes.label")}</span>
+                      <p className="mt-1 line-clamp-2 text-[0.875rem] font-medium text-white md:text-[0.84rem]">{notes.trim() ? notes : t("notes.add")}</p>
                     </button>
                   </>
                 )}
@@ -926,12 +931,12 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
 
             const totalSpentSection = (
               <section className="mt-2 bg-transparent px-0 py-0 md:mt-0 md:rounded-[0.95rem] md:border md:border-[#1b2028] md:bg-[#101418] md:px-3.5 md:py-1.5">
-                <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.66rem]">{mode === "DIVIDEND" ? "Monto recibido" : totalLabel}</p>
+                <p className="text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.66rem]">{mode === "DIVIDEND" ? t("fields.dividendAmount") : totalLabel}</p>
                 <p className="mt-1 text-[1rem] font-semibold text-white md:mt-1.5 md:text-[1.08rem] md:tracking-[-0.04em]">
                   {mode === "DIVIDEND"
                     ? formatCurrencyByCode(dividendAmountValue, currency)
                     : mode === "TRANSFER"
-                      ? `${formatEditableNumber(quantityValue)} ${selectedAsset?.symbol ?? "units"}`
+                      ? `${formatEditableNumber(quantityValue)} ${selectedAsset?.symbol ?? t("fields.units")}`
                       : formatCurrencyByCode(totalValue, currency)}
                 </p>
               </section>
@@ -939,7 +944,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
 
             const submitButton = (
               <button className={`w-full rounded-[0.82rem] px-4 py-2.5 text-[0.875rem] font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-55 md:text-[0.92rem] ${isEditing ? "bg-[#3861fb] hover:bg-[#4f74ff]" : "bg-[#3f8c53] hover:bg-[#4a9b5f]"}`} disabled={submitDisabled} onClick={handleSubmit} type="button">
-                {submitting ? (isEditing ? "Saving changes..." : "Saving transaction...") : submitLabel}
+                {submitting ? (isEditing ? t("saving.edit") : t("saving.create")) : submitLabel}
               </button>
             );
 
@@ -984,29 +989,29 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
 }
 
 function OriginSelectionView({ onClose, onSelect, stepLabel, trigger }: { onClose: () => void; onSelect: (origin: DataOrigin) => void; stepLabel: string; trigger: "activo" | "transaction" }) {
-  const verb = trigger === "transaction" ? "registrar tu operación" : "agregar tu activo";
+  const t = useTranslations("addTransaction.origin");
   const choices: { id: DataOrigin; title: string; description: string; icon: ReactNode; badgeClassName: string }[] = [
     {
       id: "auto",
-      title: "Sincronización Automática",
-      description: "Integraciones, APIs y PDFs. Importa desde GBM, Binance, OKX, Interactive Brokers y más.",
+      title: t("auto.title"),
+      description: t("auto.description"),
       icon: <AutoSyncIcon className="h-5 w-5" />,
       badgeClassName: "bg-[#0f1d1b] text-[#17c784]",
     },
     {
       id: "manual",
-      title: "Registro Manual Tradicional",
-      description: "Elige la clase de activo y captura la operación tú mismo, con precarga al precio de mercado.",
+      title: t("manual.title"),
+      description: t("manual.description"),
       icon: <ManualEntryIcon className="h-5 w-5" />,
       badgeClassName: "bg-[#101722] text-[#60a5fa]",
     },
   ];
   return (
     <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]">
-      <SelectorHeader onClose={onClose} stepLabel={stepLabel} title="Origen de Datos" />
+      <SelectorHeader onClose={onClose} stepLabel={stepLabel} title={t("title")} />
       <div className="hidden px-7 pb-5 pt-5 md:block">
-        <p className="text-center text-[1.04rem] font-medium text-white">¿Cómo quieres {verb}?</p>
-        <p className="mt-1 text-center text-sm text-[#6f7a8f]">Elige la filosofía de carga.</p>
+        <p className="text-center text-[1.04rem] font-medium text-white">{trigger === "transaction" ? t("questionTransaction") : t("questionAsset")}</p>
+        <p className="mt-1 text-center text-sm text-[#6f7a8f]">{t("subtitle")}</p>
       </div>
       <div className="hide-scrollbar min-h-0 flex-1 space-y-2.5 overflow-y-auto px-4 pb-4 pt-3 md:space-y-3 md:px-7 md:pb-7 md:pt-0">
         {choices.map((choice) => (
@@ -1032,12 +1037,13 @@ function OriginSelectionView({ onClose, onSelect, stepLabel, trigger }: { onClos
 }
 
 function ProviderSelectionView({ onBack, onClose, onSelect, stepLabel }: { onBack: () => void; onClose: () => void; onSelect: (providerId: string) => void; stepLabel: string }) {
+  const t = useTranslations("addTransaction");
   return (
     <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]">
-      <SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Sincronización Automática" />
+      <SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title={t("providersView.title")} />
       <div className="hidden px-7 pb-5 pt-5 md:block">
-        <p className="text-center text-[1.04rem] font-medium text-white">Conecta una fuente y deja que importe por ti</p>
-        <p className="mt-1 text-center text-sm text-[#6f7a8f]">GBM está disponible hoy.</p>
+        <p className="text-center text-[1.04rem] font-medium text-white">{t("providersView.heading")}</p>
+        <p className="mt-1 text-center text-sm text-[#6f7a8f]">{t("providersView.subtitle")}</p>
       </div>
       <div className="hide-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-4 pt-3 md:space-y-2.5 md:px-7 md:pb-7 md:pt-0">
         {DATA_PROVIDERS.map((provider) => (
@@ -1056,29 +1062,30 @@ function ProviderSelectionView({ onBack, onClose, onSelect, stepLabel }: { onBac
               <ProviderIcon id={provider.id} className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-[0.88rem] font-semibold text-white md:text-[0.92rem]">{provider.title}</p>
-              <p className="mt-0.5 truncate text-[0.72rem] text-[#7f8aa3] md:text-[0.76rem]">{provider.description}</p>
+              <p className="truncate text-[0.88rem] font-semibold text-white md:text-[0.92rem]">{t(`providers.${provider.id}.title`)}</p>
+              <p className="mt-0.5 truncate text-[0.72rem] text-[#7f8aa3] md:text-[0.76rem]">{t(`providers.${provider.id}.description`)}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <span className={`rounded-full px-2 py-0.5 text-[0.6rem] font-semibold uppercase tracking-[0.1em] md:text-[0.64rem] ${provider.available ? "bg-[#0f2a1e] text-[#17c784]" : "bg-[#1e2535] text-[#7f8aa3]"}`}>
-                {provider.available ? "Activo" : "Próximamente"}
+                {provider.available ? t("providersView.active") : t("providersView.soon")}
               </span>
               {provider.available ? <span aria-hidden="true" className="text-[1rem] leading-none text-[#7f8aa3] transition group-hover:translate-x-0.5 group-hover:text-white md:text-lg">&rsaquo;</span> : null}
             </div>
           </button>
         ))}
-        <p className="pt-1 text-center text-[0.78rem] text-[#5f6d82]">¿No ves tu exchange preferido? Escríbenos.</p>
+        <p className="pt-1 text-center text-[0.78rem] text-[#5f6d82]">{t("providersView.missing")}</p>
       </div>
     </div>
   );
 }
 
 function AssetTypeSelectionView({ filters, onBack, onClose, onSelect, stepLabel }: { filters: SelectorFilter[]; onBack?: () => void; onClose: () => void; onSelect: (filter: SelectorFilter) => void; stepLabel: string }) {
+  const t = useTranslations("addTransaction");
   return (
     <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]">
-      <SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Tipo de Activo" />
+      <SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title={t("typeView.title")} />
       <div className="hidden px-7 pb-6 pt-6 md:block">
-        <p className="text-center text-[1.04rem] font-medium text-white">Selecciona la clase de activo que deseas registrar</p>
+        <p className="text-center text-[1.04rem] font-medium text-white">{t("typeView.heading")}</p>
       </div>
       <div className="hide-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto px-4 pb-4 md:space-y-1.5 md:px-7 md:pb-7">
         {filters.map((filter) => {
@@ -1095,8 +1102,8 @@ function AssetTypeSelectionView({ filters, onBack, onClose, onSelect, stepLabel 
                   {card.icon}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-[0.875rem] font-medium text-white md:text-[0.92rem]">{card.title}</p>
-                  <p className="mt-0.5 truncate text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">{card.description}</p>
+                  <p className="truncate text-[0.875rem] font-medium text-white md:text-[0.92rem]">{t(`typeCard.${card.key}.title`)}</p>
+                  <p className="mt-0.5 truncate text-[0.6875rem] text-[#6f7a8f] md:text-[0.72rem]">{t(`typeCard.${card.key}.description`)}</p>
                 </div>
               </div>
               <span aria-hidden="true" className="text-[1rem] leading-none text-[#7f8aa3] md:text-lg">&rsaquo;</span>
@@ -1109,25 +1116,26 @@ function AssetTypeSelectionView({ filters, onBack, onClose, onSelect, stepLabel 
 }
 
 function AssetSelectorView({ activeFilter, assets, filters, loading, lockedAssetType, onBack, onClose, onFilterChange, onQueryChange, onSelect, popularAssets, portfolioLabel, query, recentAssets, showFilterTabs, stepLabel }: { activeFilter: SelectorFilter; assets: AssetOption[]; filters: SelectorFilter[]; loading: boolean; lockedAssetType?: string; onBack?: () => void; onClose: () => void; onFilterChange: (value: SelectorFilter) => void; onQueryChange: (value: string) => void; onSelect: (asset: AssetOption) => void; popularAssets: PopularAssets; portfolioLabel: string; query: string; recentAssets: AssetOption[]; showFilterTabs: boolean; stepLabel: string }) {
-  if (activeFilter === "CRYPTO") return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Seleccionar Activo" /><CryptoSelector heading={<><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">Selecciona una moneda para registrar tu operación</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel}</p></>} onChange={(crypto) => onSelect({ assetId: crypto.id, symbol: crypto.symbol.toUpperCase(), name: crypto.name, assetType: "CRYPTO", logoUrl: crypto.image ?? `https://assets.coingecko.com/coins/images/1/small/${crypto.id}.png`, supportedForTransactions: true, suggestedPrice: crypto.currentPrice })} value={null} /></div>;
+  const t = useTranslations("addTransaction");
+  if (activeFilter === "CRYPTO") return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title={t("selector.title")} /><CryptoSelector heading={<><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">{t("selector.headingCrypto")}</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel}</p></>} onChange={(crypto) => onSelect({ assetId: crypto.id, symbol: crypto.symbol.toUpperCase(), name: crypto.name, assetType: "CRYPTO", logoUrl: crypto.image ?? `https://assets.coingecko.com/coins/images/1/small/${crypto.id}.png`, supportedForTransactions: true, suggestedPrice: crypto.currentPrice })} value={null} /></div>;
 
   const isBrowseMode = !query.trim();
   const visibleRecent = filterAssetsByType(recentAssets, activeFilter);
   const categorySections: { label: string; assets: AssetOption[] }[] =
     activeFilter === "ALL"
       ? [
-          { label: "Acciones", assets: popularAssets.stocks },
-          { label: "ETFs", assets: popularAssets.etfs },
-          { label: "Cripto", assets: popularAssets.cryptos },
-          { label: "Bonos Gobierno", assets: popularAssets.governmentBonds },
+          { label: t("selector.groups.stocks"), assets: popularAssets.stocks },
+          { label: t("selector.groups.etfs"), assets: popularAssets.etfs },
+          { label: t("selector.groups.cryptos"), assets: popularAssets.cryptos },
+          { label: t("selector.groups.bonds"), assets: popularAssets.governmentBonds },
         ]
-      : [{ label: "Populares", assets }];
+      : [{ label: t("selector.popular"), assets }];
 
-  return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title="Seleccionar Activo" /><div className="px-4 pb-3 md:px-7 md:pb-6 md:pt-6"><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">Selecciona un activo para registrar tu operación</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel}</p><div className="mt-0 rounded-[0.875rem] border border-[#252c36] bg-[#14191f] px-3 py-2 md:mt-5 md:rounded-[0.85rem] md:px-4 md:py-3"><div className="flex items-center gap-3"><Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#6f7a8f]" /><input aria-label="Buscar activo" className="w-full bg-transparent text-[0.875rem] text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]" onChange={(event) => onQueryChange(event.target.value)} placeholder="Buscar símbolo, empresa o activo" value={query} />{query ? <button className="text-[0.8125rem] font-medium text-[#7f8aa3] transition hover:text-white md:text-sm" onClick={() => onQueryChange("")} type="button">Limpiar</button> : null}</div></div>{showFilterTabs ? <div className="mt-3 flex flex-wrap gap-1.5 md:mt-4 md:gap-2">{filters.map((filter) => { const active = filter === activeFilter; return <button className={active ? "h-7 rounded-xl border border-[#2a313b] bg-[#1a2028] px-3 text-[0.75rem] font-semibold text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]" : "h-7 rounded-xl border border-[#1b2028] bg-[#101418] px-3 text-[0.75rem] font-semibold text-[#6f7a8f] transition hover:border-[#2a313b] hover:text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]"} disabled={Boolean(lockedAssetType)} key={filter} onClick={() => onFilterChange(filter)} type="button">{getFilterLabel(filter)}</button>; })}</div> : null}</div><div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-7 md:pb-7">
+  return <div className="flex max-h-[90vh] flex-col md:max-h-[78vh]"><SelectorHeader onBack={onBack} onClose={onClose} stepLabel={stepLabel} title={t("selector.title")} /><div className="px-4 pb-3 md:px-7 md:pb-6 md:pt-6"><p className="hidden text-center text-[1.04rem] font-medium text-white md:block">{t("selector.heading")}</p><p className="mt-1 hidden text-center text-sm text-[#6f7a8f] md:block">{portfolioLabel}</p><div className="mt-0 rounded-[0.875rem] border border-[#252c36] bg-[#14191f] px-3 py-2 md:mt-5 md:rounded-[0.85rem] md:px-4 md:py-3"><div className="flex items-center gap-3"><Search aria-hidden="true" className="h-4 w-4 shrink-0 text-[#6f7a8f]" /><input aria-label={t("selector.searchLabel")} className="w-full bg-transparent text-[0.875rem] text-white outline-none placeholder:text-[#6f7a8f] md:text-[0.92rem]" onChange={(event) => onQueryChange(event.target.value)} placeholder={t("selector.searchPlaceholder")} value={query} />{query ? <button className="text-[0.8125rem] font-medium text-[#7f8aa3] transition hover:text-white md:text-sm" onClick={() => onQueryChange("")} type="button">{t("selector.clear")}</button> : null}</div></div>{showFilterTabs ? <div className="mt-3 flex flex-wrap gap-1.5 md:mt-4 md:gap-2">{filters.map((filter) => { const active = filter === activeFilter; return <button className={active ? "h-7 rounded-xl border border-[#2a313b] bg-[#1a2028] px-3 text-[0.75rem] font-semibold text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]" : "h-7 rounded-xl border border-[#1b2028] bg-[#101418] px-3 text-[0.75rem] font-semibold text-[#6f7a8f] transition hover:border-[#2a313b] hover:text-white md:h-auto md:rounded-full md:px-3.5 md:py-2 md:text-[0.76rem]"} disabled={Boolean(lockedAssetType)} key={filter} onClick={() => onFilterChange(filter)} type="button">{t(`filter.${filterKey(filter)}`)}</button>; })}</div> : null}</div><div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-4 md:px-7 md:pb-7">
     {isBrowseMode ? (
       <div className="space-y-4">
         {visibleRecent.length ? (
-          <AssetGroupSection assets={visibleRecent} label="Recientes" onSelect={onSelect} />
+          <AssetGroupSection assets={visibleRecent} label={t("selector.recent")} onSelect={onSelect} />
         ) : null}
         {categorySections
           .filter((section) => section.assets.length)
@@ -1135,14 +1143,14 @@ function AssetSelectorView({ activeFilter, assets, filters, loading, lockedAsset
             <AssetGroupSection assets={section.assets} key={section.label} label={section.label} onSelect={onSelect} />
           ))}
         {!visibleRecent.length && !categorySections.some((section) => section.assets.length) ? (
-          <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">Cargando activos populares...</p>
+          <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">{t("selector.loadingPopular")}</p>
         ) : null}
       </div>
     ) : (
       <>
-        <div className="grid grid-cols-[1fr_auto] gap-4 px-2 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]"><span>Activo</span><span>Clase</span></div>
-        {loading ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">Buscando activos...</p> : null}
-        {!loading && !assets.length ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">No se encontraron activos para esa búsqueda.</p> : null}
+        <div className="grid grid-cols-[1fr_auto] gap-4 px-2 pb-2 text-[0.625rem] font-semibold uppercase tracking-[0.16em] text-[#6f7a8f] md:text-[0.72rem]"><span>{t("selector.colAsset")}</span><span>{t("selector.colClass")}</span></div>
+        {loading ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">{t("selector.searching")}</p> : null}
+        {!loading && !assets.length ? <p className="px-2 py-4 text-[0.8125rem] text-[#6f7a8f] md:py-5 md:text-sm">{t("selector.noResults")}</p> : null}
         <div className="space-y-1 md:space-y-1.5">{assets.map((asset) => <AssetRow asset={asset} key={assetOptionKey(asset)} onSelect={onSelect} />)}</div>
       </>
     )}
@@ -1163,6 +1171,7 @@ function AssetGroupSection({ assets, label, onSelect }: { assets: AssetOption[];
 }
 
 function AssetRow({ asset, onSelect }: { asset: AssetOption; onSelect: (asset: AssetOption) => void }) {
+  const t = useTranslations("addTransaction");
   const disabled = !asset.supportedForTransactions;
   // ADR-0041: Google-Finance-style context line. When the listing carries an
   // exchange, show "Nombre · BMV (MX)"; otherwise keep the plain name. All
@@ -1171,7 +1180,7 @@ function AssetRow({ asset, onSelect }: { asset: AssetOption; onSelect: (asset: A
     ? `${asset.exchange}${asset.country ? ` (${asset.country})` : ""}`
     : null;
   const subtitle = disabled
-    ? "Solo consulta, no transaccionable"
+    ? t("selector.viewOnly")
     : marketLabel
       ? `${asset.name} · ${marketLabel}`
       : asset.name;
@@ -1180,7 +1189,7 @@ function AssetRow({ asset, onSelect }: { asset: AssetOption; onSelect: (asset: A
       className={`grid h-14 w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-[0.625rem] border border-transparent bg-[#101418] px-3 py-2 text-left transition md:h-auto md:rounded-[0.9rem] md:py-3 ${disabled ? "cursor-not-allowed opacity-50" : "hover:border-[#232931] hover:bg-[#14191f]"}`}
       disabled={disabled}
       onClick={() => onSelect(asset)}
-      title={disabled ? "Solo consulta, no transaccionable" : undefined}
+      title={disabled ? t("selector.viewOnly") : undefined}
       type="button"
     >
       <div className="flex min-w-0 items-center gap-3">
@@ -1195,7 +1204,7 @@ function AssetRow({ asset, onSelect }: { asset: AssetOption; onSelect: (asset: A
       </div>
       <div className="flex items-center gap-2 text-[0.8125rem] text-[#6f7a8f] md:gap-2.5 md:text-sm">
         {asset.currency ? <span className="rounded-full border border-[#233b2f] bg-[#101a15] px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#58c08a] md:px-2.5 md:py-1 md:text-[0.64rem] md:tracking-[0.16em]">{asset.currency}</span> : null}
-        <span className="rounded-full border border-[#232931] bg-[#14191f] px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#9daccc] md:px-2.5 md:py-1 md:text-[0.64rem] md:tracking-[0.16em]">{getFilterLabel(normalizeAssetType(asset.assetType) as SelectorFilter)}</span>
+        <span className="rounded-full border border-[#232931] bg-[#14191f] px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-[0.14em] text-[#9daccc] md:px-2.5 md:py-1 md:text-[0.64rem] md:tracking-[0.16em]">{t(`filter.${filterKey(normalizeAssetType(asset.assetType))}`)}</span>
         {!disabled ? <span className="text-[1rem] leading-none text-[#7f8aa3] md:text-lg">&rsaquo;</span> : null}
       </div>
     </button>
@@ -1209,9 +1218,9 @@ function SelectorHeader({ onBack, onClose, stepLabel, title }: { onBack?: () => 
 // Progress rail for the guided wizard: one segment per real step, filling as the
 // user advances. Completed segments snap solid; only the current one animates in
 // (so arriving at a step reads as "the next segment fills", not a reset). The
-// step count is parsed from the "Paso X de Y" label, so no extra prop threading.
+// step count is parsed from the localized "Paso X de Y" / "Step X of Y" label.
 function parseStepProgress(stepLabel: string): { current: number; total: number } | null {
-  const match = /Paso\s+(\d+)\s+de\s+(\d+)/.exec(stepLabel);
+  const match = /(\d+)\D+(\d+)/.exec(stepLabel);
   if (!match) return null;
   const current = Number(match[1]);
   const total = Number(match[2]);
@@ -1364,16 +1373,22 @@ function mergeAssetOptions(assets: AssetOption[]) {
   return Array.from(map.values());
 }
 
-function getFilterLabel(filter?: string) {
-  if (!filter) return "All";
+type AssetTypeKey = "crypto" | "stock" | "etf" | "bond" | "index";
+
+function assetTypeKey(filter?: string): AssetTypeKey | null {
+  if (!filter) return null;
   switch (normalizeAssetType(filter)) {
-    case "CRYPTO": return "Crypto";
-    case "STOCK": return "Stocks";
-    case "ETF": return "ETFs";
-    case "GOVERNMENT_BOND": return "Bonos Gob.";
-    case "INDEX": return "Indices";
-    default: return "All";
+    case "CRYPTO": return "crypto";
+    case "STOCK": return "stock";
+    case "ETF": return "etf";
+    case "GOVERNMENT_BOND": return "bond";
+    case "INDEX": return "index";
+    default: return null;
   }
+}
+
+function filterKey(filter?: string): AssetTypeKey | "all" {
+  return assetTypeKey(filter) ?? "all";
 }
 
 function supportsDirectSymbolLookup(filter?: string) {
@@ -1382,59 +1397,45 @@ function supportsDirectSymbolLookup(filter?: string) {
   return normalized === "STOCK" || normalized === "ETF";
 }
 
-function getPortfolioLabel(filter?: string) {
-  if (!filter) return "Multi-asset";
-  switch (normalizeAssetType(filter)) {
-    case "CRYPTO": return "Crypto";
-    case "STOCK": return "Stocks";
-    case "ETF": return "ETFs";
-    case "GOVERNMENT_BOND": return "Bonos Gobierno";
-    case "INDEX": return "Index";
-    default: return "Multi-asset";
-  }
+function portfolioTypeKey(filter?: string): AssetTypeKey | "multi" {
+  return assetTypeKey(filter) ?? "multi";
 }
 
 function getAssetTypeCard(filter: SelectorFilter) {
   switch (filter) {
     case "CRYPTO":
       return {
-        title: "Criptomonedas",
-        description: "Tokens, DeFi, Stablecoins",
+        key: "crypto" as const,
         badgeClassName: "bg-[#1b1511] text-[#f7931a]",
         icon: <CryptoAssetIcon className="h-5 w-5" />,
       };
     case "STOCK":
       return {
-        title: "Acciones",
-        description: "Mercado bursatil global",
+        key: "stock" as const,
         badgeClassName: "bg-[#101722] text-[#60a5fa]",
         icon: <StocksAssetIcon className="h-5 w-5" />,
       };
     case "ETF":
       return {
-        title: "ETFs / Fondos",
-        description: "Indices y fondos mutuos",
+        key: "etf" as const,
         badgeClassName: "bg-[#14132a] text-[#818cf8]",
         icon: <EtfAssetIcon className="h-5 w-5" />,
       };
     case "GOVERNMENT_BOND":
       return {
-        title: "Bonos Gobierno",
-        description: "CETES, UDIBONO, BONDM",
+        key: "bond" as const,
         badgeClassName: "bg-[#1a1712] text-[#e9b872]",
         icon: <BondAssetIcon className="h-5 w-5" />,
       };
     case "INDEX":
       return {
-        title: "Indices",
-        description: "Benchmarks y canastas de mercado",
+        key: "index" as const,
         badgeClassName: "bg-[#0f1d1b] text-[#34d399]",
         icon: <IndexAssetIcon className="h-5 w-5" />,
       };
     default:
       return {
-        title: "Activo",
-        description: "Selecciona la clase de activo.",
+        key: "all" as const,
         badgeClassName: "bg-[#14191f] text-white",
         icon: <IndexAssetIcon className="h-5 w-5" />,
       };

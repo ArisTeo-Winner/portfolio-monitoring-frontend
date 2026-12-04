@@ -2,27 +2,31 @@
 
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { registerUser } from "@/features/auth/api/register";
 import { useSlowConnectionHint } from "@/features/auth/hooks/use-slow-connection-hint";
 import { registerSchema } from "@/core/validation/schemas/auth.schemas";
-import { mapApiError, mapZodError } from "@/core/validation/error-mapper";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 
 type Props = {
   onRegistered: (email: string) => void;
 };
 
+// Labels live in `auth.register.rules.<key>`.
 const PASSWORD_RULES = [
-  { label: "Mínimo 8 caracteres", test: (value: string) => value.length >= 8 },
-  { label: "Una mayúscula", test: (value: string) => /[A-Z]/.test(value) },
-  { label: "Una minúscula", test: (value: string) => /[a-z]/.test(value) },
-  { label: "Un número", test: (value: string) => /[0-9]/.test(value) },
-  { label: "Un símbolo (@#$%^&+=!)", test: (value: string) => /[@#$%^&+=!]/.test(value) },
+  { key: "minLength", test: (value: string) => value.length >= 8 },
+  { key: "uppercase", test: (value: string) => /[A-Z]/.test(value) },
+  { key: "lowercase", test: (value: string) => /[a-z]/.test(value) },
+  { key: "number", test: (value: string) => /[0-9]/.test(value) },
+  { key: "symbol", test: (value: string) => /[@#$%^&+=!]/.test(value) },
 ] as const;
 
 export function RegisterForm({ onRegistered }: Props) {
+  const t = useTranslations("auth");
+  const errors = useErrorMessages();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
@@ -34,11 +38,12 @@ export function RegisterForm({ onRegistered }: Props) {
   const showSlowHint = useSlowConnectionHint(pending);
 
   const passwordChecks = useMemo(
-    () => PASSWORD_RULES.map((rule) => ({ label: rule.label, valid: rule.test(password) })),
-    [password],
+    () => PASSWORD_RULES.map((rule) => ({ key: rule.key, label: t(`register.rules.${rule.key}`), valid: rule.test(password) })),
+    [password, t],
   );
   const passwordScore = passwordChecks.filter((rule) => rule.valid).length;
   const strength = getPasswordStrength(password, passwordScore);
+  const strengthLabel = t(`register.strength.${strength.level}`);
   const disabled = useMemo(
     () => !firstName.trim() || !lastName.trim() || !username.trim() || !email.trim() || !password.trim() || pending,
     [email, firstName, lastName, password, pending, username],
@@ -57,7 +62,7 @@ export function RegisterForm({ onRegistered }: Props) {
     });
 
     if (!parsed.success) {
-      setError(mapZodError(parsed.error));
+      setError(errors.zod(parsed.error));
       return;
     }
 
@@ -67,7 +72,7 @@ export function RegisterForm({ onRegistered }: Props) {
       await registerUser(parsed.data);
       onRegistered(parsed.data.email);
     } catch (err) {
-      setError(mapApiError(err, "No fue posible crear la cuenta."));
+      setError(errors.api(err, t("register.error")));
     } finally {
       setPending(false);
     }
@@ -85,9 +90,9 @@ export function RegisterForm({ onRegistered }: Props) {
           hideLabel
           icon={<UserIcon />}
           inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-          label="Nombre"
+          label={t("fields.firstName")}
           onChange={(event) => setFirstName(event.target.value)}
-          placeholder="Nombre"
+          placeholder={t("fields.firstName")}
           value={firstName}
           wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
         />
@@ -95,9 +100,9 @@ export function RegisterForm({ onRegistered }: Props) {
           autoComplete="family-name"
           hideLabel
           inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-          label="Apellido"
+          label={t("fields.lastName")}
           onChange={(event) => setLastName(event.target.value)}
-          placeholder="Apellido"
+          placeholder={t("fields.lastName")}
           value={lastName}
           wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
         />
@@ -107,9 +112,9 @@ export function RegisterForm({ onRegistered }: Props) {
         hideLabel
         icon={<UserIcon />}
         inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-        label="Usuario"
+        label={t("fields.username")}
         onChange={(event) => setUsername(event.target.value)}
-        placeholder="nombre_usuario"
+        placeholder={t("fields.usernamePlaceholder")}
         value={username}
         wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
       />
@@ -118,9 +123,9 @@ export function RegisterForm({ onRegistered }: Props) {
         hideLabel
         icon={<MailIcon />}
         inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-        label="Correo"
+        label={t("fields.email")}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="tucorreo@ejemplo.com"
+        placeholder={t("fields.emailPlaceholder")}
         type="email"
         value={email}
         wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
@@ -131,7 +136,7 @@ export function RegisterForm({ onRegistered }: Props) {
           hideLabel
           icon={<LockIcon />}
           inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-          label="Contraseña"
+          label={t("fields.password")}
           onChange={(event) => setPassword(event.target.value)}
           placeholder=".............."
           type={showPassword ? "text" : "password"}
@@ -145,20 +150,20 @@ export function RegisterForm({ onRegistered }: Props) {
             suppressHydrationWarning
             type="button"
           >
-            {showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+            {showPassword ? t("fields.hidePassword") : t("fields.showPassword")}
           </button>
-          <span className={strength.badgeClass}>{strength.label}</span>
+          <span className={strength.badgeClass}>{strengthLabel}</span>
         </div>
         <div className="rounded-xl border border-[#232831] bg-[#11151b] px-3 py-2 shadow-none md:rounded-[1rem] md:px-4 md:py-3 md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)]">
           <div className="h-1 overflow-hidden rounded-full bg-[#1b2028] md:h-1.5">
             <div className={strength.barClass} style={{ width: `${strength.width}%` }} />
           </div>
           <p className="mt-2 text-[0.6875rem] leading-4 text-[#727986] md:mt-3 md:text-xs md:leading-5">
-            Usa mayúscula, minúscula, número y símbolo.
+            {t("register.passwordHint")}
           </p>
           <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2 md:mt-3 md:gap-2">
             {passwordChecks.map((rule) => (
-              <div className="flex items-center gap-2 text-[0.6875rem] md:gap-2.5 md:text-xs" key={rule.label}>
+              <div className="flex items-center gap-2 text-[0.6875rem] md:gap-2.5 md:text-xs" key={rule.key}>
                 <span
                   className={
                     rule.valid
@@ -181,12 +186,12 @@ export function RegisterForm({ onRegistered }: Props) {
         icon={<ArrowRightIcon />}
         type="submit"
       >
-        {pending ? "Creando cuenta..." : "Crear cuenta"}
+        {pending ? t("register.submitting") : t("register.submit")}
       </Button>
       {showSlowHint ? (
         <p className="flex items-center justify-center gap-2 text-center text-[0.75rem] font-medium text-[#8896a8]" role="status">
           <SpinnerIcon />
-          Conectando con el servidor… la primera vez puede tardar unos segundos.
+          {t("slowConnection")}
         </p>
       ) : null}
     </form>
@@ -196,7 +201,7 @@ export function RegisterForm({ onRegistered }: Props) {
 function getPasswordStrength(password: string, score: number) {
   if (!password) {
     return {
-      label: "Pendiente",
+      level: "pending" as const,
       width: 0,
       barClass: "h-full rounded-full bg-[#2d333d] transition-all",
       badgeClass: "rounded-full bg-[#1a1f27] px-3 py-1 text-[11px] font-semibold text-[#8b92a0]",
@@ -205,7 +210,7 @@ function getPasswordStrength(password: string, score: number) {
 
   if (score <= 2) {
     return {
-      label: "Débil",
+      level: "weak" as const,
       width: 33,
       barClass: "h-full rounded-full bg-[#ef4444] transition-all",
       badgeClass: "rounded-full bg-[#31151b] px-3 py-1 text-[11px] font-semibold text-[#ff8ea5]",
@@ -214,7 +219,7 @@ function getPasswordStrength(password: string, score: number) {
 
   if (score <= 4) {
     return {
-      label: "Media",
+      level: "medium" as const,
       width: 66,
       barClass: "h-full rounded-full bg-[#f59e0b] transition-all",
       badgeClass: "rounded-full bg-[#35260f] px-3 py-1 text-[11px] font-semibold text-[#f9c46b]",
@@ -222,7 +227,7 @@ function getPasswordStrength(password: string, score: number) {
   }
 
     return {
-      label: "Fuerte",
+      level: "strong" as const,
       width: 100,
       barClass: "h-full rounded-full bg-[#19c37d] transition-all",
       badgeClass: "rounded-full bg-[#153225] px-3 py-1 text-[11px] font-semibold text-[#66f0b1]",

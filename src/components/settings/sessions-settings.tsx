@@ -2,6 +2,8 @@
 
 import { MonitorSmartphone, ShieldX } from "lucide-react";
 import { useEffect, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProblemAlert } from "@/components/ui/problem-alert";
@@ -13,6 +15,9 @@ import { settingsDensity } from "@/features/settings/ui/settings-density";
 import type { SessionSettings } from "@/features/settings/types/settings.types";
 
 export function SessionsSettings() {
+  const t = useTranslations("settings.sessions");
+  const errorMessages = useErrorMessages();
+  const formatDate = useSessionDateFormatter();
   const [sessions, setSessions] = useState<SessionSettings[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +32,7 @@ export function SessionsSettings() {
         if (active) setSessions(items.filter((session) => session.id));
       })
       .catch((requestError) =>
-        setError(requestError instanceof Error ? requestError.message : "No se pudieron cargar las sesiones."),
+        setError(errorMessages.api(requestError, t("loadFailed"))),
       )
       .finally(() => {
         if (active) setLoading(false);
@@ -36,7 +41,7 @@ export function SessionsSettings() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [errorMessages, t]);
 
   async function confirmRevoke() {
     if (!pendingSession) return;
@@ -49,7 +54,7 @@ export function SessionsSettings() {
       setSessions((current) => current.filter((session) => session.id !== pendingSession.id));
       setPendingSession(null);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "No se pudo revocar la sesión.");
+      setError(errorMessages.api(requestError, t("revokeFailed")));
     } finally {
       setRevoking(false);
     }
@@ -60,8 +65,8 @@ export function SessionsSettings() {
       <SettingsCard className={settingsDensity.contentCard} data-testid="settings-card-sessions">
         <SettingsHeader
           className={settingsDensity.contentHeader}
-          title="Gestion de sesiones"
-          description="Dispositivos con acceso activo a tu portfolio tracker."
+          title={t("title")}
+          description={t("description")}
           icon={<MonitorSmartphone className="shrink-0 text-blue-400" size={18} />}
         />
 
@@ -75,7 +80,7 @@ export function SessionsSettings() {
         <div className={`${settingsDensity.repeatedList} lg:hidden`} data-testid="sessions-mobile-list">
           {loading ? <SessionSkeleton /> : null}
           {!loading && sessions.length === 0 ? (
-            <p className="text-sm text-neutral-400">No active sessions reported.</p>
+            <p className="text-sm text-neutral-400">{t("empty")}</p>
           ) : null}
           {sessions.map((session) => (
             <article
@@ -90,15 +95,15 @@ export function SessionsSettings() {
                 </div>
                 {session.current ? (
                   <Badge className={settingsDensity.sessionBadge} tone="success">
-                    Current
+                    {t("current")}
                   </Badge>
                 ) : (
-                  <Badge className={settingsDensity.sessionBadge}>Active</Badge>
+                  <Badge className={settingsDensity.sessionBadge}>{t("active")}</Badge>
                 )}
               </div>
               <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3">
-                <Metric label="Created" value={formatDate(session.createdAt)} />
-                <Metric label="Last Active" value={formatDate(session.lastActiveAt)} />
+                <Metric label={t("created")} value={formatDate(session.createdAt)} />
+                <Metric label={t("lastActive")} value={formatDate(session.lastActiveAt)} />
               </div>
               <Button
                 block
@@ -109,7 +114,7 @@ export function SessionsSettings() {
                 type="button"
                 variant="danger"
               >
-                Revoke
+                {t("revoke")}
               </Button>
             </article>
           ))}
@@ -120,22 +125,22 @@ export function SessionsSettings() {
           <Table>
             <THead>
               <TR>
-                <TH>Device</TH>
-                <TH>IP</TH>
-                <TH>Created</TH>
-                <TH>Last Active</TH>
-                <TH className="text-right">Revoke</TH>
+                <TH>{t("device")}</TH>
+                <TH>{t("ip")}</TH>
+                <TH>{t("created")}</TH>
+                <TH>{t("lastActive")}</TH>
+                <TH className="text-right">{t("revoke")}</TH>
               </TR>
             </THead>
             <TBody>
               {loading ? (
                 <TR>
-                  <TD colSpan={5}>Loading sessions...</TD>
+                  <TD colSpan={5}>{t("loading")}</TD>
                 </TR>
               ) : null}
               {!loading && sessions.length === 0 ? (
                 <TR>
-                  <TD colSpan={5}>No active sessions reported.</TD>
+                  <TD colSpan={5}>{t("empty")}</TD>
                 </TR>
               ) : null}
               {sessions.map((session) => (
@@ -148,7 +153,7 @@ export function SessionsSettings() {
                       <span>
                         <span className="block font-semibold text-neutral-50">{session.device}</span>
                         {session.current ? (
-                          <span className="text-xs text-emerald-400">Current session</span>
+                          <span className="text-xs text-emerald-400">{t("currentSession")}</span>
                         ) : null}
                       </span>
                     </div>
@@ -164,7 +169,7 @@ export function SessionsSettings() {
                       type="button"
                       variant="danger"
                     >
-                      Revoke
+                      {t("revoke")}
                     </Button>
                   </TD>
                 </TR>
@@ -176,19 +181,18 @@ export function SessionsSettings() {
 
       <ConfirmDialog
         body={
-          <>
-            Revoke access for{" "}
-            <span className="font-semibold text-neutral-100">{pendingSession?.device}</span>. This action cannot be
-            undone.
-          </>
+          t.rich("revokeBody", {
+            device: pendingSession?.device ?? "",
+            b: (chunks) => <span className="font-semibold text-neutral-100">{chunks}</span>,
+          })
         }
-        confirmLabel="Revoke"
+        confirmLabel={t("revoke")}
         confirmVariant="danger"
         isOpen={Boolean(pendingSession)}
         onClose={() => setPendingSession(null)}
         onConfirm={confirmRevoke}
         pending={revoking}
-        title="Revoke session"
+        title={t("revokeTitle")}
       />
     </div>
   );
@@ -204,19 +208,19 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 function SessionSkeleton() {
+  const t = useTranslations("settings.sessions");
   return (
     <div className="rounded-2xl border border-neutral-800 bg-neutral-950 p-4 text-sm text-neutral-400">
-      Loading sessions...
+      {t("loading")}
     </div>
   );
 }
 
-function formatDate(value?: string) {
-  if (!value) return "Not available";
-  return new Intl.DateTimeFormat("en-US", {
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    month: "short",
-  }).format(new Date(value));
+function useSessionDateFormatter() {
+  const format = useFormatter();
+  const t = useTranslations("settings");
+  return (value?: string) =>
+    value
+      ? format.dateTime(new Date(value), { day: "numeric", hour: "numeric", minute: "2-digit", month: "short" })
+      : t("notAvailable");
 }

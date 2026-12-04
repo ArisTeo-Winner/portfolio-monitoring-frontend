@@ -3,6 +3,7 @@
 import { AreaSeries, ColorType, CrosshairMode, createChart } from "lightweight-charts";
 import type { IChartApi, ISeriesApi, UTCTimestamp } from "lightweight-charts";
 import { useEffect, useMemo, useRef } from "react";
+import { useTranslations } from "next-intl";
 import { tokens } from "@/lib/design-tokens";
 import type { PortfolioDataPoint } from "../types";
 
@@ -15,6 +16,7 @@ type Props = {
 };
 
 export function PortfolioChart({ data, loading = false }: Props) {
+  const t = useTranslations("charts");
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
   const seriesRef = useRef<ISeriesApi<"Area"> | null>(null);
@@ -118,7 +120,7 @@ export function PortfolioChart({ data, loading = false }: Props) {
   if (data.length === 0) {
     return (
       <div className="flex h-[220px] items-center justify-center rounded-xl bg-fintech-deep md:h-[260px] lg:h-[320px]">
-        <p className="text-[0.82rem] text-fintech-muted">Sin datos historicos disponibles.</p>
+        <p className="text-[0.82rem] text-fintech-muted">{t("noHistory")}</p>
       </div>
     );
   }

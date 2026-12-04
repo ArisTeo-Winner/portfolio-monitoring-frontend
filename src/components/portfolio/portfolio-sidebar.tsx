@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import type { SidebarGroup } from "@/components/portfolio/portfolio-sidebar-data";
 import { formatDisplayMoney } from "@/lib/utils/currency";
 
@@ -25,6 +26,7 @@ export function PortfolioSidebar({
   onSetDefault: (assetType: string) => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("portfolio.sidebar");
 
   return (
     <aside className="w-full lg:sticky lg:top-[6.5rem] lg:self-start">
@@ -35,7 +37,7 @@ export function PortfolioSidebar({
               <GridIcon className="h-4.5 w-4.5 max-sm:h-4 max-sm:w-4" />
             </span>
             <div>
-              <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#71819b] max-sm:text-[0.68rem] max-sm:tracking-[0.18em]">Resumen</p>
+              <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#71819b] max-sm:text-[0.68rem] max-sm:tracking-[0.18em]">{t("summary")}</p>
               <p className="mt-1 text-[1rem] font-semibold tracking-[-0.03em] text-white max-sm:text-[1.35rem]">{totalValueLabel}</p>
             </div>
           </div>
@@ -56,15 +58,15 @@ export function PortfolioSidebar({
                 <PulseIcon className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-[0.95rem] font-semibold text-white">Resumen</p>
-                <p className="mt-1 text-[0.78rem] text-[#7f8aa3]">Vista consolidada de tu portafolio</p>
+                <p className="text-[0.95rem] font-semibold text-white">{t("summary")}</p>
+                <p className="mt-1 text-[0.78rem] text-[#7f8aa3]">{t("summaryHint")}</p>
               </div>
             </div>
           </button>
 
           <div>
             <div className="mb-3 flex items-center justify-between px-1 max-sm:mb-2">
-              <p className="text-[0.76rem] font-medium uppercase tracking-[0.18em] text-[#71819b] max-sm:text-[0.68rem] max-sm:tracking-[0.16em]">Mis portfolios</p>
+              <p className="text-[0.76rem] font-medium uppercase tracking-[0.18em] text-[#71819b] max-sm:text-[0.68rem] max-sm:tracking-[0.16em]">{t("myPortfolios")}</p>
               <span className="rounded-full bg-[#15181e] px-2.5 py-1 text-[0.72rem] font-semibold text-[#d7dfeb] shadow-[0_10px_24px_rgba(0,0,0,0.16)] max-sm:px-2 max-sm:py-0.5 max-sm:text-[0.68rem]">
                 {groups.length}
               </span>
@@ -90,8 +92,8 @@ export function PortfolioSidebar({
                 })
               ) : (
                 <div className="rounded-[1rem] bg-[#12151a] px-4 py-5 text-center shadow-[0_18px_36px_rgba(0,0,0,0.16)]">
-                  <p className="text-[0.86rem] font-semibold text-white">Aún no hay portfolios activos</p>
-                  <p className="mt-1.5 text-[0.76rem] leading-6 text-[#7f8aa3]">Registra una primera transacción para empezar a construirlos.</p>
+                  <p className="text-[0.86rem] font-semibold text-white">{t("emptyTitle")}</p>
+                  <p className="mt-1.5 text-[0.76rem] leading-6 text-[#7f8aa3]">{t("emptyBody")}</p>
                 </div>
               )}
             </div>
@@ -103,7 +105,7 @@ export function PortfolioSidebar({
             type="button"
           >
             <PlusIcon className="h-4 w-4" />
-            Crear portfolio
+            {t("create")}
           </button>
         </div>
       </div>
@@ -130,6 +132,8 @@ function PortfolioSidebarItem({
   onRemove: () => void;
   onSetDefault: () => void;
 }) {
+  const t = useTranslations("portfolio.sidebar");
+  const tc = useTranslations("common");
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -169,13 +173,13 @@ function PortfolioSidebarItem({
               <p className="truncate text-[0.9rem] font-semibold text-white">{group.label}</p>
               {isDefault && (
                 <span className="shrink-0 rounded-full bg-[#1e2d4a] px-1.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-[#3b82f6]">
-                  Default
+                  {t("defaultBadge")}
                 </span>
               )}
             </div>
             <p className="mt-1 text-[0.76rem] text-[#7f8aa3] max-sm:mt-0.5">{formatDisplayMoney(group.totalValue, group.displayCurrency)}</p>
             <div className="mt-1 flex items-center justify-between max-sm:hidden">
-              <p className="text-[0.72rem] text-[#5f6d82]">{group.entryCount} activos</p>
+              <p className="text-[0.72rem] text-[#5f6d82]">{t("assetCount", { count: group.entryCount })}</p>
               <p className={`text-[0.74rem] font-semibold ${group.changePercent >= 0 ? "text-[#17c784]" : "text-[#ff6b6b]"}`}>
                 {group.changePercent >= 0 ? "+" : ""}
                 {group.changePercent.toFixed(2)}%
@@ -187,7 +191,7 @@ function PortfolioSidebarItem({
 
       {/* ··· menu button */}
       <button
-        aria-label="Opciones"
+        aria-label={t("options")}
         className="absolute right-2 top-1/2 -translate-y-1/2 flex h-7 w-7 items-center justify-center rounded-lg text-[#5f6d82] opacity-0 transition hover:bg-[#1b2130] hover:text-white group-hover:opacity-100"
         onClick={handleMenuToggle}
         type="button"
@@ -199,7 +203,7 @@ function PortfolioSidebarItem({
       {menuOpen && (
         <>
           <button
-            aria-label="Cerrar menu"
+            aria-label={t("closeMenu")}
             className="fixed inset-0 z-10"
             onClick={() => setMenuOpen(false)}
             type="button"
@@ -208,15 +212,15 @@ function PortfolioSidebarItem({
             ref={menuRef}
             className="absolute right-1 top-full z-20 mt-1 min-w-[11rem] overflow-hidden rounded-[0.85rem] border border-[#1f2430] bg-[#111317] py-1 shadow-[0_20px_50px_rgba(0,0,0,0.5)]"
           >
-            <ContextMenuItem icon={<EditIcon />} label="Editar" onClick={() => handleAction(onEdit)} />
+            <ContextMenuItem icon={<EditIcon />} label={tc("edit")} onClick={() => handleAction(onEdit)} />
             <ContextMenuItem
               icon={<StarIcon filled={isDefault} />}
-              label={isDefault ? "Es el default" : "Set as default"}
+              label={isDefault ? t("isDefault") : t("setDefault")}
               onClick={() => handleAction(onSetDefault)}
               muted={isDefault}
             />
             <div className="my-1 border-t border-[#1a1f29]" />
-            <ContextMenuItem danger icon={<TrashIcon />} label="Eliminar" onClick={() => handleAction(onRemove)} />
+            <ContextMenuItem danger icon={<TrashIcon />} label={tc("delete")} onClick={() => handleAction(onRemove)} />
           </div>
         </>
       )}

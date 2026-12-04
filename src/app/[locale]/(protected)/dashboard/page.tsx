@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PortfolioHoldingsOverview } from "@/components/portfolio/portfolio-holdings-overview";
 import { fetchCoinGeckoCryptoLogoMap, readCoinGeckoCryptoLogoMap } from "@/features/assets/lib/coingecko-crypto-logos";
@@ -22,6 +23,8 @@ const DISTRIBUTION_COLORS = ["#f7931a", "#5b8ff9", "#22c55e", "#a855f7", "#14b8a
 type BackendHealthState = "idle" | "checking" | "up" | "slow" | "unreachable";
 
 export default function DashboardPage() {
+  const t = useTranslations("dashboard");
+  const tHoldings = useTranslations("holdings");
   const [entries, setEntries] = useState<PortfolioEntry[]>([]);
   const [transactions, setTransactions] = useState<TransactionResponse[]>([]);
   const [usdMxnRate, setUsdMxnRate] = useState<number | null>(null);
@@ -51,11 +54,11 @@ export default function DashboardPage() {
       setUsdMxnRate(fxRate);
       setLogoRegistry(readAssetLogoRegistry());
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No fue posible cargar el dashboard.");
+      setError(err instanceof ApiError ? err.message : t("loadError"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const timeoutId = window.setTimeout(() => {
@@ -112,6 +115,12 @@ export default function DashboardPage() {
   const totalProfit = totalReturn ? totalReturn.totalReturn : entriesUnrealized;
   const totalInvested = totalReturn ? totalReturn.costBasis : entriesInvested;
   const changePercent = totalReturn ? totalReturn.totalReturnPercent : entriesInvested > 0 ? (entriesUnrealized / entriesInvested) * 100 : 0;
+  // Each label names the figure actually shown (glossary FT-03, same rule as
+  // holdings-chart): with the summary it is fin.return.total over
+  // fin.invested.cumulative; on the fallback it is fin.pnl.unrealized over
+  // fin.costBasis.open.
+  const profitLabel = totalReturn ? tHoldings("totalReturn") : tHoldings("unrealizedPnl");
+  const investedLabel = totalReturn ? tHoldings("totalInvested") : tHoldings("openCostBasis");
   const entryCount = entries.length;
 
   const btcEntry = useMemo(
@@ -162,10 +171,8 @@ export default function DashboardPage() {
         <>
           <section className="hidden flex-col gap-4 sm:flex lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <h1 className="text-[2.35rem] font-semibold tracking-[-0.05em] text-white">Hola, Inversor</h1>
-              <p className="mt-2 text-[0.98rem] text-[#7f8aa3]">
-                Aquí está el resumen de tu patrimonio neto al día de hoy.
-              </p>
+              <h1 className="text-[2.35rem] font-semibold tracking-[-0.05em] text-white">{t("greeting")}</h1>
+              <p className="mt-2 text-[0.98rem] text-[#7f8aa3]">{t("subtitle")}</p>
             </div>
             <button
               className="inline-flex rounded-[1rem] bg-[#151920] px-5 py-3 text-[0.94rem] font-semibold text-white shadow-[0_16px_38px_rgba(0,0,0,0.2)] transition hover:bg-[#1a1f29]"
@@ -174,13 +181,14 @@ export default function DashboardPage() {
               }}
               type="button"
             >
-              Generar Reporte
+              {t("generateReport")}
             </button>
           </section>
 
           <DashboardMobileSummary
             changePercent={changePercent}
             displayCurrency={displayCurrency}
+            profitLabel={profitLabel}
             totalProfit={totalProfit}
             totalValueLabel={totalValueLabel}
           />
@@ -189,21 +197,21 @@ export default function DashboardPage() {
             <DashboardStatCard
               accent="neutral"
               icon={<WalletIcon className="h-12 w-12" />}
-              label="Balance neto"
-              subtitle={btcEquivalent > 0 ? `~ ${btcEquivalent.toFixed(3)} BTC` : "Sin referencia BTC"}
+              label={t("netBalance")}
+              subtitle={btcEquivalent > 0 ? t("btcEquivalent", { amount: btcEquivalent.toFixed(3) }) : t("noBtcReference")}
               value={totalValueLabel}
             />
             <DashboardStatCard
               accent="neutral"
               icon={<CapitalIcon className="h-12 w-12" />}
-              label="Capital invertido"
-              subtitle={`${entryCount} ${entryCount === 1 ? "activo" : "activos"} en cartera`}
+              label={investedLabel}
+              subtitle={t("assetCount", { count: entryCount })}
               value={formatDisplayMoney(totalInvested, displayCurrency)}
             />
             <DashboardStatCard
               accent={totalProfit >= 0 ? "emerald" : "rose"}
               icon={<PulseIcon className="h-12 w-12" />}
-              label="Rendimiento total"
+              label={profitLabel}
               subtitle={`${changePercent >= 0 ? "+" : ""}${changePercent.toFixed(2)}%`}
               value={formatSignedDisplayMoney(totalProfit, displayCurrency)}
             />
@@ -239,33 +247,36 @@ export default function DashboardPage() {
 function DashboardMobileSummary({
   changePercent,
   displayCurrency,
+  profitLabel,
   totalProfit,
   totalValueLabel,
 }: {
   changePercent: number;
   displayCurrency: string;
+  profitLabel: string;
   totalProfit: number;
   totalValueLabel: string;
 }) {
+  const t = useTranslations("dashboard");
   const positive = totalProfit >= 0;
+  const percentLabel = `${changePercent >= 0 ? "+" : ""}${changePercent.toFixed(2)}%`;
 
   return (
     <section className="rounded-lg bg-[#111317] px-4 py-4 sm:hidden">
-      <p className="text-[0.68rem] font-medium uppercase tracking-[0.16em] text-[#71819b]">Balance neto</p>
+      <p className="text-[0.68rem] font-medium uppercase tracking-[0.16em] text-[#71819b]">{t("netBalance")}</p>
       <p className="mt-2 text-[1.375rem] font-semibold leading-tight text-white">{totalValueLabel}</p>
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
         <span className={`text-[0.875rem] font-semibold ${positive ? "text-[#17c784]" : "text-[#ea3943]"}`}>
-          {formatSignedDisplayMoney(totalProfit, displayCurrency)} ({changePercent >= 0 ? "+" : ""}{changePercent.toFixed(2)}%)
+          {formatSignedDisplayMoney(totalProfit, displayCurrency)} ({percentLabel})
         </span>
-        <span className="text-[0.75rem] font-medium text-[#8a94a6]">
-          Rendimiento histórico
-        </span>
+        <span className="text-[0.75rem] font-medium text-[#8a94a6]">{profitLabel}</span>
       </div>
     </section>
   );
 }
 
 function DashboardWarmupNotice({ active }: { active: boolean }) {
+  const t = useTranslations("dashboard.warmup");
   const [healthState, setHealthState] = useState<BackendHealthState>("idle");
   const [showNotice, setShowNotice] = useState(false);
 
@@ -331,17 +342,14 @@ function DashboardWarmupNotice({ active }: { active: boolean }) {
     return null;
   }
 
-  const statusLabel =
-    healthState === "unreachable" ? "Verificando backend..." : "Backend iniciando...";
+  const statusLabel = healthState === "unreachable" ? t("checking") : t("starting");
 
   return (
     <section className="rounded-[1.1rem] border border-[#1c2a24] bg-[#0f1714] px-5 py-4 shadow-[0_18px_44px_rgba(0,0,0,0.18)]">
       <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[#5fdda5]">Version demo</p>
-          <p className="mt-1 text-[0.9rem] leading-6 text-[#b7c7c0]">
-            El backend puede tardar unos segundos en responder tras periodos de inactividad.
-          </p>
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.18em] text-[#5fdda5]">{t("eyebrow")}</p>
+          <p className="mt-1 text-[0.9rem] leading-6 text-[#b7c7c0]">{t("body")}</p>
         </div>
         <span className="inline-flex w-fit rounded-full bg-[#11211b] px-3 py-1 text-[0.76rem] font-medium text-[#8ec8ae]">
           {statusLabel}
@@ -379,10 +387,11 @@ function DashboardLoadingState() {
 }
 
 function DashboardErrorState({ message }: { message: string }) {
+  const t = useTranslations("dashboard.error");
   return (
     <section className="rounded-[1.4rem] bg-[#111317] px-6 py-10 shadow-[0_30px_84px_rgba(0,0,0,0.32)]">
-      <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#ff6b6b]">Dashboard unavailable</p>
-      <h2 className="mt-3 text-[1.45rem] font-semibold tracking-[-0.04em] text-white">No fue posible cargar la vista global</h2>
+      <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#ff6b6b]">{t("eyebrow")}</p>
+      <h2 className="mt-3 text-[1.45rem] font-semibold tracking-[-0.04em] text-white">{t("title")}</h2>
       <p className="mt-2 max-w-[44rem] text-[0.92rem] leading-7 text-[#7f8aa3]">{message}</p>
     </section>
   );
@@ -428,13 +437,14 @@ function DashboardBestAssetCard({
   asset?: PortfolioEntry;
   logoUrl: string | null;
 }) {
+  const t = useTranslations("dashboard");
   if (!asset) {
     return (
       <section className="rounded-[1.4rem] bg-[#111317] px-6 py-6 shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
-        <p className="text-[0.8rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">Mejor activo</p>
+        <p className="text-[0.8rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("bestAsset")}</p>
         <p className="mt-4 text-[1.8rem] font-semibold tracking-[-0.05em] text-white">--</p>
         <span className="mt-4 inline-flex rounded-[0.7rem] bg-[#13161c] px-2.5 py-1 text-[0.8rem] font-semibold text-[#8a94a6]">
-          Sin datos
+          {t("noData")}
         </span>
       </section>
     );
@@ -448,7 +458,7 @@ function DashboardBestAssetCard({
       <div className="pointer-events-none absolute right-5 top-5 text-[#f59e0b]/18">
         <FlameIcon className="h-12 w-12" />
       </div>
-      <p className="text-[0.8rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">Mejor activo</p>
+      <p className="text-[0.8rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("bestAsset")}</p>
       <div className="mt-4 flex items-center gap-3">
         <AssetAvatar logoUrl={logoUrl} symbol={asset.assetSymbol} />
         <div>
@@ -469,10 +479,11 @@ function DashboardDistributionCard({
   distribution: Array<{ symbol: string; label: string; share: number; color: string }>;
   totalAssets: number;
 }) {
+  const t = useTranslations("dashboard.distribution");
   return (
     <section className="rounded-lg bg-[#111317] p-4 shadow-none sm:rounded-[1.4rem] sm:px-6 sm:py-6 sm:shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
       <div className="flex items-center justify-between">
-        <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">Distribución</h2>
+        <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">{t("title")}</h2>
         <ClockIcon className="h-5 w-5 text-[#8a94a6]" />
       </div>
 
@@ -495,7 +506,7 @@ function DashboardDistributionCard({
         </>
       ) : (
         <div className="flex min-h-[18rem] items-center justify-center text-center text-[0.9rem] text-[#7f8aa3]">
-          No hay activos suficientes para construir la distribución.
+          {t("empty")}
         </div>
       )}
     </section>
@@ -511,11 +522,12 @@ function DashboardTopHoldingsCard({
   logoRegistry: AssetLogoRegistry;
   cryptoLogoMap: Record<string, string>;
 }) {
+  const t = useTranslations("dashboard.topHoldings");
   const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
   return (
     <section className="overflow-hidden rounded-lg bg-[#111317] shadow-none sm:rounded-[1.4rem] sm:shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
       <div className="flex items-center justify-between border-b border-white/5 px-4 py-3 sm:border-[#171b22] sm:px-6 sm:py-5">
-        <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">Principales Activos</h2>
+        <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">{t("title")}</h2>
         <TrendMiniIcon className="h-5 w-5 text-[#8a94a6]" />
       </div>
 
@@ -554,7 +566,7 @@ function DashboardTopHoldingsCard({
           })}
         </div>
       ) : (
-        <DashboardEmptyState description="Aún no hay activos en cartera para mostrar." title="Sin activos en cartera" />
+        <DashboardEmptyState description={t("emptyDescription")} title={t("emptyTitle")} />
       )}
     </section>
   );
@@ -569,12 +581,13 @@ function DashboardActivityCard({
   logoRegistry: AssetLogoRegistry;
   cryptoLogoMap: Record<string, string>;
 }) {
+  const t = useTranslations("dashboard.activity");
   return (
     <section className="overflow-hidden rounded-lg bg-[#111317] shadow-none sm:rounded-[1.4rem] sm:shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
       <div className="flex items-center justify-between border-b border-white/5 px-4 py-3 sm:border-[#171b22] sm:px-6 sm:py-5">
-        <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">Actividad Reciente</h2>
+        <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">{t("title")}</h2>
         <Link className="text-[0.75rem] font-semibold text-[#17c784] transition hover:text-[#33e09b] sm:text-[0.92rem]" href="/transactions">
-          Ver todas {"->"}
+          {t("viewAll")}
         </Link>
       </div>
 
@@ -594,9 +607,11 @@ function DashboardActivityCard({
                   </span>
                   <div className="min-w-0">
                     <p className="truncate text-[0.875rem] font-semibold text-white sm:text-[1rem]">
-                      {isSell ? "Venta" : "Compra"} de {getAssetDisplayName(transaction.assetSymbol)}
+                      {t("trade", { type: isSell ? "sell" : "buy", asset: getAssetDisplayName(transaction.assetSymbol) })}
                     </p>
-                    <p className="mt-0.5 text-[0.6875rem] text-[#7f8aa3] sm:mt-1 sm:text-[0.82rem]">{formatActivityMeta(transaction)}</p>
+                    <p className="mt-0.5 text-[0.6875rem] text-[#7f8aa3] sm:mt-1 sm:text-[0.82rem]">
+                      {formatActivityMeta(transaction, t("noNote"))}
+                    </p>
                   </div>
                 </div>
 
@@ -614,7 +629,7 @@ function DashboardActivityCard({
           })}
         </div>
       ) : (
-        <DashboardEmptyState description="Las operaciones nuevas aparecerán aquí automáticamente." title="Sin actividad reciente" />
+        <DashboardEmptyState description={t("emptyDescription")} title={t("emptyTitle")} />
       )}
     </section>
   );
@@ -637,6 +652,7 @@ function DistributionDonut({
   assetCount: number;
   segments: Array<{ symbol: string; label: string; share: number; color: string }>;
 }) {
+  const t = useTranslations("dashboard.distribution");
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
   const renderedSegments = segments.reduce<
@@ -682,7 +698,7 @@ function DistributionDonut({
 
       <div className="absolute text-center">
         <p className="text-[1.375rem] font-semibold text-white sm:text-[2rem] sm:tracking-[-0.05em]">{assetCount}</p>
-        <p className="mt-0.5 text-[0.75rem] text-[#7f8aa3] sm:mt-1 sm:text-[0.86rem]">Activos</p>
+        <p className="mt-0.5 text-[0.75rem] text-[#7f8aa3] sm:mt-1 sm:text-[0.86rem]">{t("assets")}</p>
       </div>
     </div>
   );
@@ -718,8 +734,8 @@ function resolveAssetLogo(
 }
 
 
-function formatActivityMeta(transaction: TransactionResponse) {
-  const exchange = transaction.notes?.trim() ? transaction.notes : "Sin nota";
+function formatActivityMeta(transaction: TransactionResponse, noNoteLabel: string) {
+  const exchange = transaction.notes?.trim() ? transaction.notes : noNoteLabel;
   // ADR fecha de operación: show the operation date from the binomial
   // (localExecutionTime + plaza), not transactionDate in the browser zone.
   const { dateLabel, zoneTag } = formatTradeDate(transaction);

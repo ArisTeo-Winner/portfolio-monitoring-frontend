@@ -23,10 +23,9 @@ export async function login(payload: LoginPayload): Promise<string> {
     if (response.status === 429) {
       const retryAfter = response.headers.get("Retry-After");
       const wait = retryAfter ? Number(retryAfter) : undefined;
-      const message = wait
-        ? `Demasiados intentos. Espera ${wait} segundos e intenta de nuevo.`
-        : localizedErrorMessage(429);
-      throw new ApiError(429, message, body ?? undefined);
+      const seconds = wait && Number.isFinite(wait) ? wait : undefined;
+      // The UI words the wait from `retryAfterSeconds` (errors.tooManyAttempts).
+      throw new ApiError(429, localizedErrorMessage(429), body ?? undefined, seconds);
     }
 
     throw new ApiError(response.status, localizedErrorMessage(response.status), body ?? undefined);

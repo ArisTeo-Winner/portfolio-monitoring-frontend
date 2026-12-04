@@ -1,4 +1,5 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { renderWithIntl } from "@/test/intl";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import { LoginForm } from "../login-form";
@@ -56,27 +57,27 @@ beforeEach(() => {
 
 describe("LoginForm – initial render", () => {
   it("renders the email input", () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     expect(getEmailInput()).toBeInTheDocument();
   });
 
   it("renders the password input", () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     expect(getPasswordInput()).toBeInTheDocument();
   });
 
   it("renders the Acceder submit button", () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     expect(screen.getByTestId("submit-login")).toBeInTheDocument();
   });
 
   it("submit button is disabled when both fields are empty", () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     expect(screen.getByTestId("submit-login")).toBeDisabled();
   });
 
   it("pre-fills the email field from the initialEmail prop", () => {
-    render(<LoginForm initialEmail="user@example.com" />);
+    renderWithIntl(<LoginForm initialEmail="user@example.com" />);
     expect(getEmailInput()).toHaveValue("user@example.com");
   });
 });
@@ -84,7 +85,7 @@ describe("LoginForm – initial render", () => {
 describe("LoginForm – field interaction", () => {
   it("enables the submit button once both fields are filled", async () => {
     const user = userEvent.setup();
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await user.type(getEmailInput(), "user@example.com");
     await user.type(getPasswordInput(), "secret");
     expect(screen.getByTestId("submit-login")).toBeEnabled();
@@ -92,14 +93,14 @@ describe("LoginForm – field interaction", () => {
 
   it("keeps submit disabled when only the email is filled", async () => {
     const user = userEvent.setup();
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await user.type(getEmailInput(), "user@example.com");
     expect(screen.getByTestId("submit-login")).toBeDisabled();
   });
 
   it("toggles password visibility with the show/hide button", async () => {
     const user = userEvent.setup();
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     expect(getPasswordInput()).toHaveAttribute("type", "password");
     await user.click(screen.getByRole("button", { name: /mostrar/i }));
     expect(getPasswordInput()).toHaveAttribute("type", "text");
@@ -110,7 +111,7 @@ describe("LoginForm – field interaction", () => {
 
 describe("LoginForm – client-side validation", () => {
   it("shows a Zod error for an invalid email without calling login()", async () => {
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit("not-an-email", "Password1!");
 
     await waitFor(() => {
@@ -123,7 +124,7 @@ describe("LoginForm – client-side validation", () => {
 describe("LoginForm – successful login", () => {
   it("calls login() with the trimmed email and password", async () => {
     mockedLogin.mockResolvedValue("access-token");
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit("user@example.com", "Password1!");
 
     await waitFor(() =>
@@ -136,7 +137,7 @@ describe("LoginForm – successful login", () => {
 
   it("calls persistSession with the returned access token", async () => {
     mockedLogin.mockResolvedValue("access-token");
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit("user@example.com", "Password1!");
 
     await waitFor(() =>
@@ -146,7 +147,7 @@ describe("LoginForm – successful login", () => {
 
   it("navigates to /portfolio after a successful login", async () => {
     mockedLogin.mockResolvedValue("access-token");
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit("user@example.com", "Password1!");
 
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/portfolio"));
@@ -167,7 +168,7 @@ describe("LoginForm – slow backend (Render cold start)", () => {
     // promise stays pending, so the form stays in its `pending` state.
     mockedLogin.mockReturnValue(new Promise<string>(() => {}));
 
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     fireEvent.change(getEmailInput(), { target: { value: "user@example.com" } });
     fireEvent.change(getPasswordInput(), { target: { value: "Password1!" } });
     fireEvent.click(screen.getByTestId("submit-login"));
@@ -186,7 +187,7 @@ describe("LoginForm – slow backend (Render cold start)", () => {
 describe("LoginForm – failed login", () => {
   it("shows a controlled error message when login() rejects", async () => {
     mockedLogin.mockRejectedValue(new Error("server error"));
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit("user@example.com", "WrongPass1!");
 
     await waitFor(() => {
@@ -196,7 +197,7 @@ describe("LoginForm – failed login", () => {
 
   it("does not navigate after a failed login", async () => {
     mockedLogin.mockRejectedValue(new Error("fail"));
-    render(<LoginForm />);
+    renderWithIntl(<LoginForm />);
     await fillAndSubmit("user@example.com", "WrongPass1!");
 
     await waitFor(() => expect(mockedLogin).toHaveBeenCalled());

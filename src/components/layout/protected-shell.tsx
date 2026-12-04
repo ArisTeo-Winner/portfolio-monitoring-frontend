@@ -56,7 +56,6 @@ type NavItem = {
   // i18n keys into the "nav" namespace (ADR-0048), resolved with `tNav` at render.
   labelKey: NavMessageKey;
   mobileLabelKey: NavMessageKey;
-  description: string;
   icon: LucideIcon;
   badge?: string;
   comingSoon?: boolean;
@@ -96,6 +95,8 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
   const tNav = useTranslations("nav");
   const tLang = useTranslations("languageSwitcher");
   const tPrefs = useTranslations("preferencesMenu");
+  const t = useTranslations("shell");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const navRef = useRef<HTMLElement | null>(null);
   const marketsEnabled = isMercadosNavEnabled();
@@ -367,9 +368,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     user?.firstName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "U";
   const displayName = user?.firstName
     ? `${user.firstName} ${user.lastName || ""}`.trim()
-    : user?.username || "Usuario";
-  const displayUsername = user?.username || user?.email?.split("@")[0] || "inv_user";
-  const displayEmail = user?.email || "usuario@correo.com";
+    : user?.username || t("defaultUserName");
+  const displayUsername = user?.username || user?.email?.split("@")[0] || "";
+  const displayEmail = user?.email || "";
   const navItems = buildPrimaryNav(marketsEnabled);
   const mobileBottomNav = buildMobileBottomNav(marketsEnabled);
   if (!sessionReady) {
@@ -402,7 +403,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 <path d="M12 2L2 22H22L12 2Z" fill="#09090b" />
               </svg>
             </div>
-            <span className="text-[1rem] font-bold tracking-tight text-zinc-50 md:text-lg">TRACKER</span>
+            <span className="text-[1rem] font-bold tracking-tight text-zinc-50 md:text-lg">{tCommon("appName")}</span>
           </Link>
 
           <nav className="hidden min-w-0 flex-1 items-center gap-1 lg:flex xl:gap-2">
@@ -435,7 +436,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   key={item.href}
                 >
                   <span className="whitespace-nowrap">{tNav(item.labelKey)}</span>
-                  {item.badge ? <NavBadge>{item.badge}</NavBadge> : null}
+                  {item.badge ? <NavBadge>{tNav("newBadge")}</NavBadge> : null}
                 </Link>
               );
             })}
@@ -497,7 +498,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <div className="relative">
               <DesktopIconButton
                 active={activeDropdown === "notifications"}
-                ariaLabel="Notificaciones"
+                ariaLabel={t("notifications")}
                 onClick={() => toggleDropdown("notifications")}
               >
                 <Bell className="h-5 w-5" />
@@ -506,9 +507,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
               {activeDropdown === "notifications" ? (
                 <DesktopPopover align="right" wide>
                   <div className="flex items-center justify-between border-b border-zinc-800/60 px-4 py-3">
-                    <h4 className="text-sm font-bold text-zinc-50">Notificaciones</h4>
+                    <h4 className="text-sm font-bold text-zinc-50">{t("notifications")}</h4>
                     <button className="text-xs font-medium text-emerald-500 hover:text-emerald-400" type="button">
-                      Marcar leídas
+                      {t("markRead")}
                     </button>
                   </div>
                   <div className="px-4 py-3">
@@ -516,7 +517,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   </div>
                   <div className="border-t border-zinc-800/60 px-4 py-2 text-center">
                     <button className="text-xs font-medium text-zinc-400 hover:text-zinc-50" type="button">
-                      Ver todas las notificaciones
+                      {t("viewAllNotifications")}
                     </button>
                   </div>
                 </DesktopPopover>
@@ -526,16 +527,16 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <div className="relative">
               <DesktopIconButton
                 active={activeDropdown === "settings"}
-                ariaLabel="Configuración"
+                ariaLabel={t("settings")}
                 onClick={() => toggleDropdown("settings")}
               >
                 <Settings className="h-5 w-5" />
               </DesktopIconButton>
               {activeDropdown === "settings" ? (
                 <DesktopPopover align="right">
-                  <PopoverSectionTitle>Preferencias</PopoverSectionTitle>
+                  <PopoverSectionTitle>{t("preferences")}</PopoverSectionTitle>
                   <div className="flex items-center justify-between px-4 py-2">
-                    <span className="text-sm text-zinc-300">Tema visual</span>
+                    <span className="text-sm text-zinc-300">{t("visualTheme")}</span>
                     <div className="flex items-center rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
                       <button className="rounded-md p-1 text-zinc-500 hover:text-zinc-300" type="button">
                         <Sun className="h-3.5 w-3.5" />
@@ -549,14 +550,14 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                     </div>
                   </div>
                   <div className="my-2 border-t border-zinc-800/60" />
-                  <PopoverSectionTitle>Gestion</PopoverSectionTitle>
+                  <PopoverSectionTitle>{t("management")}</PopoverSectionTitle>
                   <PopoverLink href="/settings/preferences">
                     <Monitor className="h-4 w-4 text-zinc-400" />
-                    Preferencias
+                    {t("preferences")}
                   </PopoverLink>
                   <PopoverLink href="/settings/security">
                     <ShieldCheck className="h-4 w-4 text-zinc-400" />
-                    Seguridad (2FA, Tokens)
+                    {t("securityTokens")}
                   </PopoverLink>
                 </DesktopPopover>
               ) : null}
@@ -593,19 +594,19 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   </div>
                   <PopoverLink href="/settings/account">
                     <User className="h-4 w-4 text-zinc-400" />
-                    Resumen de Cuenta
+                    {t("accountSummary")}
                   </PopoverLink>
                   <PopoverLink href="#">
                     <Wallet className="h-4 w-4 text-zinc-400" />
-                    Mis Carteras
+                    {t("myPortfolios")}
                   </PopoverLink>
                   <PopoverLink href="#">
                     <FileText className="h-4 w-4 text-zinc-400" />
-                    Importar CSV
+                    {t("importCsv")}
                   </PopoverLink>
                   <PopoverLink href="/settings/preferences">
                     <Key className="h-4 w-4 text-zinc-400" />
-                    Preferencias
+                    {t("preferences")}
                   </PopoverLink>
                   <div className="my-2 border-t border-zinc-800/60" />
                   <button
@@ -618,7 +619,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                     type="button"
                   >
                     <LogOut className="h-4 w-4" />
-                    {loggingOut ? "Cerrando..." : "Cerrar sesión"}
+                    {loggingOut ? t("loggingOut") : t("logout")}
                   </button>
                 </DesktopPopover>
               ) : null}
@@ -632,11 +633,11 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
               type="button"
             >
               <Plus className="h-4 w-4" />
-              Activo
+              {t("addAsset")}
             </button>
 
             <MobileIconButton
-              ariaLabel="Buscar"
+              ariaLabel={t("search")}
               onClick={() => {
                 setIsMobileMenuOpen(false);
                 toggleDropdown("search-mobile");
@@ -646,7 +647,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             </MobileIconButton>
 
             <MobileIconButton
-              ariaLabel="Notificaciones"
+              ariaLabel={t("notifications")}
               onClick={() => {
                 setIsMobileMenuOpen(false);
                 toggleDropdown("notifications");
@@ -658,7 +659,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 
             <MobileIconButton
               active={isMobileMenuOpen}
-              ariaLabel={isMobileMenuOpen ? "Cerrar menu" : "Abrir menu"}
+              ariaLabel={isMobileMenuOpen ? t("closeMenu") : t("openMenu")}
               onClick={() => {
                 setActiveDropdown(null);
                 setIsMobileMenuOpen((current) => !current);
@@ -679,7 +680,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   autoFocus
                   className="h-11 w-full rounded-xl border border-zinc-700 bg-[#121214] pl-10 pr-4 text-sm text-zinc-50 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   onChange={(event) => setSearchValue(event.target.value)}
-                  placeholder="Buscar activos, transacciones..."
+                  placeholder={t("searchPlaceholder")}
                   type="text"
                   value={searchValue}
                 />
@@ -691,7 +692,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         {activeDropdown === "notifications" ? (
           <div className="border-b border-zinc-800 bg-[#09090b] px-4 py-4 lg:hidden">
             <div className="mx-auto max-w-[1440px]">
-              <h4 className="mb-3 text-sm font-bold text-zinc-50">Notificaciones</h4>
+              <h4 className="mb-3 text-sm font-bold text-zinc-50">{t("notifications")}</h4>
               <NotificationItem />
             </div>
           </div>
@@ -702,7 +703,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
       {isMobileMenuOpen ? (
         <>
           <button
-            aria-label="Cerrar menu"
+            aria-label={t("closeMenu")}
             className="fixed inset-0 z-[59] bg-black/70 backdrop-blur-[2px] lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
             type="button"
@@ -718,7 +719,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   <p className="mt-0.5 truncate text-[0.75rem] text-zinc-500">{displayEmail}</p>
                 </div>
                 <button
-                  aria-label="Cerrar perfil"
+                  aria-label={t("closeProfile")}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition active:bg-zinc-800 active:text-white"
                   onClick={() => setIsMobileMenuOpen(false)}
                   type="button"
@@ -727,7 +728,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
 
-              <ProfileSectionLabel>Preferencias</ProfileSectionLabel>
+              <ProfileSectionLabel>{t("preferences")}</ProfileSectionLabel>
               <div>
                 <ProfileLanguageRow
                   activeLocale={locale}
@@ -744,39 +745,39 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 />
                 <ProfileRow
                   icon={<Moon className="h-[18px] w-[18px]" />}
-                  label="Tema"
+                  label={t("theme")}
                   onClick={() => handleMobileNavigation("/settings/preferences")}
-                  value="Oscuro"
+                  value={t("themeDark")}
                 />
               </div>
 
-              <ProfileSectionLabel>Cuenta</ProfileSectionLabel>
+              <ProfileSectionLabel>{t("account")}</ProfileSectionLabel>
               <div>
                 <ProfileRow
                   icon={<User className="h-[18px] w-[18px]" />}
-                  label="Email"
+                  label={t("email")}
                   onClick={() => handleMobileNavigation("/settings/account")}
                   value={displayEmail}
                 />
                 <ProfileRow
                   icon={<Key className="h-[18px] w-[18px]" />}
-                  label="Cambiar contraseña"
+                  label={t("changePassword")}
                   onClick={() => handleMobileNavigation("/settings/security")}
-                  value="Password"
+                  value={t("password")}
                 />
                 <ProfileRow
                   icon={<ShieldCheck className="h-[18px] w-[18px]" />}
-                  label="Seguridad / 2FA"
+                  label={t("securityShort")}
                   onClick={() => handleMobileNavigation("/settings/security")}
-                  value="Configurar"
+                  value={t("configure")}
                 />
               </div>
 
-              <ProfileSectionLabel>Soporte</ProfileSectionLabel>
+              <ProfileSectionLabel>{t("support")}</ProfileSectionLabel>
               <div>
-                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label="FAQ" />
-                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label="Terminos" />
-                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label="Politica" />
+                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label={t("faq")} />
+                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label={t("terms")} />
+                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label={t("policy")} />
               </div>
 
               <div className="mt-4">
@@ -791,7 +792,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   type="button"
                 >
                   <LogOut className="h-[18px] w-[18px] shrink-0" />
-                  <span>{loggingOut ? "Cerrando..." : "Salir"}</span>
+                  <span>{loggingOut ? t("loggingOut") : t("logoutShort")}</span>
                 </button>
               </div>
             </div>
@@ -872,12 +873,11 @@ function DesktopBalanceSummary({
   } | null;
   onAddAsset: () => void;
 }) {
+  const t = useTranslations("shell");
   return (
     <div className="mr-1 hidden h-10 items-center rounded-xl border border-zinc-800 bg-[#121214] p-1 lg:flex">
       <div className="px-2">
-        <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-          Balance total
-        </p>
+        <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{t("balanceTotal")}</p>
         <div className="mt-0.5 flex items-center gap-1.5">
           <span className="tabular-nums text-sm font-medium text-zinc-50">
             {summary?.total ?? "$0.00"}
@@ -890,7 +890,7 @@ function DesktopBalanceSummary({
         onClick={onAddAsset}
         type="button"
       >
-        + Activo
+        {t("addAssetButton")}
       </button>
     </div>
   );
@@ -1055,15 +1055,16 @@ function PopoverLink({
 }
 
 function NotificationItem() {
+  const t = useTranslations("shell.sampleNotification");
   return (
     <div className="flex gap-3 rounded-xl border border-zinc-800/40 bg-[#121214] px-4 py-3">
       <div className="mt-0.5 h-fit rounded-full border border-zinc-800 bg-zinc-900 p-1.5">
         <ArrowUpRight className="h-4 w-4 text-emerald-500" />
       </div>
       <div>
-        <p className="text-sm font-medium text-zinc-50">Sincronización Exitosa</p>
-        <p className="mt-0.5 text-xs text-zinc-400">Tus transacciones están al día.</p>
-        <p className="mt-1 text-[11px] text-zinc-500">Hace 2 min</p>
+        <p className="text-sm font-medium text-zinc-50">{t("title")}</p>
+        <p className="mt-0.5 text-xs text-zinc-400">{t("body")}</p>
+        <p className="mt-1 text-[11px] text-zinc-500">{t("time")}</p>
       </div>
     </div>
   );
@@ -1165,14 +1166,12 @@ function buildPrimaryNav(_marketsEnabled: boolean): NavItem[] {
       href: "/dashboard",
       labelKey: "dashboard",
       mobileLabelKey: "dashboardShort",
-      description: "Resumen general de tu patrimonio",
       icon: Home,
     },
     {
       href: "/mercados",
       labelKey: "markets",
       mobileLabelKey: "markets",
-      description: "Radar de precios, tendencias y watchlist",
       icon: LineChart,
       comingSoon: true,
     },
@@ -1180,7 +1179,6 @@ function buildPrimaryNav(_marketsEnabled: boolean): NavItem[] {
       href: "/portfolio",
       labelKey: "portfolio",
       mobileLabelKey: "portfolio",
-      description: "Holdings, rendimiento y distribución",
       icon: Briefcase,
       badge: getPortfolioNavBadge(),
     },
@@ -1188,7 +1186,6 @@ function buildPrimaryNav(_marketsEnabled: boolean): NavItem[] {
       href: "/transactions",
       labelKey: "transactions",
       mobileLabelKey: "transactionsShort",
-      description: "Compras, ventas y actividad reciente",
       icon: ArrowLeftRight,
     },
   ];

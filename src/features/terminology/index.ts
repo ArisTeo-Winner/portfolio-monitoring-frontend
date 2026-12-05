@@ -14,5 +14,6 @@ export type {
   TerminologyLocale,
   TerminologyTerm,
 } from "./contract";
-export { createTermLookup, type TermLookup } from "./term-lookup";
+export { createTermLookup, inSentence, type TermLookup } from "./term-lookup";
 export { useTerminology } from "./hooks/use-terminology";
+export { TerminologyProvider, useTerms } from "./provider";

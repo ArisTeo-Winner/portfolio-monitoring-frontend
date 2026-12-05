@@ -604,17 +604,9 @@
     "unavailable": "Holding unavailable"
   },
   "holdings": {
-    "allTimeProfit": "All-time profit",
     "assetsInProfit": "Assets in profit",
-    "averageCostMethod": "Method: average cost",
-    "dividendsNet": "Net dividends",
-    "openCostBasis": "Cost of open positions",
-    "realizedShort": "Realized",
-    "totalInvested": "Total invested",
     "totalInvestedHint": "Includes sold positions",
-    "totalReturn": "Total return",
-    "unrealizedPnl": "Unrealized gain",
-    "unrealizedShort": "Unrealized"
+    "methodHint": "Method: {method}"
   },
   "import": {
     "channel": {
@@ -864,10 +856,7 @@
       "eyebrow": "Portfolio tracker",
       "title": "Consolidated view"
     },
-    "invested": "Invested:",
     "loadError": "We couldn't load the portfolio.",
-    "performance": "Return:",
-    "pnl": "P&L",
     "registerTransaction": "Add transaction",
     "searchPlaceholder": "Search asset or ticker...",
     "sell": "Sell",

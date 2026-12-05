@@ -46,12 +46,27 @@ test.describe("Visual regression — Portfolio", () => {
   });
 
   test("Portfolio vacío: screenshot en todos los breakpoints", async ({ page }, testInfo) => {
-    // Navigate fresh with empty portfolio override
-    await page.route(/\/api\/v1\/me\/portfolio/, (route) =>
+    // Only the holdings list (/me/portfolio[?…]) is emptied. A broader regex also
+    // caught /me/portfolio/history and answered it with [], which crashed the
+    // chart (history has no `meta`) on the breakpoints that render it.
+    await page.route(/\/api\/v1\/me\/portfolio(\?|$)/, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",
         body: JSON.stringify([]),
+      }),
+    );
+    // An empty portfolio has no history either. Keeping the default 7-point mock
+    // here was incoherent and flaky: the canvas line could be captured half drawn.
+    const now = Math.floor(Date.now() / 1_000);
+    await page.route(/\/api\/v1\/me\/portfolio\/history/, (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          meta: { range: "ALL", resolution: "1d", from: now, to: now, currency: "USD", points: 0 },
+          series: [],
+        }),
       }),
     );
 
@@ -102,7 +117,9 @@ test.describe("Visual regression — Transactions", () => {
   });
 
   test("Transactions vacías: screenshot en todos los breakpoints", async ({ page }, testInfo) => {
-    await page.route(/\/api\/v1\/me\/transactions/, (route) =>
+    // The list comes through the BFF (/api/me/transactions); the direct backend
+    // path is overridden too so both stay empty (LIFO wins over mockBackendAPIs).
+    await page.route(/\/api\/(v1\/)?me\/transactions(\?|$)/, (route) =>
       route.fulfill({
         status: 200,
         contentType: "application/json",

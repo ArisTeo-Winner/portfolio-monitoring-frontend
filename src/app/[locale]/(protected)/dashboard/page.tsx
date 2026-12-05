@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { useTerms } from "@/features/terminology";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PortfolioHoldingsOverview } from "@/components/portfolio/portfolio-holdings-overview";
 import { fetchCoinGeckoCryptoLogoMap, readCoinGeckoCryptoLogoMap } from "@/features/assets/lib/coingecko-crypto-logos";
@@ -24,7 +25,8 @@ type BackendHealthState = "idle" | "checking" | "up" | "slow" | "unreachable";
 
 export default function DashboardPage() {
   const t = useTranslations("dashboard");
-  const tHoldings = useTranslations("holdings");
+  // ADR-0051: financial concept labels come from the Terminology Service.
+  const terms = useTerms("portfolio");
   const [entries, setEntries] = useState<PortfolioEntry[]>([]);
   const [transactions, setTransactions] = useState<TransactionResponse[]>([]);
   const [usdMxnRate, setUsdMxnRate] = useState<number | null>(null);
@@ -119,8 +121,8 @@ export default function DashboardPage() {
   // holdings-chart): with the summary it is fin.return.total over
   // fin.invested.cumulative; on the fallback it is fin.pnl.unrealized over
   // fin.costBasis.open.
-  const profitLabel = totalReturn ? tHoldings("totalReturn") : tHoldings("unrealizedPnl");
-  const investedLabel = totalReturn ? tHoldings("totalInvested") : tHoldings("openCostBasis");
+  const profitLabel = (totalReturn ? terms.label("fin.return.total") : terms.label("fin.pnl.unrealized")) ?? "—";
+  const investedLabel = (totalReturn ? terms.label("fin.invested.cumulative") : terms.label("fin.costBasis.open")) ?? "—";
   const entryCount = entries.length;
 
   const btcEntry = useMemo(

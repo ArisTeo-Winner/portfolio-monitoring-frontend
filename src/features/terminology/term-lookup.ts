@@ -42,3 +42,15 @@ export function createTermLookup(
     definition: (id) => term(id)?.definition,
   };
 }
+
+/**
+ * A label used inside a sentence ("Método: costo promedio"): lowercases the
+ * first letter, except for acronyms (ETF, ISR) whose second letter is also
+ * uppercase. Plain casing only; it never rewrites the label's words.
+ */
+export function inSentence(label: string | undefined): string | undefined {
+  if (!label) return label;
+  const [first, second] = label;
+  if (second !== undefined && second === second.toUpperCase() && second !== second.toLowerCase()) return label;
+  return first.toLowerCase() + label.slice(1);
+}

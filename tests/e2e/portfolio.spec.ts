@@ -46,3 +46,26 @@ test.describe("Portfolio distribution", () => {
     await expect(page).toHaveScreenshot("portfolio-mobile.png", { maxDiffPixelRatio: 0.15 });
   });
 });
+
+// ADR-0051 F2b: the asset-table summary pills name the figure they really
+// show (FT-03). Desktop-only UI (max-sm:hidden), so this spec sets its own
+// viewport under xs-mobile — the harness has no desktop functional project.
+test.describe("Portfolio terminology (desktop pills)", () => {
+  test.setTimeout(60_000);
+
+  test("pills say open cost and unrealized gain, not invested/return", async ({ page }, testInfo) => {
+    skipUnlessXsMobile(testInfo);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await mockBackendAPIs(page);
+    await loginAs(page);
+    await page.goto("/portfolio");
+
+    const openCost = page.getByTestId("portfolio-open-cost-pill");
+    const unrealized = page.getByTestId("portfolio-unrealized-pill");
+    await expect(openCost).toBeVisible({ timeout: 10_000 });
+    await expect(openCost).toContainText(/^Costo abierto:/);
+    await expect(unrealized).toContainText(/^Ganancia no realizada:/);
+    await expect(openCost).not.toContainText("Invertido");
+    await expect(unrealized).not.toContainText("Rendimiento");
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createTermLookup, isConceptId, isConceptIdFormat } from "..";
+import { createTermLookup, inSentence, isConceptId, isConceptIdFormat } from "..";
 import { makeBundle } from "./fixtures";
 
 describe("isConceptId (servable registry, ADR-0051 C2)", () => {
@@ -64,5 +64,21 @@ describe("createTermLookup", () => {
 
   it("is safe with no bundle (service down, no snapshot)", () => {
     expect(createTermLookup(null).label("fin.pnl.allTime")).toBeUndefined();
+  });
+});
+
+describe("inSentence", () => {
+  it.each([
+    ["Costo promedio", "costo promedio"],
+    ["Average cost", "average cost"],
+    ["ETF de renta fija", "ETF de renta fija"],
+    ["ISR", "ISR"],
+    ["X", "x"],
+  ])("%s → %s", (label, expected) => {
+    expect(inSentence(label)).toBe(expected);
+  });
+
+  it("keeps undefined", () => {
+    expect(inSentence(undefined)).toBeUndefined();
   });
 });

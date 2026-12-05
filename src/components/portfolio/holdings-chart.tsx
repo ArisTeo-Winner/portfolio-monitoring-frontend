@@ -17,6 +17,7 @@ import {
 import { tokens } from "@/lib/design-tokens";
 import { formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
 import { useFormatter, useTranslations } from "next-intl";
+import { inSentence, useTerms } from "@/features/terminology";
 
 type TooltipState = {
   visible: boolean;
@@ -54,6 +55,8 @@ export function HoldingsChart({
   // series/summary. Derived from the same envelope the money fields are shown in.
   const displayCurrency = useMemo(() => resolveDisplayCurrency(entries[0]?.presentation), [entries]);
   const t = useTranslations("holdings");
+  // ADR-0051: financial concept labels come from the Terminology Service.
+  const terms = useTerms("portfolio");
   const tHistory = useTranslations("portfolio.history");
   const tCharts = useTranslations("charts");
   const format = useFormatter();
@@ -125,13 +128,15 @@ export function HoldingsChart({
   const headlineProfit = totalReturn ? totalReturn.totalReturn : unrealizedProfit;
   const headlineProfitPercent = totalReturn ? totalReturn.totalReturnPercent : profitPercent;
   const headlinePercentLabel = `${headlineProfitPercent >= 0 ? "+" : ""}${headlineProfitPercent.toFixed(2)}%`;
-  const headlineLabel = totalReturn ? t("totalReturn") : t("unrealizedPnl");
+  const headlineLabel = (totalReturn ? terms.label("fin.return.total") : terms.label("fin.pnl.unrealized")) ?? "—";
   // The amount the headline % reconciles against, labelled by what it really is:
   // the summary's cumulative buys (incl. sold positions) when Total Return is shown,
   // else the entries' open-position cost. Two concepts → two labels.
   const headlineCostBasis = totalReturn ? totalReturn.costBasis : openCostBasis;
-  const headlineCostLabel = totalReturn ? t("totalInvested") : t("openCostBasis");
-  const headlineCostHint = totalReturn ? t("totalInvestedHint") : t("averageCostMethod");
+  const headlineCostLabel = (totalReturn ? terms.label("fin.invested.cumulative") : terms.label("fin.costBasis.open")) ?? "—";
+  const headlineCostHint = totalReturn
+    ? t("totalInvestedHint")
+    : t("methodHint", { method: inSentence(terms.label("fin.method.averageCost")) ?? "—" });
   const isProfit = headlineProfit >= 0;
   const lineColor = isProfit ? POSITIVE_COLOR : NEGATIVE_COLOR;
   const profitBreakdown = useMemo(() => {
@@ -624,7 +629,7 @@ export function HoldingsChart({
           <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={unrealizedProfit} />
         ) : (
           <StatCard
-            label={t("unrealizedPnl")}
+            label={terms.label("fin.pnl.unrealized") ?? "—"}
             tone={unrealizedProfit >= 0 ? "emerald" : "rose"}
             value={formatSignedDisplayMoney(unrealizedProfit, displayCurrency)}
             subvalue={`${profitPercent >= 0 ? "+" : ""}${profitPercent.toFixed(2)}%`}
@@ -743,7 +748,7 @@ function roundCurrency(value: number) {
 }
 
 function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number }) {
-  const t = useTranslations("holdings");
+  const terms = useTerms("portfolio");
   const { price, income, totalReturn, totalReturnPercent, currency } = breakdown;
   // Prefer the backend split; until realizedPnl/unrealizedPnl ship, derive it so
   // the three lines still reconcile to the total: unrealized is the entries' sum
@@ -754,7 +759,7 @@ function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalRe
   const valueClass = positive ? "text-fintech-positive" : "text-fintech-negative";
   return (
     <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
-      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("totalReturn")}</p>
+      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{terms.label("fin.return.total") ?? "—"}</p>
       <div className="mt-3 flex items-baseline gap-2">
         <p className={`text-[1.35rem] font-semibold tracking-[-0.04em] tabular-nums ${valueClass}`}>
           {formatSignedDisplayMoney(totalReturn, currency)}
@@ -764,9 +769,9 @@ function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalRe
         </span>
       </div>
       <div className="mt-3 space-y-1.5 border-t border-[#1b1f27] pt-3">
-        <TotalReturnRow label={t("unrealizedShort")} value={formatSignedDisplayMoney(unrealized, currency)} />
-        <TotalReturnRow label={t("realizedShort")} value={formatSignedDisplayMoney(realized, currency)} />
-        <TotalReturnRow label={t("dividendsNet")} value={formatSignedDisplayMoney(income, currency)} />
+        <TotalReturnRow label={terms.short("fin.pnl.unrealized") ?? "—"} value={formatSignedDisplayMoney(unrealized, currency)} />
+        <TotalReturnRow label={terms.short("fin.pnl.realized") ?? "—"} value={formatSignedDisplayMoney(realized, currency)} />
+        <TotalReturnRow label={terms.label("fin.income.dividendsNet") ?? "—"} value={formatSignedDisplayMoney(income, currency)} />
       </div>
     </article>
   );

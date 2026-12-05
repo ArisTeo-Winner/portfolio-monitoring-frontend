@@ -197,6 +197,20 @@ Un agregador obliga a cachear todo con la política del dato más volátil, o a 
    - `.gitattributes` (`eol=lf`) y `.prettierignore` protegen los bytes.
    - `isConceptIdFormat` valida el patrón (S4) e `isConceptId` valida que el concepto sea servible (C2).
    - Se absorben los errorCode `TERMINOLOGY_INVALID_CONCEPT_ID` y `TERMINOLOGY_INTERNAL_ERROR`.
-4. [ ] F2: snapshot real (requiere el backend reconstruido con `status`/`replacedBy`). Después, migrar la primera familia de pantallas (portfolio) usando los `*ConceptId` de los DTO, borrar sus claves de catálogo y agregar la regla de `i18n:check` de D4.3.
-5. [ ] F3: extraer `@/lib/http/cached-upstream.ts` cuando un segundo contexto lo necesite.
-6. [ ] F4: feature `filings` solo cuando el backend cree su módulo (ADR-0050 F4).
+4. [x] F2: snapshot real, 6 contextos 1.1.0, generado desde el backend reconstruido.
+5. [x] F2: primera migración: los resúmenes del dashboard y de `holdings-chart`.
+   - El layout `(protected)` lee el paquete `portfolio` en el servidor y lo hidrata con `TerminologyProvider`; `useTerms("portfolio")` lo usa como `initialData`, sin petición ni parpadeo.
+   - Los campos fijos usan su `ConceptId` estático, verificado por el compilador. `*ConceptId` en los DTO solo hace falta para enums (D3).
+   - Se borraron 8 claves de `holdings.*`. "Método: costo promedio" pasa a `holdings.methodHint` con el concepto interpolado (`inSentence`).
+   - Ningún texto visible cambió, porque las etiquetas del servicio coinciden con las anteriores.
+6. [x] F2b (aprobado por el PO el 2026-12-05): cada etiqueta nombra la cifra que muestra.
+   - "Invertido:" → `fin.costBasis.open` (corto: "Costo abierto:").
+   - "Rendimiento:" → `fin.pnl.unrealized` ("Ganancia no realizada:").
+   - "P&L" del historial → `fin.pnl.unrealized`.
+   - "Total invertido" del detalle de un activo → `fin.costBasis.open`.
+   - Se borraron `portfolio.invested`, `portfolio.performance`, `portfolio.pnl` y `holdings.totalInvested`.
+   - Cubierto por `portfolio.spec.ts` › "Portfolio terminology (desktop pills)" (`data-testid="portfolio-open-cost-pill"` / `portfolio-unrealized-pill`).
+   - Las baselines de `visual-regression.spec.ts` ya estaban desactualizadas desde antes (i18n `eaba9d0` y build de producción `458b6b0`). Regenerarlas exige la firma del revisor en el PR.
+7. [ ] Regla de `i18n:check` de D4.3 y subir a Tolgee el borrado de claves (`i18n:push`).
+8. [ ] F3: extraer `@/lib/http/cached-upstream.ts` cuando un segundo contexto lo necesite.
+9. [ ] F4: feature `filings` solo cuando el backend cree su módulo (ADR-0050 F4).

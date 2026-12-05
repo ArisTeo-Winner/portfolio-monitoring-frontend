@@ -50,17 +50,9 @@ declare const messages: {
     "newBadge": "Nuevo"
   },
   "holdings": {
-    "totalReturn": "Rendimiento total",
-    "allTimeProfit": "Ganancia total",
-    "unrealizedPnl": "Ganancia no realizada",
-    "unrealizedShort": "No realizada",
-    "realizedShort": "Realizada",
-    "dividendsNet": "Dividendos netos",
-    "totalInvested": "Total invertido",
     "totalInvestedHint": "Incluye posiciones vendidas",
-    "openCostBasis": "Costo de posiciones abiertas",
-    "averageCostMethod": "Método: costo promedio",
-    "assetsInProfit": "Activos en ganancia"
+    "assetsInProfit": "Activos en ganancia",
+    "methodHint": "Método: {method}"
   },
   "terms": {
     "share": "título",
@@ -369,9 +361,6 @@ declare const messages: {
       "history": "Transacciones"
     },
     "searchPlaceholder": "Buscar activo o ticker...",
-    "pnl": "P&L",
-    "invested": "Invertido:",
-    "performance": "Rendimiento:",
     "table": {
       "asset": "Activo",
       "balance": "Saldo",

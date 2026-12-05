@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { useTerms } from "@/features/terminology";
 import { PortfolioHoldingsOverview } from "@/components/portfolio/portfolio-holdings-overview";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { DividendsPanel } from "@/components/portfolio/dividends-panel";
@@ -48,6 +49,10 @@ export function PortfolioTable({
 }) {
   const router = useRouter();
   const t = useTranslations("portfolio");
+  // ADR-0051: each figure is named by the concept it really is (FT-03). The
+  // entries' sums are open-position cost and unrealized gain, not "invested"
+  // or "return".
+  const terms = useTerms("portfolio");
   const [search, setSearch] = useState("");
   const [logoRegistry, setLogoRegistry] = useState<AssetLogoRegistry>({});
 
@@ -125,7 +130,7 @@ export function PortfolioTable({
 
             {activeTab !== "dividends" ? (
               <div className="flex items-center gap-3 rounded-[0.95rem] bg-[#0f1217] px-4 py-3 text-[0.84rem] shadow-[0_16px_34px_rgba(0,0,0,0.16)] max-sm:hidden">
-                <span className="text-[#7f8aa3]">{activeTab === "assets" ? t("tabs.assets") : t("pnl")}</span>
+                <span className="text-[#7f8aa3]">{activeTab === "assets" ? t("tabs.assets") : (terms.label("fin.pnl.unrealized") ?? "—")}</span>
                 <span className="font-semibold text-white">
                   {activeTab === "assets" ? visibleEntries.length : formatSignedDisplayMoney(totalProfitLoss, displayCurrency)}
                 </span>
@@ -136,11 +141,11 @@ export function PortfolioTable({
 
         {activeTab === "assets" ? (
           <div className="mt-4 flex flex-wrap items-center gap-3 text-[0.82rem] text-[#7f8aa3] max-sm:hidden">
-            <span className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
-              {t("invested")} <strong className="ml-1 text-white">{formatDisplayMoney(totalInvested, displayCurrency)}</strong>
+            <span data-testid="portfolio-open-cost-pill" className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
+              {terms.short("fin.costBasis.open") ?? "—"}: <strong className="ml-1 text-white">{formatDisplayMoney(totalInvested, displayCurrency)}</strong>
             </span>
-            <span className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
-              {t("performance")} <strong className={totalProfitLoss >= 0 ? "ml-1 text-[#17c784]" : "ml-1 text-[#ff6b6b]"}>{formatSignedDisplayMoney(totalProfitLoss, displayCurrency)}</strong>
+            <span data-testid="portfolio-unrealized-pill" className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
+              {terms.label("fin.pnl.unrealized") ?? "—"}: <strong className={totalProfitLoss >= 0 ? "ml-1 text-[#17c784]" : "ml-1 text-[#ff6b6b]"}>{formatSignedDisplayMoney(totalProfitLoss, displayCurrency)}</strong>
             </span>
           </div>
         ) : null}
@@ -276,7 +281,8 @@ export function PortfolioTable({
 
 export function PortfolioDetailCard({ entry }: { entry: PortfolioEntry }) {
   const t = useTranslations("portfolio.detail");
-  const tHoldings = useTranslations("holdings");
+  // ADR-0051: entry.totalInvested is the open position's cost (fin.costBasis.open).
+  const terms = useTerms("portfolio");
   const [logoRegistry, setLogoRegistry] = useState<AssetLogoRegistry>({});
   const pnl = Number(entry.totalProfitLoss);
   const quantity = Number(entry.totalQuantity);
@@ -317,7 +323,7 @@ export function PortfolioDetailCard({ entry }: { entry: PortfolioEntry }) {
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard label={t("currentValue")} value={formatDisplayMoney(entry.currentValue, displayCurrency)} />
-        <MetricCard label={tHoldings("totalInvested")} value={formatDisplayMoney(entry.totalInvested, displayCurrency)} />
+        <MetricCard label={terms.short("fin.costBasis.open") ?? "—"} value={formatDisplayMoney(entry.totalInvested, displayCurrency)} />
         <MetricCard label={t("totalQuantity")} value={formatQuantity(entry.totalQuantity)} />
         <MetricCard label={t("currentPrice")} value={formatDisplayMoney(currentPrice, displayCurrency)} />
       </div>

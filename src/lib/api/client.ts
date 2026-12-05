@@ -84,7 +84,8 @@ async function doApiRequest<T>(
     cache: "no-store",
     // Required: sends the HttpOnly refresh-token cookie on every backend request.
     // Without this the browser silently omits the cookie and silent refresh fails.
-    credentials: "include",
+    // Public routes may opt out explicitly (e.g. terminology, ADR-0051 S3).
+    credentials: options.credentials ?? "include",
   });
 
   const raw = await response.text();

@@ -33,7 +33,9 @@
     "quality:ci": "npm ci && npm run lint && npm run i18n:check && npm run typecheck && npm run test && npm run build:isolated && npm run security:deps",
     "i18n:push": "npx @tolgee/cli push",
     "i18n:pull": "npx @tolgee/cli pull",
-    "i18n:check": "node scripts/check-i18n.mjs"
+    "i18n:check": "node scripts/check-i18n.mjs",
+    "terminology:contract": "node scripts/sync-terminology-contract.mjs",
+    "terminology:snapshot": "node scripts/terminology-snapshot.mjs"
   },
   "overrides": {
     "postcss": "^8.5.10"
@@ -71,6 +73,7 @@
     "eslint-config-next": "16.2.4",
     "jsdom": "^29.0.1",
     "msw": "^2.14.6",
+    "openapi-typescript": "^7.13.0",
     "postcss": "^8.5.10",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.2",

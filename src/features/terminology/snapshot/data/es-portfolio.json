@@ -1,0 +1,138 @@
+{
+  "version": "1.1.0",
+  "context": {
+    "locale": "es",
+    "region": "MX",
+    "domain": "portfolio",
+    "assetClass": null,
+    "level": "default"
+  },
+  "terms": {
+    "fin.costBasis.open": {
+      "label": "Costo de posiciones abiertas",
+      "short": "Costo abierto",
+      "definition": "Lo que pagaste por las unidades que todavía tienes, calculado con costo promedio ponderado y comisiones incluidas.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.income.dividendsNet": {
+      "label": "Dividendos netos",
+      "short": "Dividendos",
+      "definition": "Dividendos recibidos después de la retención de impuestos.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.invested.cumulative": {
+      "label": "Total invertido",
+      "short": "Invertido",
+      "definition": "Suma de lo que pagaste en todas tus compras, comisiones incluidas, incluso de posiciones que ya vendiste. No se ajusta por inflación.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.method.averageCost": {
+      "label": "Costo promedio",
+      "short": "Costo prom.",
+      "definition": "Método que reparte el costo de tus compras de forma ponderada entre todas las unidades. Es el nombre del método, no de una cifra.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.pnl.allTime": {
+      "label": "Ganancia total",
+      "short": "Ganancia total",
+      "definition": "Ganancia realizada más no realizada. No incluye dividendos.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.pnl.realized": {
+      "label": "Ganancia realizada",
+      "short": "Realizada",
+      "definition": "Ganancia o pérdida que ya concretaste al vender, calculada con costo promedio.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.pnl.unrealized": {
+      "label": "Ganancia no realizada",
+      "short": "No realizada",
+      "definition": "Diferencia entre el valor actual de lo que tienes y lo que pagaste por ello. Puede ser negativa.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.portfolio": {
+      "label": "Portafolio",
+      "short": "Portafolio",
+      "definition": "Conjunto de todas tus inversiones registradas en la app: cripto, acciones, ETFs y renta fija.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.return.total": {
+      "label": "Rendimiento total",
+      "short": "Rendimiento",
+      "definition": "Ganancia total más dividendos netos, sobre el total invertido.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "es",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    }
+  }
+}

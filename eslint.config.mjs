@@ -76,6 +76,32 @@ const eslintConfig = [
 
       // ADR-0048: block hardcoded UI strings in JSX so new/migrated components use next-intl.
       "react/jsx-no-literals": ["error", jsxNoLiteralsOptions],
+
+      // ADR-0051 S1: terminology (and any API text) is plain text. No HTML
+      // injection sink anywhere, so stored XSS cannot reach the DOM.
+      "react/no-danger": "error",
+    },
+  },
+  {
+    // ADR-0051 D4.1: other code uses the terminology feature only through its
+    // public API (@/features/terminology) or, in server components, through
+    // server/get-terminology. contract (bundles the JSON Schema), generated/,
+    // snapshot/ and the BFF client stay internal.
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/features/terminology/**", "src/app/api/terminology/**"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(@/features/|(\\.\\./)+)terminology/(?!server/get-terminology$)",
+              message:
+                "Import from '@/features/terminology' (or server/get-terminology in server components). Internals are private (ADR-0051 D4).",
+            },
+          ],
+        },
+      ],
     },
   },
   {

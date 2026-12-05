@@ -29,6 +29,8 @@ export const endpoints = {
     // read it on a direct cross-origin call — this proxy reads it server-side
     // and returns { price, currency } as JSON.
     stock: "/api/marketdata/stock",
+    // ADR-0049/0051 terminology bundle. Public: called without token or cookies.
+    terminology: "/api/terminology",
   },
   users: {
     me: "/api/v1/users/me",

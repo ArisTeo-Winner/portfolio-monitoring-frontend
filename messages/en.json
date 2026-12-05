@@ -860,6 +860,17 @@
     "registerTransaction": "Add transaction",
     "searchPlaceholder": "Search asset or ticker...",
     "sell": "Sell",
+    "assetTypes": {
+      "CRYPTO": "Crypto",
+      "STOCK": "Stocks",
+      "INDEX": "Indices",
+      "ETF": "ETFs",
+      "FUTURES": "Futures",
+      "FOREX": "Forex",
+      "GOV_BOND": "Government bonds",
+      "CORP_BOND": "Corporate bonds",
+      "ECONOMY": "Economy"
+    },
     "sidebar": {
       "assetCount": "{count, plural, one {# asset} other {# assets}}",
       "closeMenu": "Close menu",

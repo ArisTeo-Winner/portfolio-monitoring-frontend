@@ -68,4 +68,16 @@ test.describe("Portfolio terminology (desktop pills)", () => {
     await expect(openCost).not.toContainText("Invertido");
     await expect(unrealized).not.toContainText("Rendimiento");
   });
+
+  test("sidebar names the portfolio from the catalog, not the backend code", async ({ page }, testInfo) => {
+    skipUnlessXsMobile(testInfo);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await mockBackendAPIs(page);
+    await loginAs(page);
+    await page.goto("/portfolio");
+
+    // Mocked entries are assetType CRYPTO → catalog portfolio.assetTypes.CRYPTO.
+    const label = page.getByTestId("portfolio-sidebar-item-label");
+    await expect(label).toHaveText("Cripto", { timeout: 10_000 });
+  });
 });

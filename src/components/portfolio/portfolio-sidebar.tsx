@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { SidebarGroup } from "@/components/portfolio/portfolio-sidebar-data";
+import { useAssetTypeLabel } from "@/components/portfolio/use-asset-type-label";
 import { formatDisplayMoney } from "@/lib/utils/currency";
 
 export function PortfolioSidebar({
@@ -27,6 +28,7 @@ export function PortfolioSidebar({
 }) {
   const router = useRouter();
   const t = useTranslations("portfolio.sidebar");
+  const assetTypeLabel = useAssetTypeLabel();
 
   return (
     <aside className="w-full lg:sticky lg:top-[6.5rem] lg:self-start">
@@ -83,7 +85,7 @@ export function PortfolioSidebar({
                       group={group}
                       isDefault={isDefault}
                       key={group.assetType}
-                      onEdit={() => onEditPortfolio(group)}
+                      onEdit={() => onEditPortfolio({ ...group, label: assetTypeLabel(group.assetType, group.label) })}
                       onNavigate={() => router.push(`/portfolio?type=${group.assetType}`)}
                       onRemove={() => onRemovePortfolio(group.assetType)}
                       onSetDefault={() => onSetDefault(group.assetType)}
@@ -134,6 +136,7 @@ function PortfolioSidebarItem({
 }) {
   const t = useTranslations("portfolio.sidebar");
   const tc = useTranslations("common");
+  const label = useAssetTypeLabel()(group.assetType, group.label);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -165,12 +168,12 @@ function PortfolioSidebarItem({
           >
             {group.avatar
               ? <span className="text-[1.35rem] leading-none">{group.avatar}</span>
-              : <span className="text-[0.82rem] font-bold text-white">{group.label.slice(0, 1)}</span>
+              : <span className="text-[0.82rem] font-bold text-white">{label.slice(0, 1)}</span>
             }
           </div>
           <div className="min-w-0 flex-1 pr-6">
             <div className="flex items-center gap-1.5">
-              <p className="truncate text-[0.9rem] font-semibold text-white">{group.label}</p>
+              <p className="truncate text-[0.9rem] font-semibold text-white" data-testid="portfolio-sidebar-item-label">{label}</p>
               {isDefault && (
                 <span className="shrink-0 rounded-full bg-[#1e2d4a] px-1.5 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-[#3b82f6]">
                   {t("defaultBadge")}

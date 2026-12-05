@@ -381,6 +381,17 @@ declare const messages: {
       "totalQuantity": "Cantidad total",
       "currentPrice": "Precio actual"
     },
+    "assetTypes": {
+      "CRYPTO": "Cripto",
+      "STOCK": "Acciones",
+      "INDEX": "Índices",
+      "ETF": "ETFs",
+      "FUTURES": "Futuros",
+      "FOREX": "Divisas",
+      "GOV_BOND": "Bonos gubernamentales",
+      "CORP_BOND": "Bonos corporativos",
+      "ECONOMY": "Economía"
+    },
     "sidebar": {
       "summary": "Resumen",
       "summaryHint": "Vista consolidada de tu portafolio",

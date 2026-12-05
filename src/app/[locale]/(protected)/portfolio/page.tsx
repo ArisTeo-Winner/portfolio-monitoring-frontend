@@ -17,6 +17,7 @@ import { readPortfolioPreferences, type PortfolioPreference } from "@/features/p
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
 import { usePortfolioStore } from "@/state/portfolio.store";
 import type { SidebarGroup } from "@/components/portfolio/portfolio-sidebar-data";
+import { useAssetTypeLabel } from "@/components/portfolio/use-asset-type-label";
 import type { AssetOption } from "@/features/assets/types/asset.types";
 import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { computePortfolioTotals, formatPortfolioTotal } from "@/lib/utils/currency";
@@ -25,6 +26,7 @@ function PortfolioPageContent() {
   const searchParams = useSearchParams();
   const t = useTranslations("portfolio");
   const errorMessages = useErrorMessages();
+  const assetTypeLabel = useAssetTypeLabel();
   const queryClient = useQueryClient();
   const syncStore = usePortfolioStore((s) => s.syncFromEntries);
   const removePortfolio = usePortfolioStore((s) => s.removePortfolio);
@@ -116,11 +118,13 @@ function PortfolioPageContent() {
   const handleOpenAddTransaction = useCallback(() => {
     openAddTransactionModal({
       portfolioAssetType: isOverviewScope ? undefined : hasExistingTransactions ? activePortfolio?.assetType : undefined,
-      portfolioName: isOverviewScope ? undefined : hasExistingTransactions ? activePortfolio?.label : undefined,
+      portfolioName: isOverviewScope ? undefined : hasExistingTransactions && activePortfolio
+        ? assetTypeLabel(activePortfolio.assetType, activePortfolio.label)
+        : undefined,
       requireAssetTypeSelection: isOverviewScope,
       suggestedAssets,
     });
-  }, [activePortfolio?.assetType, activePortfolio?.label, hasExistingTransactions, isOverviewScope, openAddTransactionModal, suggestedAssets]);
+  }, [activePortfolio, assetTypeLabel, hasExistingTransactions, isOverviewScope, openAddTransactionModal, suggestedAssets]);
 
   useEffect(() => {
     function handleRefresh() {

@@ -45,9 +45,24 @@ export function middleware(request: NextRequest) {
   return response;
 }
 
+/*
+ * Static asset extensions that bypass the middleware (see the matcher below).
+ *
+ * Deliberately an allow-list of real asset types instead of "anything with a
+ * dot": page routes can legitimately contain dots — stock tickers such as
+ * `BRK.B` in `/es/portfolio/BRK.B` — and those pages still need locale routing
+ * and the per-request CSP nonce. Today the app serves `/favicon.ico` and
+ * `/icon.svg`; the rest cover images, fonts and crawler files added to
+ * `public/` later. JS/CSS/JSON bundles all live under `/_next`, which is
+ * excluded on its own.
+ */
 export const config = {
-  // Run on everything except API route handlers, Next internals, and files with
-  // an extension (favicon.ico, icon.svg, images). This covers both locale
-  // routing and the CSP for HTML documents.
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  // Run on everything except API route handlers (`/api/...`), Next internals
+  // (`/_next/...`) and static asset files. This covers both locale routing and
+  // the CSP for HTML documents. Must stay a string literal: Next.js reads the
+  // matcher statically at build time.
+  matcher: [
+    "/((?!api(?:/|$)|_next(?:/|$)|.*\\.(?:ico|png|svg|jpg|jpeg|gif|webp|avif|bmp|txt|xml|webmanifest|woff|woff2|ttf|otf|map)$).*)",
+  ],
 };
+

@@ -1216,5 +1216,124 @@
     "passwordRequired": "Password required",
     "required": "Required field",
     "usernameChars": "Letters, numbers and underscore (_) only"
+  },
+  "portfolioWorkspaces": {
+    "nav": {
+      "label": "Portfolios",
+      "overview": "Overview",
+      "overviewHint": "Sum of your portfolios",
+      "myPortfolios": "My portfolios",
+      "edit": "Edit",
+      "done": "Done",
+      "search": "Search portfolios",
+      "noMatch": "No portfolio matches “{query}”.",
+      "create": "Create portfolio",
+      "loadError": "We couldn't load your portfolios.",
+      "overviewStillAvailable": "Overview is still available.",
+      "retry": "Retry",
+      "loading": "Loading portfolios",
+      "defaultBadge": "Default",
+      "excluded": "Not counted in Overview",
+      "rowActions": "Actions for {name}",
+      "totalsPending": "No totals yet"
+    },
+    "actions": {
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "edit": "Edit name, icon and color",
+      "setDefault": "Set as default",
+      "includeInOverview": "Include in Overview",
+      "excludeFromOverview": "Exclude from Overview",
+      "delete": "Delete",
+      "more": "More portfolio actions"
+    },
+    "reasons": {
+      "first": "Already first",
+      "last": "Already last",
+      "searching": "Clear the search to reorder",
+      "lastPortfolio": "You need at least one portfolio",
+      "alreadyDefault": "Already the default"
+    },
+    "switcher": {
+      "label": "Active portfolio",
+      "title": "Switch portfolio"
+    },
+    "create": {
+      "title": "Create portfolio",
+      "methodManual": "Add transactions manually",
+      "methodManualBody": "Record each trade at your own pace to track your portfolio.",
+      "methodExchange": "Connect exchange",
+      "methodExchangeBody": "Sync balances and trades from your exchange.",
+      "methodCsv": "Import CSV",
+      "methodCsvBody": "Load your history from a file.",
+      "comingSoon": "Coming soon",
+      "back": "Back",
+      "submit": "Create portfolio",
+      "suggestedBase": "Portfolio"
+    },
+    "edit": {
+      "title": "Edit portfolio",
+      "submit": "Save changes"
+    },
+    "form": {
+      "name": "Portfolio name",
+      "nameHint": "{count, number}/{max, number} · Just your label: the app never reads meaning into it.",
+      "icon": "Icon",
+      "color": "Color",
+      "optional": "(optional)",
+      "generated": "Generated pattern",
+      "emoji": "Icon {emoji}",
+      "saving": "Saving…",
+      "errors": {
+        "required": "Enter a name.",
+        "tooLong": "{max, number} characters at most.",
+        "forbiddenChars": "The name can't contain < > or control characters.",
+        "taken": "You already have a portfolio with that name.",
+        "limitReached": "You've reached the maximum of {max, number} portfolios.",
+        "generic": "We couldn't save the portfolio. Please try again."
+      }
+    },
+    "colors": {
+      "1": "Green",
+      "2": "Blue",
+      "3": "Amber",
+      "4": "Red",
+      "5": "Violet",
+      "6": "Cyan",
+      "7": "Pink",
+      "8": "Lime",
+      "9": "Orange",
+      "10": "Teal",
+      "11": "Slate",
+      "12": "Yellow"
+    },
+    "delete": {
+      "title": "Delete “{name}”",
+      "impact": "Every transaction recorded in this portfolio will be deleted too.",
+      "undoHint": "You can undo it from the notice that appears right after.",
+      "wasDefault": "It's your default: the first one in the list will take over.",
+      "confirmLabel": "Type “{name}” to confirm",
+      "cancel": "Cancel",
+      "confirm": "Delete portfolio"
+    },
+    "toasts": {
+      "created": "Portfolio “{name}” created",
+      "saved": "Changes saved",
+      "defaultSet": "“{name}” is now your default",
+      "excluded": "“{name}” no longer counts in Overview",
+      "included": "“{name}” counts in Overview again",
+      "deleted": "“{name}” deleted",
+      "undo": "Undo",
+      "restored": "“{name}” restored",
+      "restoreNameTaken": "A portfolio named “{name}” already exists. Rename it to restore.",
+      "restoreLimit": "You've reached the maximum of {max, number} portfolios.",
+      "invalidScope": "That portfolio no longer exists. Taking you to Overview.",
+      "close": "Close notice",
+      "genericError": "We couldn't save the change. Please try again."
+    },
+    "scope": {
+      "consolidated": "Consolidated view · {included, number} of {total, number} portfolios",
+      "pendingNotice": "For now this page shows all your assets: filtering by portfolio arrives once the server supports it."
+    }
   }
 }

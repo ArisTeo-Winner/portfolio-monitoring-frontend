@@ -42,6 +42,14 @@ export const endpoints = {
     session: (sessionId: string) => `/api/v1/me/sessions/${encodeURIComponent(sessionId)}`,
     preferences: "/api/v1/me/preferences",
   },
+  // ADR-0052 user-defined portfolio workspaces (proposed contract, F1 pending).
+  portfolios: {
+    list: "/api/v1/me/portfolios",
+    byId: (id: string) => `/api/v1/me/portfolios/${encodeURIComponent(id)}`,
+    order: "/api/v1/me/portfolios/order",
+    default: "/api/v1/me/portfolios/default",
+    restore: (id: string) => `/api/v1/me/portfolios/${encodeURIComponent(id)}/restore`,
+  },
   portfolio: {
     me: "/api/v1/me/portfolio",
     // ADR-0014 portfolio-wide Total Return aggregate (scope ALL, no params).

@@ -1219,6 +1219,125 @@ declare const messages: {
       "currentRequired": "Ingresa tu contraseña actual.",
       "mismatch": "Las contraseñas no coinciden."
     }
+  },
+  "portfolioWorkspaces": {
+    "nav": {
+      "label": "Portafolios",
+      "overview": "Vista general",
+      "overviewHint": "Suma de tus portafolios",
+      "myPortfolios": "Mis portafolios",
+      "edit": "Editar",
+      "done": "Listo",
+      "search": "Buscar portafolio",
+      "noMatch": "Ningún portafolio coincide con «{query}».",
+      "create": "Crear portafolio",
+      "loadError": "No pudimos cargar tus portafolios.",
+      "overviewStillAvailable": "La vista general sigue disponible.",
+      "retry": "Reintentar",
+      "loading": "Cargando portafolios",
+      "defaultBadge": "Predeterminado",
+      "excluded": "No suma en la vista general",
+      "rowActions": "Acciones de {name}",
+      "totalsPending": "Sin totales aún"
+    },
+    "actions": {
+      "moveUp": "Subir",
+      "moveDown": "Bajar",
+      "edit": "Editar nombre, icono y color",
+      "setDefault": "Marcar como predeterminado",
+      "includeInOverview": "Incluir en la vista general",
+      "excludeFromOverview": "Excluir de la vista general",
+      "delete": "Eliminar",
+      "more": "Más acciones del portafolio"
+    },
+    "reasons": {
+      "first": "Ya es el primero",
+      "last": "Ya es el último",
+      "searching": "Borra la búsqueda para reordenar",
+      "lastPortfolio": "Necesitas al menos un portafolio",
+      "alreadyDefault": "Ya es el predeterminado"
+    },
+    "switcher": {
+      "label": "Portafolio activo",
+      "title": "Cambiar portafolio"
+    },
+    "create": {
+      "title": "Crear portafolio",
+      "methodManual": "Agregar transacciones manualmente",
+      "methodManualBody": "Registra cada operación a tu ritmo para seguir tu portafolio.",
+      "methodExchange": "Conectar exchange",
+      "methodExchangeBody": "Sincroniza saldos y operaciones de tu exchange.",
+      "methodCsv": "Importar CSV",
+      "methodCsvBody": "Carga tu historial desde un archivo.",
+      "comingSoon": "Próximamente",
+      "back": "Volver",
+      "submit": "Crear portafolio",
+      "suggestedBase": "Portafolio"
+    },
+    "edit": {
+      "title": "Editar portafolio",
+      "submit": "Guardar cambios"
+    },
+    "form": {
+      "name": "Nombre del portafolio",
+      "nameHint": "{count, number}/{max, number} · Es solo tu etiqueta: el sistema no interpreta su significado.",
+      "icon": "Icono",
+      "color": "Color",
+      "optional": "(opcional)",
+      "generated": "Patrón generado",
+      "emoji": "Icono {emoji}",
+      "saving": "Guardando…",
+      "errors": {
+        "required": "Escribe un nombre.",
+        "tooLong": "Máximo {max, number} caracteres.",
+        "forbiddenChars": "El nombre no puede contener < > ni caracteres de control.",
+        "taken": "Ya tienes un portafolio con ese nombre.",
+        "limitReached": "Alcanzaste el máximo de {max, number} portafolios.",
+        "generic": "No pudimos guardar el portafolio. Inténtalo de nuevo."
+      }
+    },
+    "colors": {
+      "1": "Verde",
+      "2": "Azul",
+      "3": "Ámbar",
+      "4": "Rojo",
+      "5": "Violeta",
+      "6": "Cian",
+      "7": "Rosa",
+      "8": "Lima",
+      "9": "Naranja",
+      "10": "Turquesa",
+      "11": "Gris pizarra",
+      "12": "Amarillo"
+    },
+    "delete": {
+      "title": "Eliminar «{name}»",
+      "impact": "Se eliminarán también todas las transacciones registradas en este portafolio.",
+      "undoHint": "Podrás deshacerlo desde el aviso que aparece justo después.",
+      "wasDefault": "Es tu predeterminado: el primero de la lista pasará a serlo.",
+      "confirmLabel": "Escribe «{name}» para confirmar",
+      "cancel": "Cancelar",
+      "confirm": "Eliminar portafolio"
+    },
+    "toasts": {
+      "created": "Portafolio «{name}» creado",
+      "saved": "Cambios guardados",
+      "defaultSet": "«{name}» es ahora tu predeterminado",
+      "excluded": "«{name}» ya no suma en la vista general",
+      "included": "«{name}» vuelve a sumar en la vista general",
+      "deleted": "«{name}» eliminado",
+      "undo": "Deshacer",
+      "restored": "«{name}» restaurado",
+      "restoreNameTaken": "Ya existe un portafolio llamado «{name}». Renómbralo para restaurar.",
+      "restoreLimit": "Alcanzaste el máximo de {max, number} portafolios.",
+      "invalidScope": "Ese portafolio ya no existe. Te llevamos a la vista general.",
+      "close": "Cerrar aviso",
+      "genericError": "No pudimos guardar el cambio. Inténtalo de nuevo."
+    },
+    "scope": {
+      "consolidated": "Vista consolidada · {included, number} de {total, number} portafolios",
+      "pendingNotice": "Por ahora esta página muestra todos tus activos: el filtrado por portafolio llegará cuando el servidor lo soporte."
+    }
   }
 };
 export default messages;

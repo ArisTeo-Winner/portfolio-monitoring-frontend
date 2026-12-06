@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -21,6 +21,8 @@ import { useAssetTypeLabel } from "@/components/portfolio/use-asset-type-label";
 import type { AssetOption } from "@/features/assets/types/asset.types";
 import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { computePortfolioTotals, formatPortfolioTotal } from "@/lib/utils/currency";
+import { features } from "@/lib/config/features";
+import { PortfolioWorkspaceSlots, PortfolioWorkspacesRoot } from "@/features/portfolios";
 
 function PortfolioPageContent() {
   const searchParams = useSearchParams();
@@ -135,23 +137,13 @@ function PortfolioPageContent() {
     return () => window.removeEventListener("portfolio:refresh", handleRefresh);
   }, [loadPortfolio, refreshHoldingsPerformance]);
 
-  return (
+  const renderPage = (sidebar: ReactNode, scopeHeader: ReactNode, overlays: ReactNode) => (
     <>
       <main className="grid gap-5 max-sm:gap-0 lg:grid-cols-[280px_minmax(0,1fr)]">
-        <div className="hidden md:block">
-          <PortfolioSidebar
-            activeType={activePortfolio?.assetType ?? ""}
-            defaultType={defaultPortfolio}
-            groups={portfolioGroups}
-            onCreatePortfolio={() => setCreateModalOpen(true)}
-            onEditPortfolio={(group) => { setEditingPortfolio(group); setCreateModalOpen(true); }}
-            onRemovePortfolio={(assetType) => { removePortfolio(assetType); loadPreferences(); }}
-            onSetDefault={(assetType) => setDefaultPortfolio(assetType)}
-            totalValueLabel={totalValueLabel}
-          />
-        </div>
+        <div className="hidden md:block">{sidebar}</div>
 
         <section className="space-y-4 pt-1 max-sm:space-y-0 max-sm:pt-0">
+          {scopeHeader}
           {loading ? <PortfolioLoadingState /> : null}
           {!loading && error ? <PortfolioErrorState message={error} onOpenModal={handleOpenAddTransaction} transactionsEnabled={transactionsEnabled} /> : null}
           {!loading && !error ? (
@@ -178,15 +170,39 @@ function PortfolioPageContent() {
           ) : null}
         </section>
       </main>
-
-      <CreatePortfolioModal
-        editingPortfolio={editingPortfolio ?? undefined}
-        existingAssetTypes={preferences.map((item) => item.assetType)}
-        isOpen={createModalOpen}
-        onClose={() => { setCreateModalOpen(false); setEditingPortfolio(null); }}
-        onCreated={() => { loadPreferences(); setEditingPortfolio(null); }}
-      />
+      {overlays}
     </>
+  );
+
+  // ADR-0052 F2: user-created portfolios replace the asset-type groups behind the
+  // flag. The content below is not yet scoped by portfolio (F3, needs backend).
+  if (features.portfolioWorkspaces) {
+    return (
+      <PortfolioWorkspaceSlots overviewValueLabel={totalValueLabel}>
+        {({ nav, header, overlays }) => renderPage(nav, header, overlays)}
+      </PortfolioWorkspaceSlots>
+    );
+  }
+
+  return renderPage(
+    <PortfolioSidebar
+      activeType={activePortfolio?.assetType ?? ""}
+      defaultType={defaultPortfolio}
+      groups={portfolioGroups}
+      onCreatePortfolio={() => setCreateModalOpen(true)}
+      onEditPortfolio={(group) => { setEditingPortfolio(group); setCreateModalOpen(true); }}
+      onRemovePortfolio={(assetType) => { removePortfolio(assetType); loadPreferences(); }}
+      onSetDefault={(assetType) => setDefaultPortfolio(assetType)}
+      totalValueLabel={totalValueLabel}
+    />,
+    null,
+    <CreatePortfolioModal
+      editingPortfolio={editingPortfolio ?? undefined}
+      existingAssetTypes={preferences.map((item) => item.assetType)}
+      isOpen={createModalOpen}
+      onClose={() => { setCreateModalOpen(false); setEditingPortfolio(null); }}
+      onCreated={() => { loadPreferences(); setEditingPortfolio(null); }}
+    />,
   );
 }
 
@@ -284,7 +300,13 @@ function MobilePortfolioActions({
 export default function PortfolioPage() {
   return (
     <Suspense fallback={<PortfolioLoadingState />}>
-      <PortfolioPageContent />
+      {features.portfolioWorkspaces ? (
+        <PortfolioWorkspacesRoot>
+          <PortfolioPageContent />
+        </PortfolioWorkspacesRoot>
+      ) : (
+        <PortfolioPageContent />
+      )}
     </Suspense>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { Controller, useForm, type FieldErrors, type Resolver } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -46,7 +47,7 @@ export function PortfolioForm({
 }) {
   const t = useTranslations("portfolioWorkspaces.form");
   const tColors = useTranslations("portfolioWorkspaces.colors");
-  const resolver = useMemo(() => safeParseResolver(portfolioFormSchema(takenNames)), [takenNames]);
+  const resolver = useMemo(() => zodResolver(portfolioFormSchema(takenNames)), [takenNames]);
   const { control, handleSubmit, register, watch, formState, trigger } = useForm<PortfolioFormValues>({
     resolver,
     mode: "onChange",
@@ -179,23 +180,6 @@ export function PortfolioForm({
       </button>
     </form>
   );
-}
-
-/**
- * @hookform/resolvers 3.x only recognises zod 3 errors and rethrows zod 4 ones,
- * so the schema is applied with safeParse and the issues mapped by hand.
- */
-function safeParseResolver(schema: ReturnType<typeof portfolioFormSchema>): Resolver<PortfolioFormValues> {
-  return (values) => {
-    const result = schema.safeParse(values);
-    if (result.success) return { values: result.data, errors: {} };
-    const errors: Record<string, { type: string; message: string }> = {};
-    for (const issue of result.error.issues) {
-      const field = String(issue.path[0] ?? "root");
-      errors[field] ??= { type: issue.code, message: issue.message };
-    }
-    return { values: {}, errors: errors as FieldErrors<PortfolioFormValues> };
-  };
 }
 
 function isSameIcon(a: PortfolioIcon, b: PortfolioIcon | undefined) {

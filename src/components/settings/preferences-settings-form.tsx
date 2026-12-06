@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { SlidersHorizontal } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslations } from "next-intl";
 import { useErrorMessages } from "@/core/i18n/use-error-messages";
@@ -14,13 +14,17 @@ import { SettingsActions, SettingsCard, SettingsField, SettingsHeader } from "@/
 import { getPreferences, updatePreferences } from "@/features/settings/api/settings";
 import type { PreferencesSettings } from "@/features/settings/types/settings.types";
 
-const preferencesSchema = z.object({
-  autoSyncEnabled: z.boolean(),
-  autoSyncFrequency: z.enum(["MANUAL", "15M", "1H", "6H", "24H"]),
-  chartDefaultTimeframe: z.enum(["24H", "7D", "30D", "90D", "1Y", "ALL"]),
-  dataProviderPriority: z.enum(["FIRST_AVAILABLE", "COINGECKO", "MANUAL"]),
-  pnlMethod: z.enum(["FIFO", "AVERAGE_COST"]),
-});
+// An unknown value (e.g. one the backend added later) means no option is
+// selected, so the field asks the user to pick one.
+function buildPreferencesSchema(required: string) {
+  return z.object({
+    autoSyncEnabled: z.boolean(),
+    autoSyncFrequency: z.enum(["MANUAL", "15M", "1H", "6H", "24H"], { error: required }),
+    chartDefaultTimeframe: z.enum(["24H", "7D", "30D", "90D", "1Y", "ALL"], { error: required }),
+    dataProviderPriority: z.enum(["FIRST_AVAILABLE", "COINGECKO", "MANUAL"], { error: required }),
+    pnlMethod: z.enum(["FIFO", "AVERAGE_COST"], { error: required }),
+  });
+}
 
 const defaultValues: PreferencesSettings = {
   autoSyncEnabled: true,
@@ -32,6 +36,8 @@ const defaultValues: PreferencesSettings = {
 
 export function PreferencesSettingsForm() {
   const t = useTranslations("settings");
+  const tValidation = useTranslations("validation");
+  const preferencesSchema = useMemo(() => buildPreferencesSchema(tValidation("required")), [tValidation]);
   const errorMessages = useErrorMessages();
   const [loading, setLoading] = useState(true);
   const [saved, setSaved] = useState(false);
@@ -39,7 +45,7 @@ export function PreferencesSettingsForm() {
 
   const {
     control,
-    formState: { isDirty, isSubmitting },
+    formState: { errors, isDirty, isSubmitting },
     handleSubmit,
     register,
     reset,
@@ -106,6 +112,7 @@ export function PreferencesSettingsForm() {
               <SettingsSelect
                 data-testid="pnl-method-select"
                 disabled={loading}
+                error={errors.pnlMethod?.message}
                 hideLabel
                 label={t("preferences.pnlMethod")}
                 options={[
@@ -119,6 +126,7 @@ export function PreferencesSettingsForm() {
               <SettingsSelect
                 data-testid="chart-timeframe-select"
                 disabled={loading}
+                error={errors.chartDefaultTimeframe?.message}
                 hideLabel
                 label={t("preferences.chartRange")}
                 options={[
@@ -136,6 +144,7 @@ export function PreferencesSettingsForm() {
               <SettingsSelect
                 data-testid="data-provider-select"
                 disabled={loading}
+                error={errors.dataProviderPriority?.message}
                 hideLabel
                 label={t("preferences.provider")}
                 options={[
@@ -150,6 +159,7 @@ export function PreferencesSettingsForm() {
               <SettingsSelect
                 data-testid="sync-frequency-select"
                 disabled={loading}
+                error={errors.autoSyncFrequency?.message}
                 hideLabel
                 label={t("preferences.syncFrequency")}
                 options={[

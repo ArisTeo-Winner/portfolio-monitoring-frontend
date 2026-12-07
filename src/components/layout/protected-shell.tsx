@@ -453,13 +453,29 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <MarketStatusChip className="hidden xl:flex" />
 
             <div className="relative">
-              <DesktopIconButton
-                active={activeDropdown === "locale"}
-                ariaLabel={tPrefs("trigger")}
+              {/* Status pill: the active base currency is always visible, so the
+                  user sees it without opening the popover. The globe + chevron
+                  signal it opens the language/currency menu. */}
+              <button
+                aria-expanded={activeDropdown === "locale"}
+                aria-haspopup="menu"
+                aria-label={tPrefs("trigger")}
+                className={`relative inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[0.8125rem] font-semibold transition ${
+                  activeDropdown === "locale"
+                    ? "bg-zinc-800 text-zinc-50"
+                    : "text-zinc-300 hover:bg-zinc-900/80 hover:text-zinc-50"
+                }`}
                 onClick={() => toggleDropdown("locale")}
+                type="button"
               >
-                <Globe className="h-5 w-5" />
-              </DesktopIconButton>
+                <Globe className="h-[18px] w-[18px] text-zinc-400" />
+                <span className="tabular-nums">{baseCurrency}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
+                    activeDropdown === "locale" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
               {activeDropdown === "locale" ? (
                 <DesktopPopover align="right">
                   <PopoverSectionTitle>{tLang("label")}</PopoverSectionTitle>

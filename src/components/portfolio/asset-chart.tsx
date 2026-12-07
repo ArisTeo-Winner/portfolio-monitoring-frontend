@@ -16,6 +16,7 @@ import { useAssetChart } from "@/features/portfolio/hooks/use-asset-chart";
 import { clipToPositionStart } from "@/features/portfolio/lib/range-utils";
 import type { ChartRange } from "@/types/portfolio-chart";
 import { formatCurrency } from "@/lib/utils/format";
+import { formatMoneyInCurrency } from "@/lib/utils/currency";
 
 const CHART_HEIGHT = "h-[240px] md:h-[300px] lg:h-[360px]";
 
@@ -44,7 +45,7 @@ type Props = {
 };
 
 export function AssetChart({ symbol, range, scaleMode = "linear", isLoss = false }: Props) {
-  const { history, markers, loading, error } = useAssetChart(symbol, range);
+  const { history, markers, currency, loading, error } = useAssetChart(symbol, range);
   const t = useTranslations("charts");
   const format = useFormatter();
   const formatTooltipDate = (unixSeconds: number) =>
@@ -225,6 +226,13 @@ export function AssetChart({ symbol, range, scaleMode = "linear", isLoss = false
         }
         ref={shellRef}
       >
+        {/* Currency of the Y axis (ADR-0044 F3 meta.currency), so the reader
+            knows the scale — the values are in the user's base currency. */}
+        {currency ? (
+          <span className="pointer-events-none absolute right-3 top-2 z-10 rounded-md bg-white/[0.06] px-2 py-0.5 text-[0.62rem] font-semibold uppercase tracking-[0.1em] text-[#71819b]">
+            {currency}
+          </span>
+        ) : null}
         {tooltip.visible ? (
           <div
             className="pointer-events-none absolute z-10 min-w-[180px] rounded-[0.9rem] bg-[#13161b]/95 px-4 py-3 shadow-[0_18px_36px_rgba(0,0,0,0.28)] backdrop-blur-xl"
@@ -234,7 +242,7 @@ export function AssetChart({ symbol, range, scaleMode = "linear", isLoss = false
               {formatTooltipDate(tooltip.time)}
             </p>
             <p className="mt-2 text-[0.95rem] font-semibold text-white">
-              {formatCurrency(tooltip.value)}
+              {currency ? formatMoneyInCurrency(tooltip.value, currency) : formatCurrency(tooltip.value)}
             </p>
           </div>
         ) : null}

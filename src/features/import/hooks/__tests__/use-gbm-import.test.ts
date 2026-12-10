@@ -66,6 +66,23 @@ describe("useGbmImport", () => {
     expect(result.current.uploadError.confirmations).toBe("Solo se permiten archivos PDF.");
   });
 
+  it("sends the target portfolio with each upload (ADR-0052 FDR-14)", async () => {
+    mockedUploadStatement.mockResolvedValue(job({ status: "QUEUED", jobType: "GBM_MONTHLY_STATEMENT" }));
+    mockedUploadConfirmations.mockResolvedValue([job({ status: "QUEUED" })]);
+    mockedGetJob.mockResolvedValue(job({ status: "PROCESSING" }));
+
+    const { result } = renderHook(() => useGbmImport({ portfolioId: "pf-crypto" }), { wrapper: createIntlWrapper() });
+    const statement = pdfFile();
+    const confirmation = pdfFile();
+    await act(async () => {
+      await result.current.uploadStatement(statement);
+      await result.current.uploadConfirmations([confirmation]);
+    });
+
+    expect(mockedUploadStatement).toHaveBeenCalledWith(statement, "pf-crypto");
+    expect(mockedUploadConfirmations).toHaveBeenCalledWith([confirmation], "pf-crypto");
+  });
+
   it("uploads a monthly statement (single job) and polls it to COMPLETED", async () => {
     mockedUploadStatement.mockResolvedValue(job({ status: "QUEUED", jobType: "GBM_MONTHLY_STATEMENT" }));
     mockedGetJob.mockResolvedValueOnce(

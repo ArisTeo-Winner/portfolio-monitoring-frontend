@@ -38,6 +38,8 @@ export type BuyOrSellTransactionPayload = {
   maturityDate?: string;
   couponRate?: number;
   autoReinvestment?: boolean;
+  /** ADR-0052 FDR-11: target portfolio. Omitted = the user's default (transition). */
+  portfolioId?: string;
 };
 
 export type RegisterDividendPayload = {
@@ -52,6 +54,8 @@ export type RegisterDividendPayload = {
   taxWithheld?: number;
   broker?: string;
   currency?: TransactionCurrency;
+  /** ADR-0052 FDR-11: target portfolio. Omitted = the user's default (transition). */
+  portfolioId?: string;
 };
 
 export type TransferTransactionPayload = {
@@ -63,6 +67,8 @@ export type TransferTransactionPayload = {
   transactionDate: string;
   notes?: string;
   currency?: TransactionCurrency;
+  /** ADR-0052 FDR-11: target portfolio. Omitted = the user's default (transition). */
+  portfolioId?: string;
 };
 
 export type UpdateTransactionPayload = {

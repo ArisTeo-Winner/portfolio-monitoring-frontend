@@ -4,9 +4,11 @@ import {
   parseScope,
   portfolioNameSchema,
   resolveScope,
+  scopedPath,
   serializeScope,
   sortPortfolios,
   suggestPortfolioName,
+  withScope,
 } from "../model/portfolio.rules";
 import { moveInOrder } from "../api/use-portfolios";
 
@@ -57,6 +59,19 @@ describe("scope in the URL", () => {
   });
 });
 
+describe("withScope: leaving a page keeps the active portfolio", () => {
+  it("carries ?portfolio= onto a holding's detail and back to the list", () => {
+    expect(withScope("/portfolio/BIMBOA", "?portfolio=pf-crypto")).toBe("/portfolio/BIMBOA?portfolio=pf-crypto");
+    expect(withScope("/portfolio", "?portfolio=overview&type=STOCK")).toBe("/portfolio?portfolio=overview");
+  });
+
+  it("keeps the target's own query and adds nothing without a valid scope", () => {
+    expect(withScope("/portfolio?tab=history", "?portfolio=pf-1")).toBe("/portfolio?tab=history&portfolio=pf-1");
+    expect(withScope("/portfolio/BTC", "")).toBe("/portfolio/BTC");
+    expect(withScope("/portfolio/BTC", "?portfolio=../x")).toBe("/portfolio/BTC");
+  });
+});
+
 describe("resolveScope (ADR-0052 §3.2)", () => {
   const portfolios = [
     { id: "a", isDefault: false },
@@ -92,5 +107,18 @@ describe("ordering", () => {
     expect(moveInOrder(list, "b", -1)).toEqual(["b", "a", "c"]);
     expect(moveInOrder(list, "b", 1)).toEqual(["a", "c", "b"]);
     expect(moveInOrder(list, "a", -1)).toEqual(["a", "b", "c"]); // edge: unchanged
+  });
+});
+
+describe("scopedPath (F3)", () => {
+  it("adds portfolioId and keeps the path's own query", () => {
+    expect(scopedPath("/api/v1/me/portfolio/history?range=1M", { portfolioId: "pf-1" })).toBe(
+      "/api/v1/me/portfolio/history?range=1M&portfolioId=pf-1",
+    );
+    expect(scopedPath("/api/v1/me/portfolio", OVERVIEW)).toBe("/api/v1/me/portfolio?portfolioId=overview");
+  });
+
+  it("leaves the path alone without a scope", () => {
+    expect(scopedPath("/api/v1/me/portfolio/summary", undefined)).toBe("/api/v1/me/portfolio/summary");
   });
 });

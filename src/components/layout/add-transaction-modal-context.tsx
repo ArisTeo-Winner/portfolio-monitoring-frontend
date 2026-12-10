@@ -8,7 +8,11 @@ export type OpenAddTransactionModalOptions = {
   portfolioName?: string;
   suggestedAssets?: AssetOption[];
   requireAssetTypeSelection?: boolean;
+  /** ADR-0052 FDR-11: where the transaction is recorded (the active portfolio, or the default in Overview). */
+  targetPortfolio?: TransactionTargetPortfolio;
 };
+
+export type TransactionTargetPortfolio = { id: string; name: string };
 
 type AddTransactionModalContextValue = {
   openAddTransactionModal: (options?: OpenAddTransactionModalOptions) => void;

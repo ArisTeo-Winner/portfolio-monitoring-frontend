@@ -85,6 +85,33 @@ export function serializeScope(scope: PortfolioScope) {
   return scope === OVERVIEW ? OVERVIEW : scope.portfolioId;
 }
 
+/**
+ * Carries the active scope from the current query string onto another page's
+ * href (open a holding, go back to the list), so leaving a page never drops the
+ * portfolio the user is in. An absent or malformed scope adds nothing.
+ */
+export function withScope(href: string, currentSearch: string) {
+  const scope = parseScope(new URLSearchParams(currentSearch).get(SCOPE_PARAM));
+  if (!scope) return href;
+  const [path, query = ""] = href.split("?");
+  const params = new URLSearchParams(query);
+  params.set(SCOPE_PARAM, serializeScope(scope));
+  return `${path}?${params.toString()}`;
+}
+
+/**
+ * Adds `portfolioId` to an API path (ADR-0052 FDRS §2.1). Without a scope the
+ * path is unchanged and the backend answers for Overview during the transition,
+ * which is what pages outside the workspace manager (or with the flag off) want.
+ */
+export function scopedPath(path: string, scope: PortfolioScope | undefined) {
+  if (!scope) return path;
+  const [base, query = ""] = path.split("?");
+  const params = new URLSearchParams(query);
+  params.set("portfolioId", serializeScope(scope));
+  return `${base}?${params.toString()}`;
+}
+
 export function scopeKey(scope: PortfolioScope) {
   return serializeScope(scope);
 }

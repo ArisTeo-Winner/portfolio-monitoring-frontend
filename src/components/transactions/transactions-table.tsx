@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/problem-details";
 import type { AssetOption } from "@/features/assets/types/asset.types";
 import { deleteTransaction, updateTransaction } from "@/features/transactions/api/create-transaction";
 import { getTransactionDetails, getUserTransactions } from "@/features/transactions/api/get-transactions";
+import { useDataScope } from "@/features/portfolios/context/data-scope";
 import type { FrictionBreakdown, TransactionDetailsResponse, TransactionResponse, TransferDirection } from "@/features/transactions/types/transaction.types";
 import { buildFeePayload } from "@/features/transactions/utils/totals";
 import { formatFeeCurrency, formatQuantity } from "@/lib/utils/format";
@@ -83,18 +84,23 @@ export function TransactionsTable({
   const [inlineBreakdown, setInlineBreakdown] = useState<FrictionBreakdown | null>(null);
   const [inlineEditLoading, setInlineEditLoading] = useState(false);
 
+  // ADR-0052 F3: the active portfolio's transactions on a workspace page.
+  const dataScope = useDataScope();
+  const requestSeq = useRef(0);
   const fetchTransactions = useCallback(async () => {
+    if (!dataScope.ready) return;
+    const seq = ++requestSeq.current;
     setLoading(true);
     try {
-      const data = await getUserTransactions({ assetType });
-      setTransactions(data);
+      const data = await getUserTransactions({ assetType, scope: dataScope.scope });
+      if (seq === requestSeq.current) setTransactions(data);
     } catch (error) {
       console.error("Failed to fetch transactions", error);
-      setTransactions([]);
+      if (seq === requestSeq.current) setTransactions([]);
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
-  }, [assetType]);
+  }, [assetType, dataScope.ready, dataScope.scope]);
 
   useEffect(() => {
     const handleRefresh = () => {

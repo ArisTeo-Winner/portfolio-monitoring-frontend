@@ -10,9 +10,11 @@ import { useGbmImport } from "@/features/import/hooks/use-gbm-import";
 type Props = {
   /** Called once per job that completes with at least one accepted transaction. */
   onImported?: () => void;
+  /** ADR-0052 FDR-14: portfolio the imported rows land in; omitted = the default. */
+  portfolioId?: string;
 };
 
-export function GbmUploadSection({ onImported }: Props) {
+export function GbmUploadSection({ onImported, portfolioId }: Props) {
   const t = useTranslations("import");
   const {
     jobs,
@@ -26,7 +28,7 @@ export function GbmUploadSection({ onImported }: Props) {
     retry,
     refresh,
     loadRecent,
-  } = useGbmImport();
+  } = useGbmImport({ portfolioId });
 
   // Load the recent-uploads history once on mount.
   useEffect(() => {

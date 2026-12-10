@@ -4,3 +4,7 @@ export { PortfolioWorkspacesRoot, PortfolioWorkspaceSlots, usePortfolioWorkspace
 export { useActivePortfolio } from "./context/active-portfolio";
 export { usePortfolios } from "./api/use-portfolios";
 export type { Portfolio, PortfolioScope } from "./model/portfolio.types";
+export { withScope } from "./model/portfolio.rules";
+export { useDataScope, type DataScope } from "./context/data-scope";
+export { scopedPath } from "./model/portfolio.rules";
+export { useTransactionTarget } from "./context/transaction-target";

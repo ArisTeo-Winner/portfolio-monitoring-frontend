@@ -24,12 +24,13 @@ import { useSplitPreview } from "@/features/portfolio/hooks/use-split-preview";
 import { SplitPreviewNotice } from "@/components/transactions/split-adjustment-card";
 import type { DividendType, TransactionMode, TransferDirection } from "@/features/transactions/types/transaction.types";
 import { buildFeePayload, calculateBuyTotal, calculateSellTotal, resolveEffectiveFee } from "@/features/transactions/utils/totals";
-import { formatFeeCurrency } from "@/lib/utils/format";
+import { formatFeeCurrency, formatQuantity } from "@/lib/utils/format";
 import { getAssetCurrency, formatCurrencyByCode, type CurrencyCode } from "@/lib/utils/currency";
 import { normalizeAssetType, supportsDividend } from "@/lib/utils/asset";
 import { ApiError } from "@/lib/api/problem-details";
 import { AssetAvatar } from "@/components/shared/AssetAvatar";
 import { DateTimePicker } from "@/components/ui/date-time-picker";
+import type { TransactionTargetPortfolio } from "@/components/layout/add-transaction-modal-context";
 
 // Standard nominal value per CETES titulo (Banxico / cetesdirecto).
 const CETES_FACE_VALUE_PER_TITLE = 10;
@@ -79,13 +80,15 @@ type AddTransactionModalProps = {
   suggestedAssets?: AssetOption[];
   portfolioAssetType?: string;
   portfolioName?: string;
+  /** ADR-0052 FDR-11: sent as `portfolioId` on every create (never on edit: FDR-12). */
+  targetPortfolio?: TransactionTargetPortfolio;
   initialAsset?: AssetOption | null;
   initialDraft?: InitialTransactionDraft | null;
   requireAssetTypeSelection?: boolean;
   editingTransactionId?: string | null;
 };
 
-export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAssets = EMPTY_SUGGESTED_ASSETS, portfolioAssetType, portfolioName, initialAsset = null, initialDraft = null, requireAssetTypeSelection = false, editingTransactionId = null }: AddTransactionModalProps) {
+export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAssets = EMPTY_SUGGESTED_ASSETS, portfolioAssetType, portfolioName, targetPortfolio, initialAsset = null, initialDraft = null, requireAssetTypeSelection = false, editingTransactionId = null }: AddTransactionModalProps) {
   const t = useTranslations("addTransaction");
   const tTxType = useTranslations("txType");
   const errorMessages = useErrorMessages();
@@ -378,7 +381,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       ? availableFilterTypes
       : [selectedFilter, ...availableFilterTypes.filter((filter) => filter !== selectedFilter)];
   const typeSelectionFilters = lockedAssetType ? [lockedAssetType as SelectorFilter] : SELECTOR_FILTERS.filter((filter) => filter !== "ALL");
-  const portfolioLabel = portfolioName ?? t(`portfolioType.${portfolioTypeKey(((initialAsset?.assetType ? normalizeAssetType(initialAsset.assetType) : undefined) as SelectorFilter | undefined) ?? (lockedAssetType as SelectorFilter | undefined) ?? selectedAsset?.assetType ?? selectedFilter)}`);
+  const portfolioLabel = targetPortfolio?.name ?? portfolioName ?? t(`portfolioType.${portfolioTypeKey(((initialAsset?.assetType ? normalizeAssetType(initialAsset.assetType) : undefined) as SelectorFilter | undefined) ?? (lockedAssetType as SelectorFilter | undefined) ?? selectedAsset?.assetType ?? selectedFilter)}`);
   const activeSelectorFilter = (lockedAssetType as SelectorFilter | undefined) ?? selectedFilter;
   // Default currency: CETES/bonds settle in MXN; everything else follows the
   // symbol convention (trailing "*" = MXN, else USD). The user can override it
@@ -524,6 +527,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             exDividendDate: exDividendDate || undefined,
             taxWithheld: taxWithheldValue > 0 ? taxWithheldValue : undefined,
             broker: broker.trim() || undefined,
+            portfolioId: targetPortfolio?.id,
           },
           idempotencyKey,
         );
@@ -549,6 +553,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
                   autoReinvestment,
                 }
               : {}),
+            portfolioId: targetPortfolio?.id,
           },
           idempotencyKey,
         );
@@ -564,6 +569,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             ...createDateField,
             notes: notes.trim() || undefined,
             broker: broker.trim() || undefined,
+            portfolioId: targetPortfolio?.id,
           },
           idempotencyKey,
         );
@@ -580,6 +586,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
             // currency/exchange to resolve a plaza), so it keeps transactionDate.
             transactionDate,
             notes: notes.trim() || undefined,
+            portfolioId: targetPortfolio?.id,
           },
           idempotencyKey,
         );
@@ -590,8 +597,15 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       await onCreated?.();
       onClose();
     } catch (submitError) {
+      const errorCode = submitError instanceof ApiError ? submitError.problem?.errorCode : undefined;
+      const available = submitError instanceof ApiError ? submitError.problem?.extensions?.available : undefined;
       if (submitError instanceof ApiError && submitError.status === 409) {
         setError(t("errors.conflict"));
+      } else if (errorCode === "INSUFFICIENT_POSITION" && (typeof available === "number" || typeof available === "string")) {
+        // ADR-0052 FDR-10: the sell exceeds what this portfolio holds.
+        setError(t("errors.insufficientPosition", { available: formatQuantity(available), symbol: selectedAsset.symbol }));
+      } else if (errorCode === "PORTFOLIO_NOT_FOUND") {
+        setError(t("errors.portfolioNotFound"));
       } else {
         setError(errorMessages.api(submitError, isEditing ? t("errors.updateFailed") : t("errors.createFailed")));
       }
@@ -674,7 +688,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
         <div className="flex max-h-[90vh] flex-col md:max-h-[82vh]">
           <SelectorHeader onBack={() => setView("providers")} onClose={onClose} stepLabel={stepLabelFor("gbm")} title={t("providers.gbm.title")} />
           <div className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-4 pb-5 md:px-7 md:pb-7">
-            <GbmUploadSection onImported={refreshAfterImport} />
+            <GbmUploadSection onImported={refreshAfterImport} portfolioId={targetPortfolio?.id} />
           </div>
         </div>
       ) : null}

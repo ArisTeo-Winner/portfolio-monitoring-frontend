@@ -19,6 +19,7 @@ import { formatCurrency, formatQuantity } from "@/lib/utils/format";
 import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
 import { getAssetDisplayName, normalizeAssetType } from "@/lib/utils/asset";
 import { AssetAvatar } from "@/components/shared/AssetAvatar";
+import { positionKey } from "@/features/portfolio/lib/position-key";
 
 const DISTRIBUTION_COLORS = ["#f7931a", "#5b8ff9", "#22c55e", "#a855f7", "#14b8a6"];
 type BackendHealthState = "idle" | "checking" | "up" | "slow" | "unreachable";
@@ -543,7 +544,7 @@ function DashboardTopHoldingsCard({
             const percent = totalInvested > 0 ? (Number(entry.totalProfitLoss) / totalInvested) * 100 : 0;
 
             return (
-              <article className="flex min-h-[56px] items-center justify-between gap-2 border-b border-white/5 px-4 py-2 last:border-b-0 sm:gap-4 sm:border-b-0 sm:px-6 sm:py-4" key={entry.portfolioEntryId}>
+              <article className="flex min-h-[56px] items-center justify-between gap-2 border-b border-white/5 px-4 py-2 last:border-b-0 sm:gap-4 sm:border-b-0 sm:px-6 sm:py-4" key={positionKey(entry)}>
                 <div className="flex min-w-0 items-center gap-2 sm:gap-4">
                   <AssetAvatar
                     logoUrl={resolveAssetLogo(entry.assetSymbol, entry.assetType, logoRegistry, cryptoLogoMap)}

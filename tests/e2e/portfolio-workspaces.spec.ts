@@ -32,6 +32,8 @@ async function mockPortfoliosBackend(page: Page) {
     includeInOverview: true,
     sortOrder: r.sortOrder,
     createdAt: "2026-12-01T00:00:00Z",
+    transactionCount: 0,
+    positionCount: 0,
     summary: null,
   });
   const json = (route: Route, body: unknown, status = 200) =>
@@ -42,7 +44,16 @@ async function mockPortfoliosBackend(page: Page) {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace(/^.*\/me\/portfolios/, "");
     const method = request.method();
-    if (method === "GET" && path === "") return json(route, { items: live().map(dto) });
+    if (method === "GET" && path === "") {
+      const items = live().map(dto);
+      return json(route, {
+        items,
+        total: items.length,
+        max: 50,
+        overview: { marketValue: 0, currency: "USD", includedCount: items.length, totalCount: items.length },
+        presentation: { baseCurrency: "USD", displayCurrency: "USD", fxRate: 1, rateProvider: null, rateAsOf: null },
+      });
+    }
     if (method === "POST" && path === "") {
       expect(request.headers()["idempotency-key"], "create carries an Idempotency-Key").toBeTruthy();
       const { name } = request.postDataJSON() as { name: string };
@@ -59,7 +70,7 @@ async function mockPortfoliosBackend(page: Page) {
     const byId = path.match(/^\/([^/]+)$/);
     if (method === "DELETE" && byId) {
       rows = rows.map((r) => (r.id === byId[1] ? { ...r, deleted: true } : r));
-      return route.fulfill({ status: 204 });
+      return json(route, { id: byId[1], deletedAt: new Date().toISOString() }); // contract: 200, not 204
     }
     return json(route, { status: 404, errorCode: "PORTFOLIO_NOT_FOUND" }, 404);
   });
@@ -102,10 +113,30 @@ test.describe("Portfolio workspaces (ADR-0052 F2) — xs-mobile", () => {
     await expectTouchTarget(dialog, "portfolio-nav-item");
     await expectTouchTarget(dialog, "portfolio-nav-create");
 
+    // F3: switching portfolio re-reads the positions scoped to it.
+    const scoped = page.waitForRequest((r) => /\/api\/v1\/me\/portfolio(\?|$)/.test(r.url()) && new URL(r.url()).searchParams.get("portfolioId") === "pf-crypto");
     await dialog.getByTestId("portfolio-nav-item").nth(1).click();
     await expect(page).toHaveURL(/[?&]portfolio=pf-crypto/, { timeout: 20_000 });
     await expect(page.getByTestId("portfolio-switcher-button")).toContainText("Crypto");
-    await expect(page.getByTestId("portfolio-scope-pending")).toBeVisible();
+    await scoped;
+  });
+
+  test("the portfolio's queries carry its portfolioId (F3)", async ({ page }) => {
+    const seen = new Map<string, string | null>();
+    page.on("request", (r) => {
+      const url = new URL(r.url());
+      for (const [name, re] of [
+        ["positions", /\/api\/v1\/me\/portfolio$/],
+        ["summary", /\/api\/v1\/me\/portfolio\/summary$/],
+        ["history", /\/api\/v1\/me\/portfolio\/history$/],
+      ] as const) {
+        if (re.test(url.pathname)) seen.set(name, url.searchParams.get("portfolioId"));
+      }
+    });
+    await openPortfolio(page, "?portfolio=pf-crypto");
+    await expect.poll(() => seen.get("positions"), { timeout: 15_000 }).toBe("pf-crypto");
+    await expect.poll(() => seen.get("summary"), { timeout: 15_000 }).toBe("pf-crypto");
+    await expect.poll(() => seen.get("history"), { timeout: 15_000 }).toBe("pf-crypto");
   });
 
   test("creates a portfolio without reloading and makes it active", async ({ page }) => {
@@ -124,13 +155,21 @@ test.describe("Portfolio workspaces (ADR-0052 F2) — xs-mobile", () => {
     await expectSessionCleared(page);
   });
 
-  test("deletes a portfolio from edit mode and undoes it from the toast", async ({ page }) => {
-    await openPortfolio(page, "?portfolio=pf-crypto");
+  test("reorders from the switcher with 44px arrows", async ({ page }) => {
+    await openPortfolio(page);
     await page.getByTestId("portfolio-switcher-button").click();
     const dialog = page.getByTestId("portfolio-switcher");
-    await dialog.getByTestId("portfolio-nav-edit").click();
-    await expectTouchTarget(dialog, "portfolio-row-actions");
-    await dialog.getByTestId("portfolio-row-actions").nth(1).click();
+    await dialog.getByTestId("portfolio-nav-reorder").click();
+    await expectTouchTarget(dialog, "portfolio-move-down");
+    await expect(dialog.getByTestId("portfolio-move-up").first()).toBeDisabled();
+    await expect(dialog.getByTestId("portfolio-move-down").last()).toBeDisabled();
+  });
+
+  test("deletes the active portfolio from the ⋯ menu on mobile and undoes it from the toast", async ({ page }) => {
+    await openPortfolio(page, "?portfolio=pf-crypto");
+    await expectTouchTarget(page, "portfolio-scope-actions");
+    await page.getByTestId("portfolio-scope-actions").click();
+    await expect(page.getByRole("menuitemcheckbox", { name: /vista general/i })).toHaveAttribute("aria-checked", "true");
     await page.getByRole("menuitem", { name: /eliminar/i }).click();
 
     await page.getByTestId("delete-confirm-input").fill("Crypto");
@@ -144,6 +183,15 @@ test.describe("Portfolio workspaces (ADR-0052 F2) — xs-mobile", () => {
 
     await expect(page.getByTestId("portfolio-switcher-button")).toContainText("Crypto");
     await expect(page).toHaveURL(/[?&]portfolio=pf-crypto/);
+  });
+
+  test("a holding's detail keeps the active portfolio, and Back returns to its list", async ({ page }) => {
+    await openPortfolio(page, "?portfolio=pf-crypto");
+    await page.goto("/portfolio/BTC?portfolio=pf-crypto");
+    await expect(page.getByTestId("portfolio-switcher-button")).toContainText("Crypto", { timeout: 15_000 });
+    await page.getByRole("button", { name: /volver|back/i }).first().click();
+    await expect(page).toHaveURL(/\/portfolio\?portfolio=pf-crypto$/, { timeout: 20_000 });
+    await expect(page).not.toHaveURL(/type=/);
   });
 
   test("a link to a portfolio the user does not have lands on Overview with a notice", async ({ page }) => {

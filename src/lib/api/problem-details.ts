@@ -7,6 +7,8 @@ export type ProblemDetails = {
   errorCode?: string;
   traceId?: string;
   errors?: Array<string | { field?: string; message?: string }>;
+  /** Machine-readable extras, e.g. `available` on INSUFFICIENT_POSITION (ADR-0052 FDR-10). */
+  extensions?: Record<string, unknown>;
 };
 
 export class ApiError extends Error {

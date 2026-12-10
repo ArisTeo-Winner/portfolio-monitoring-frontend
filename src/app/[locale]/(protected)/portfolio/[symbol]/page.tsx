@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useErrorMessages } from "@/core/i18n/use-error-messages";
@@ -31,8 +31,11 @@ import type { TransactionResponse } from "@/features/transactions/types/transact
 import { tradeDateLabel } from "@/features/transactions/lib/transaction-datetime";
 import { ApiError } from "@/lib/api/problem-details";
 import { formatCurrency, formatFeeCurrency, formatQuantity } from "@/lib/utils/format";
-import { computePortfolioTotals, formatDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
+import { computePortfolioTotals, formatDisplayMoney, formatPortfolioTotal, resolveDisplayCurrency } from "@/lib/utils/currency";
+import { features } from "@/lib/config/features";
+import { PortfolioWorkspaceSlots, PortfolioWorkspacesRoot, useDataScope, useTransactionTarget, withScope } from "@/features/portfolios";
 import { getAssetDisplayName, normalizeAssetType } from "@/lib/utils/asset";
+import { positionKey } from "@/features/portfolio/lib/position-key";
 
 const SUPPORTED_TRANSACTION_TYPES = new Set(["CRYPTO", "STOCK", "ETF", "GOVERNMENT_BOND"]);
 const HOLDING_DETAIL_MEASURE_TYPES = {
@@ -44,11 +47,27 @@ const HOLDING_DETAIL_MEASURE_TYPES = {
 } as const;
 
 export default function PortfolioSymbolPage() {
+  if (!features.portfolioWorkspaces) return <PortfolioSymbolPageContent />;
+  // ADR-0052: a holding lives inside the active portfolio, so the same panel stays
+  // beside it with that portfolio selected (as on CoinMarketCap).
+  return (
+    <Suspense fallback={<HoldingDetailSkeleton />}>
+      <PortfolioWorkspacesRoot>
+        <PortfolioSymbolPageContent />
+      </PortfolioWorkspacesRoot>
+    </Suspense>
+  );
+}
+
+function PortfolioSymbolPageContent() {
   const params = useParams<{ symbol: string }>();
   const router = useRouter();
   const t = useTranslations("holdingDetail");
   const errorMessages = useErrorMessages();
   const symbol = String(params.symbol ?? "").toUpperCase();
+  // ADR-0052 F3: the position and its transactions in the active portfolio.
+  const dataScope = useDataScope();
+  const transactionTarget = useTransactionTarget();
   const [entry, setEntry] = useState<PortfolioEntry | null>(null);
   const [portfolioEntries, setPortfolioEntries] = useState<PortfolioEntry[]>([]);
   const [usdMxnRate, setUsdMxnRate] = useState<number | null>(null);
@@ -100,6 +119,7 @@ export default function PortfolioSymbolPage() {
   }, [symbol]);
 
   const loadEntry = useCallback(async () => {
+    if (!dataScope.ready) return;
     if (!symbol) {
       setError(t("invalidSymbol"));
       setLoading(false);
@@ -114,7 +134,7 @@ export default function PortfolioSymbolPage() {
       const requestEndMark = getHoldingDetailMarkName(symbol, HOLDING_DETAIL_MEASURE_TYPES.entryRequestEnd);
 
       markHoldingDetailPerformance(requestStartMark);
-      const data = await getPortfolioEntry(symbol);
+      const data = await getPortfolioEntry(symbol, dataScope.scope);
       markHoldingDetailPerformance(requestEndMark);
       setEntry(data);
 
@@ -134,9 +154,10 @@ export default function PortfolioSymbolPage() {
     } finally {
       setLoading(false);
     }
-  }, [symbol, t, errorMessages]);
+  }, [symbol, t, errorMessages, dataScope.ready, dataScope.scope]);
 
   const loadTransactions = useCallback(async () => {
+    if (!dataScope.ready) return;
     if (!symbol) {
       setTransactionsLoading(false);
       return;
@@ -150,7 +171,7 @@ export default function PortfolioSymbolPage() {
       const requestEndMark = getHoldingDetailMarkName(symbol, HOLDING_DETAIL_MEASURE_TYPES.transactionsRequestEnd);
 
       markHoldingDetailPerformance(requestStartMark);
-      const data = await getUserTransactions({ assetSymbol: symbol });
+      const data = await getUserTransactions({ assetSymbol: symbol, scope: dataScope.scope });
       markHoldingDetailPerformance(requestEndMark);
       const ordered = [...data].sort(
         (left, right) =>
@@ -170,7 +191,7 @@ export default function PortfolioSymbolPage() {
     } finally {
       setTransactionsLoading(false);
     }
-  }, [symbol, t, errorMessages]);
+  }, [symbol, t, errorMessages, dataScope.ready, dataScope.scope]);
 
   useEffect(() => {
     const navigationTrace = readHoldingDetailTrace(symbol);
@@ -284,7 +305,7 @@ export default function PortfolioSymbolPage() {
     if (!entry) return null;
 
     return {
-      assetId: entry.portfolioEntryId,
+      assetId: positionKey(entry),
       symbol: entry.assetSymbol,
       name: getAssetDisplayName(entry.assetSymbol),
       assetType: entry.assetType,
@@ -294,25 +315,40 @@ export default function PortfolioSymbolPage() {
     };
   }, [entry, logoRegistry]);
 
-  return (
+  const backToList = () =>
+    router.push(
+      features.portfolioWorkspaces
+        ? withScope("/portfolio", window.location.search)
+        : `/portfolio?type=${entry?.assetType ?? "CRYPTO"}`,
+    );
+
+  const addTransactionModal = (
+    <AddTransactionModal
+      initialAsset={initialAsset}
+      isOpen={modalOpen}
+      onClose={() => setModalOpen(false)}
+      onCreated={async () => {
+        await loadSidebarPortfolio();
+        await loadEntry();
+        await loadTransactions();
+      }}
+      portfolioAssetType={entry?.assetType}
+      portfolioName={entry?.assetType}
+      targetPortfolio={transactionTarget}
+    />
+  );
+
+  const renderPage = (sidebar: ReactNode, switcher: ReactNode, overlays: ReactNode) => (
     <>
-      <main className="grid gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
-        <PortfolioSidebar
-          activeType={entry?.assetType ?? "CRYPTO"}
-          defaultType={null}
-          groups={sidebarGroups}
-          onCreatePortfolio={() => setCreateModalOpen(true)}
-          onEditPortfolio={() => {}}
-          onRemovePortfolio={() => {}}
-          onSetDefault={() => {}}
-          totalValueLabel={totalValueLabel}
-        />
+      <main className={`grid gap-5 ${features.portfolioWorkspaces ? "lg:grid-cols-[280px_minmax(0,1fr)]" : "lg:grid-cols-[250px_minmax(0,1fr)]"}`}>
+        {sidebar}
 
         <section className="space-y-5">
+          {switcher}
           <div className="flex items-center justify-between gap-3">
             <button
               className="rounded-full bg-[#111317] px-3.5 py-2 text-[0.8rem] font-semibold text-[#a4afc0] shadow-[0_18px_42px_rgba(0,0,0,0.24)] transition hover:text-white"
-              onClick={() => router.push(`/portfolio?type=${entry?.assetType ?? "CRYPTO"}`)}
+              onClick={backToList}
               type="button"
             >
               {t("back")}
@@ -363,27 +399,40 @@ export default function PortfolioSymbolPage() {
           ) : null}
         </section>
       </main>
-
-      <AddTransactionModal
-        initialAsset={initialAsset}
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onCreated={async () => {
-          await loadSidebarPortfolio();
-          await loadEntry();
-          await loadTransactions();
-        }}
-        portfolioAssetType={entry?.assetType}
-        portfolioName={entry?.assetType}
-      />
-
-      <CreatePortfolioModal
-        existingAssetTypes={preferences.map((item) => item.assetType)}
-        isOpen={createModalOpen}
-        onClose={() => setCreateModalOpen(false)}
-        onCreated={loadPreferences}
-      />
+      {addTransactionModal}
+      {overlays}
     </>
+  );
+
+  if (features.portfolioWorkspaces) {
+    return (
+      <PortfolioWorkspaceSlots
+        listHref="/portfolio"
+        overviewValueLabel={formatPortfolioTotal(computePortfolioTotals(portfolioEntries, usdMxnRate))}
+      >
+        {({ nav, switcher, overlays }) => renderPage(<div className="hidden md:block">{nav}</div>, switcher, overlays)}
+      </PortfolioWorkspaceSlots>
+    );
+  }
+
+  return renderPage(
+    <PortfolioSidebar
+      activeType={entry?.assetType ?? "CRYPTO"}
+      defaultType={null}
+      groups={sidebarGroups}
+      onCreatePortfolio={() => setCreateModalOpen(true)}
+      onEditPortfolio={() => {}}
+      onRemovePortfolio={() => {}}
+      onSetDefault={() => {}}
+      totalValueLabel={totalValueLabel}
+    />,
+    null,
+    <CreatePortfolioModal
+      existingAssetTypes={preferences.map((item) => item.assetType)}
+      isOpen={createModalOpen}
+      onClose={() => setCreateModalOpen(false)}
+      onCreated={loadPreferences}
+    />,
   );
 }
 

@@ -23,6 +23,8 @@ export const POLL_TIMEOUT_MS = 120_000;
 type Options = {
   pollIntervalMs?: number;
   pollTimeoutMs?: number;
+  /** ADR-0052 FDR-14: portfolio the imported rows land in; omitted = the default. */
+  portfolioId?: string;
 };
 
 function isPdfFile(file: File) {
@@ -50,6 +52,7 @@ export function useGbmImport(options: Options = {}) {
   const t = useTranslations("import.errors");
   const pollIntervalMs = options.pollIntervalMs ?? POLL_INTERVAL_MS;
   const pollTimeoutMs = options.pollTimeoutMs ?? POLL_TIMEOUT_MS;
+  const portfolioId = options.portfolioId;
 
   const [jobsById, setJobsById] = useState<Record<string, ImportJob>>({});
   const [order, setOrder] = useState<string[]>([]);
@@ -141,14 +144,14 @@ export function useGbmImport(options: Options = {}) {
   // Channel 1 — GBM monthly statement (MXN). One file per month; the endpoint
   // returns a single job, normalized to an array for the shared pipeline.
   const uploadStatement = useCallback(
-    (file: File) => runUpload("statement", [file], async () => [await uploadMonthlyStatement(file)]),
-    [runUpload],
+    (file: File) => runUpload("statement", [file], async () => [await uploadMonthlyStatement(file, portfolioId)]),
+    [runUpload, portfolioId],
   );
 
   // Channel 2 — DriveWealth confirmations (USD). One or more files per upload.
   const uploadConfirmations = useCallback(
-    (files: File[]) => runUpload("confirmations", files, () => uploadDriveWealthConfirmations(files)),
-    [runUpload],
+    (files: File[]) => runUpload("confirmations", files, () => uploadDriveWealthConfirmations(files, portfolioId)),
+    [runUpload, portfolioId],
   );
 
   const retry = useCallback(async (jobId: string) => {

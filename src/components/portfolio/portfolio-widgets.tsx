@@ -11,10 +11,12 @@ import { readAssetLogoRegistry, resolveAssetName, type AssetLogoRegistry } from 
 import { prefetchAssetLogos } from "@/features/assets/lib/logo-prefetcher";
 import { useAssetLogos } from "@/features/assets/hooks/use-asset-logos";
 import { startHoldingDetailTrace } from "@/features/portfolio/lib/holding-detail-performance";
+import { withScope } from "@/features/portfolios/model/portfolio.rules";
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
 import { formatQuantity } from "@/lib/utils/format";
 import { formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
 import { AssetAvatar } from "@/components/shared/AssetAvatar";
+import { positionKey } from "@/features/portfolio/lib/position-key";
 
 export type WorkspaceTab = "assets" | "dividends" | "history";
 
@@ -102,7 +104,8 @@ export function PortfolioTable({
 
   function openHoldingDetail(symbol: string) {
     startHoldingDetailTrace(symbol);
-    router.push(`/portfolio/${symbol}`);
+    // ADR-0052: the holding opens inside the active portfolio, so the panel keeps it selected.
+    router.push(withScope(`/portfolio/${symbol}`, window.location.search));
   }
 
   return (
@@ -167,7 +170,7 @@ export function PortfolioTable({
               return (
                 <button
                   className="flex h-14 w-full items-center justify-between gap-3 rounded-[0.75rem] px-3 py-2 text-left active:bg-[#151922]"
-                  key={entry.portfolioEntryId}
+                  key={positionKey(entry)}
                   onClick={() => openHoldingDetail(entry.assetSymbol)}
                   type="button"
                 >
@@ -210,7 +213,7 @@ export function PortfolioTable({
                   const changePercent = totalInvestedEntry > 0 ? (profitLoss / totalInvestedEntry) * 100 : 0;
 
                   return (
-                    <tr className="group transition hover:bg-white/[0.02] [box-shadow:inset_0_-1px_0_#13161c]" key={entry.portfolioEntryId}>
+                    <tr className="group transition hover:bg-white/[0.02] [box-shadow:inset_0_-1px_0_#13161c]" key={positionKey(entry)}>
                       <td className="py-3.5 pr-4">
                         <button className="flex w-full items-center gap-4 text-left" onClick={() => openHoldingDetail(entry.assetSymbol)} type="button">
                           <AssetAvatar assetType={entry.assetType} logoUrl={resolveLogo(entry.assetSymbol, entry.assetType)} symbol={entry.assetSymbol} size="lg" />

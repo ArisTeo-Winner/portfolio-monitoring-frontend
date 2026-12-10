@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -22,7 +22,8 @@ import type { AssetOption } from "@/features/assets/types/asset.types";
 import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { computePortfolioTotals, formatPortfolioTotal } from "@/lib/utils/currency";
 import { features } from "@/lib/config/features";
-import { PortfolioWorkspaceSlots, PortfolioWorkspacesRoot } from "@/features/portfolios";
+import { PortfolioWorkspaceSlots, PortfolioWorkspacesRoot, useDataScope, useTransactionTarget } from "@/features/portfolios";
+import { positionKey } from "@/features/portfolio/lib/position-key";
 
 function PortfolioPageContent() {
   const searchParams = useSearchParams();
@@ -46,8 +47,16 @@ function PortfolioPageContent() {
   const [editingPortfolio, setEditingPortfolio] = useState<SidebarGroup | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("assets");
   const [logoRegistry, setLogoRegistry] = useState<AssetLogoRegistry>({});
+  // ADR-0052 F3: positions come scoped to the active portfolio. The panel's
+  // Overview figure always comes from the unscoped list (D1).
+  const dataScope = useDataScope();
+  const transactionTarget = useTransactionTarget();
+  const [overviewEntries, setOverviewEntries] = useState<PortfolioEntry[] | null>(null);
+  const requestSeq = useRef(0);
 
   const loadPortfolio = useCallback(async (force = false) => {
+    if (!dataScope.ready) return;
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
 
@@ -55,21 +64,26 @@ function PortfolioPageContent() {
       if (force) {
         invalidatePortfolioCache();
       }
-      const [data, fxRate] = await Promise.all([
-        getPortfolio({ force }),
+      const [data, fxRate, overview] = await Promise.all([
+        getPortfolio({ force, scope: dataScope.scope }),
         getUsdMxnRateCached()
           .then((fx) => fx.rate)
           .catch(() => null),
+        dataScope.scope ? getPortfolio({ force }).catch(() => null) : Promise.resolve(null),
       ]);
+      if (seq !== requestSeq.current) return; // a newer scope answered first
       setEntries(data);
+      setOverviewEntries(overview);
       setUsdMxnRate(fxRate);
-      void syncStore(data);
+      // The legacy asset-type groups read the whole book, never one portfolio.
+      void syncStore(overview ?? data);
     } catch (err) {
+      if (seq !== requestSeq.current) return;
       setError(errorMessages.api(err, t("loadError")));
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
-  }, [syncStore, errorMessages, t]);
+  }, [syncStore, errorMessages, t, dataScope.ready, dataScope.scope]);
 
   const loadPreferences = useCallback(() => {
     setPreferences(readPortfolioPreferences());
@@ -83,8 +97,8 @@ function PortfolioPageContent() {
 
   const portfolioGroups = useMemo(() => buildSidebarGroups(entries, preferences), [entries, preferences]);
   const totalValueLabel = useMemo(
-    () => formatPortfolioTotal(computePortfolioTotals(entries, usdMxnRate)),
-    [entries, usdMxnRate],
+    () => formatPortfolioTotal(computePortfolioTotals(overviewEntries ?? entries, usdMxnRate)),
+    [overviewEntries, entries, usdMxnRate],
   );
   const _createdCount = preferences.length > 0 ? preferences.length : portfolioGroups.length;
 
@@ -107,7 +121,7 @@ function PortfolioPageContent() {
 
   const suggestedAssets = useMemo<AssetOption[]>(() => {
     return filteredEntries.map((entry) => ({
-      assetId: entry.portfolioEntryId,
+      assetId: positionKey(entry),
       symbol: entry.assetSymbol,
       name: entry.assetSymbol,
       assetType: entry.assetType,
@@ -125,8 +139,9 @@ function PortfolioPageContent() {
         : undefined,
       requireAssetTypeSelection: isOverviewScope,
       suggestedAssets,
+      targetPortfolio: transactionTarget,
     });
-  }, [activePortfolio, assetTypeLabel, hasExistingTransactions, isOverviewScope, openAddTransactionModal, suggestedAssets]);
+  }, [activePortfolio, assetTypeLabel, hasExistingTransactions, isOverviewScope, openAddTransactionModal, suggestedAssets, transactionTarget]);
 
   useEffect(() => {
     function handleRefresh() {
@@ -174,8 +189,8 @@ function PortfolioPageContent() {
     </>
   );
 
-  // ADR-0052 F2: user-created portfolios replace the asset-type groups behind the
-  // flag. The content below is not yet scoped by portfolio (F3, needs backend).
+  // ADR-0052: user-created portfolios replace the asset-type groups behind the
+  // flag, and every query below is scoped to the active one (F3).
   if (features.portfolioWorkspaces) {
     return (
       <PortfolioWorkspaceSlots overviewValueLabel={totalValueLabel}>

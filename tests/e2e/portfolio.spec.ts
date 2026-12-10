@@ -76,8 +76,15 @@ test.describe("Portfolio terminology (desktop pills)", () => {
     await loginAs(page);
     await page.goto("/portfolio");
 
-    // Mocked entries are assetType CRYPTO → catalog portfolio.assetTypes.CRYPTO.
+    // The asset-type sidebar only exists with portfolio workspaces off
+    // (ADR-0052). The build may take the flag from .env.local, which this
+    // process never sees, so ask the page which navigation it rendered.
     const label = page.getByTestId("portfolio-sidebar-item-label");
+    const workspacesNav = page.getByTestId("portfolio-nav");
+    await expect(label.or(workspacesNav).first()).toBeVisible({ timeout: 10_000 });
+    test.skip(await workspacesNav.isVisible(), "build has NEXT_PUBLIC_FF_PORTFOLIO_WORKSPACES=true");
+
+    // Mocked entries are assetType CRYPTO → catalog portfolio.assetTypes.CRYPTO.
     await expect(label).toHaveText("Cripto", { timeout: 10_000 });
   });
 });

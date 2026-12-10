@@ -121,7 +121,7 @@ export function MenuButton({
   const [position, setPosition] = useState({ top: 0, right: 0 });
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])];
+  const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[role=menuitem], [role=menuitemcheckbox]") ?? [])];
 
   const place = () => {
     const rect = button.current?.getBoundingClientRect();
@@ -190,37 +190,75 @@ export function MenuButton({
   );
 }
 
-/** Disabled items stay focusable (`aria-disabled`) so the reason is announced. */
+const menuRow = "flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1 text-left text-sm outline-none hover:bg-[#1b2028] focus:bg-[#1b2028]";
+
+/** An action. Actions that do not apply are left out of the menu rather than disabled. */
 export function MenuItem({
   children,
   onSelect,
-  disabled = false,
-  reason,
+  icon,
   danger = false,
 }: {
   children: ReactNode;
   onSelect: () => void;
-  disabled?: boolean;
-  reason?: string;
+  icon?: ReactNode;
   danger?: boolean;
 }) {
   return (
+    <button className={cn(menuRow, danger ? "text-[#ff7a7a]" : "text-white")} onClick={onSelect} role="menuitem" tabIndex={-1} type="button">
+      {icon}
+      <span>{children}</span>
+    </button>
+  );
+}
+
+/**
+ * A state of the item, shown as a switch (`menuitemcheckbox`): the switch says
+ * whether it is on, so no "already…" text is needed. The menu stays open so the
+ * change is visible. `locked` keeps an on switch that cannot be turned off
+ * (the default portfolio: there is always exactly one).
+ */
+export function MenuSwitchItem({
+  children,
+  checked,
+  locked = false,
+  onToggle,
+  testId,
+}: {
+  children: ReactNode;
+  checked: boolean;
+  locked?: boolean;
+  onToggle: () => void;
+  testId?: string;
+}) {
+  return (
     <button
-      aria-disabled={disabled || undefined}
-      className={cn(
-        "flex min-h-11 w-full flex-col justify-center rounded-lg px-3 py-1 text-left text-sm outline-none hover:bg-[#1b2028] focus:bg-[#1b2028]",
-        danger ? "text-[#ff7a7a]" : "text-white",
-        disabled && "cursor-not-allowed text-[#9aa6b6]",
-      )}
-      onClick={disabled ? undefined : onSelect}
-      role="menuitem"
+      aria-checked={checked}
+      aria-disabled={locked || undefined}
+      className={cn(menuRow, "justify-between text-white", locked && "cursor-default")}
+      data-testid={testId}
+      onClick={locked ? undefined : onToggle}
+      role="menuitemcheckbox"
       tabIndex={-1}
       type="button"
     >
       <span>{children}</span>
-      {disabled && reason ? <span className="text-xs text-[#9aa6b6]">{reason}</span> : null}
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative h-5 w-9 shrink-0 rounded-full border transition",
+          checked ? "border-[#17c784] bg-[#17c784]" : "border-[#5b6575] bg-transparent",
+          locked && "opacity-60",
+        )}
+      >
+        <span className={cn("absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all", checked ? "left-[18px] bg-[#04140d]" : "left-0.5 bg-[#9aa6b6]")} />
+      </span>
     </button>
   );
+}
+
+export function MenuSeparator() {
+  return <div className="my-1 h-px bg-[#262d3d]" role="separator" />;
 }
 
 // ── Radio group keys (WAI-ARIA radio pattern) ────────────────────────────────

@@ -336,7 +336,7 @@ declare const messages: {
     "toLinear": "Cambiar a escala lineal",
     "toLog": "Cambiar a escala logarítmica",
     "noHistory": "Sin datos históricos disponibles.",
-    "priceHistory": "Precio histórico",
+    "priceHistory": "Historial de valor",
     "priceLoadError": "No fue posible cargar el historial de precio.",
     "historyLoadError": "No fue posible cargar el historial."
   },
@@ -757,7 +757,9 @@ declare const messages: {
       "maturityRequired": "La fecha de vencimiento del bono es requerida.",
       "conflict": "Ya se registró esta operación (conflicto de idempotencia). Revisa el historial antes de reintentar.",
       "updateFailed": "No fue posible actualizar la transacción.",
-      "createFailed": "No fue posible registrar la transacción."
+      "createFailed": "No fue posible registrar la transacción.",
+      "insufficientPosition": "Este portafolio solo tiene {available} {symbol} para vender.",
+      "portfolioNotFound": "Ese portafolio ya no existe. Elige otro y vuelve a intentarlo."
     },
     "totals": {
       "received": "Total recibido",
@@ -1226,7 +1228,7 @@ declare const messages: {
       "overview": "Vista general",
       "overviewHint": "Suma de tus portafolios",
       "myPortfolios": "Mis portafolios",
-      "edit": "Editar",
+      "reorder": "Ordenar",
       "done": "Listo",
       "search": "Buscar portafolio",
       "noMatch": "Ningún portafolio coincide con «{query}».",
@@ -1237,25 +1239,16 @@ declare const messages: {
       "loading": "Cargando portafolios",
       "defaultBadge": "Predeterminado",
       "excluded": "No suma en la vista general",
-      "rowActions": "Acciones de {name}",
+      "moveUp": "Subir {name}",
+      "moveDown": "Bajar {name}",
       "totalsPending": "Sin totales aún"
     },
     "actions": {
-      "moveUp": "Subir",
-      "moveDown": "Bajar",
       "edit": "Editar nombre, icono y color",
-      "setDefault": "Marcar como predeterminado",
-      "includeInOverview": "Incluir en la vista general",
-      "excludeFromOverview": "Excluir de la vista general",
       "delete": "Eliminar",
+      "isDefault": "Predeterminado",
+      "includeInOverview": "Incluir en la vista general",
       "more": "Más acciones del portafolio"
-    },
-    "reasons": {
-      "first": "Ya es el primero",
-      "last": "Ya es el último",
-      "searching": "Borra la búsqueda para reordenar",
-      "lastPortfolio": "Necesitas al menos un portafolio",
-      "alreadyDefault": "Ya es el predeterminado"
     },
     "switcher": {
       "label": "Portafolio activo",
@@ -1322,9 +1315,6 @@ declare const messages: {
     "toasts": {
       "created": "Portafolio «{name}» creado",
       "saved": "Cambios guardados",
-      "defaultSet": "«{name}» es ahora tu predeterminado",
-      "excluded": "«{name}» ya no suma en la vista general",
-      "included": "«{name}» vuelve a sumar en la vista general",
       "deleted": "«{name}» eliminado",
       "undo": "Deshacer",
       "restored": "«{name}» restaurado",
@@ -1335,8 +1325,7 @@ declare const messages: {
       "genericError": "No pudimos guardar el cambio. Inténtalo de nuevo."
     },
     "scope": {
-      "consolidated": "Vista consolidada · {included, number} de {total, number} portafolios",
-      "pendingNotice": "Por ahora esta página muestra todos tus activos: el filtrado por portafolio llegará cuando el servidor lo soporte."
+      "consolidated": "Vista consolidada · {included, number} de {total, number} portafolios"
     }
   }
 };

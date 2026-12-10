@@ -13,6 +13,12 @@ type ActivePortfolioValue = {
   portfolio: Portfolio | null;
   portfolios: Portfolio[];
   status: "loading" | "error" | "ready";
+  /**
+   * The scope is final. False only while the list loads and the URL names no
+   * portfolio: the default is not known yet, so scoped queries wait instead of
+   * fetching Overview and then the default.
+   */
+  ready: boolean;
   refetch: () => void;
   setScope: (scope: PortfolioScope) => void;
 };
@@ -58,12 +64,14 @@ export function ActivePortfolioProvider({
 
   const setScope = useCallback(
     (next: PortfolioScope) => {
-      const params = new URLSearchParams(searchParams.toString());
+      // Read the URL as it is now, not as it was when this callback was created:
+      // a toast's "Deshacer" runs a setScope captured before the delete moved it.
+      const params = new URLSearchParams(window.location.search);
+      setPending({ from: params.get(SCOPE_PARAM), to: serializeScope(next) });
       params.set(SCOPE_PARAM, serializeScope(next));
-      setPending({ from: searchParams.get(SCOPE_PARAM), to: serializeScope(next) });
       router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     },
-    [pathname, router, searchParams],
+    [pathname, router],
   );
 
   // CU-11: a link to a portfolio that is gone (or not yours) lands on Overview, once.
@@ -82,13 +90,19 @@ export function ActivePortfolioProvider({
       portfolio: scope === OVERVIEW ? null : portfolios.find((p) => p.id === scope.portfolioId) ?? null,
       portfolios,
       status: query.isPending ? "loading" : query.isError ? "error" : "ready",
+      ready: fromUrl !== null || !query.isPending,
       refetch: () => void query.refetch(),
       setScope,
     }),
-    [scope, portfolios, query, setScope],
+    [scope, portfolios, query, setScope, fromUrl],
   );
 
   return <ActivePortfolioContext.Provider value={value}>{children}</ActivePortfolioContext.Provider>;
+}
+
+/** The active context, or null on a page that does not mount the workspace manager. */
+export function useOptionalActivePortfolio() {
+  return useContext(ActivePortfolioContext);
 }
 
 export function useActivePortfolio() {

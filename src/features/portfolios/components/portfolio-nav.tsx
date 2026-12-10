@@ -2,12 +2,11 @@
 
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, EyeOff, MoreVertical, Pencil, Plus, Search, Star } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, ChevronUp, EyeOff, Plus, Search, Star } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatDisplayMoney } from "@/lib/utils/currency";
 import { OVERVIEW, SEARCH_THRESHOLD } from "../model/portfolio.rules";
 import type { Portfolio, PortfolioScope } from "../model/portfolio.types";
-import { MenuButton, MenuItem } from "./a11y-primitives";
 import { OverviewAvatar, PortfolioAvatar } from "./portfolio-avatar";
 
 export type PortfolioNavProps = {
@@ -19,20 +18,20 @@ export type PortfolioNavProps = {
   onRetry: () => void;
   onCreate: () => void;
   onMove: (id: string, direction: -1 | 1) => void;
-  onEdit: (portfolio: Portfolio) => void;
-  onDelete: (portfolio: Portfolio) => void;
 };
 
 /**
  * ADR-0052 §4.1 / §6.1: Overview first, then the user's portfolios in their
- * order, edit mode (one 44px ⋮ per row) and "Create". ↑/↓/Home/End move focus
- * between rows (navigation-list pattern).
+ * order and "Create". The list only navigates and reorders: a portfolio's
+ * actions live in the ⋯ menu of the page header. "Ordenar" shows ↑/↓ per row.
+ * ↑/↓/Home/End move focus between rows (navigation-list pattern).
  */
 export function PortfolioNav(props: PortfolioNavProps) {
   const t = useTranslations("portfolioWorkspaces.nav");
-  const [editMode, setEditMode] = useState(false);
+  const [reordering, setReordering] = useState(false);
   const [query, setQuery] = useState("");
-  const normalized = query.trim().toLocaleLowerCase();
+  // Reordering works on the whole list: a filtered one has no meaningful "up".
+  const normalized = reordering ? "" : query.trim().toLocaleLowerCase();
   const visible = normalized ? props.portfolios.filter((p) => p.name.toLocaleLowerCase().includes(normalized)) : props.portfolios;
   const activeId = props.scope === OVERVIEW ? null : props.scope.portfolioId;
 
@@ -50,7 +49,7 @@ export function PortfolioNav(props: PortfolioNavProps) {
     <nav aria-label={t("label")} className="flex min-h-0 flex-col" data-testid="portfolio-nav" onKeyDown={onKeyDown}>
       <NavRow
         avatar={<OverviewAvatar />}
-        disabled={editMode}
+        disabled={reordering}
         name={t("overview")}
         onSelect={() => props.onSelect(OVERVIEW)}
         selected={activeId === null}
@@ -62,21 +61,21 @@ export function PortfolioNav(props: PortfolioNavProps) {
         <h3 className="text-[13px] font-semibold text-[#9aa6b6]">
           {t("myPortfolios")} <span className="tabular-nums">({props.portfolios.length})</span>
         </h3>
-        {props.status === "ready" ? (
+        {props.status === "ready" && props.portfolios.length > 1 ? (
           <button
-            aria-pressed={editMode}
+            aria-pressed={reordering}
             className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[#9aa6b6] hover:bg-[#1b2028] hover:text-white"
-            data-testid="portfolio-nav-edit"
-            onClick={() => setEditMode((v) => !v)}
+            data-testid="portfolio-nav-reorder"
+            onClick={() => setReordering((v) => !v)}
             type="button"
           >
-            {editMode ? <Check aria-hidden="true" className="h-4 w-4" /> : <Pencil aria-hidden="true" className="h-4 w-4" />}
-            {editMode ? t("done") : t("edit")}
+            {reordering ? <Check aria-hidden="true" className="h-4 w-4" /> : <ArrowUpDown aria-hidden="true" className="h-4 w-4" />}
+            {reordering ? t("done") : t("reorder")}
           </button>
         ) : null}
       </div>
 
-      {props.portfolios.length > SEARCH_THRESHOLD ? (
+      {props.portfolios.length > SEARCH_THRESHOLD && !reordering ? (
         <label className="relative mx-1 mb-2 block">
           <span className="sr-only">{t("search")}</span>
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9aa6b6]" />
@@ -116,7 +115,7 @@ export function PortfolioNav(props: PortfolioNavProps) {
               <div className="min-w-0 flex-1">
                 <NavRow
                   avatar={<PortfolioAvatar portfolio={portfolio} />}
-                  disabled={editMode}
+                  disabled={reordering}
                   excluded={!portfolio.includeInOverview}
                   isDefault={portfolio.isDefault}
                   name={portfolio.name}
@@ -126,16 +125,12 @@ export function PortfolioNav(props: PortfolioNavProps) {
                   testId="portfolio-nav-item"
                 />
               </div>
-              {editMode ? (
-                <RowActions
-                  canDelete={props.portfolios.length > 1}
-                  index={index}
-                  last={visible.length - 1}
-                  onDelete={() => props.onDelete(portfolio)}
-                  onEdit={() => props.onEdit(portfolio)}
+              {reordering ? (
+                <MoveButtons
+                  first={index === 0}
+                  last={index === visible.length - 1}
                   onMove={(direction) => props.onMove(portfolio.id, direction)}
                   portfolio={portfolio}
-                  searching={!!normalized}
                 />
               ) : null}
             </li>
@@ -157,49 +152,39 @@ export function PortfolioNav(props: PortfolioNavProps) {
   );
 }
 
-function RowActions({
+/**
+ * ↑/↓ for one row while reordering. Moving re-renders the list, so the pressed
+ * arrow gets focus back (or the other one, once the row reaches an edge).
+ */
+function MoveButtons({
   portfolio,
-  index,
+  first,
   last,
-  searching,
-  canDelete,
   onMove,
-  onEdit,
-  onDelete,
 }: {
   portfolio: Portfolio;
-  index: number;
-  last: number;
-  searching: boolean;
-  canDelete: boolean;
+  first: boolean;
+  last: boolean;
   onMove: (direction: -1 | 1) => void;
-  onEdit: () => void;
-  onDelete: () => void;
 }) {
-  const t = useTranslations("portfolioWorkspaces");
-  const moveReason = (edge: boolean, edgeKey: "first" | "last") => (searching ? t("reasons.searching") : edge ? t(`reasons.${edgeKey}`) : undefined);
+  const t = useTranslations("portfolioWorkspaces.nav");
+  const move = (direction: -1 | 1) => {
+    onMove(direction);
+    requestAnimationFrame(() => {
+      const wanted = document.querySelector<HTMLButtonElement>(`[data-move="${portfolio.id}:${direction}"]:not(:disabled)`);
+      (wanted ?? document.querySelector<HTMLButtonElement>(`[data-move="${portfolio.id}:${-direction}"]`))?.focus();
+    });
+  };
+  const arrow = "grid h-11 w-11 place-items-center rounded-lg text-[#9aa6b6] hover:bg-[#1b2028] hover:text-white disabled:pointer-events-none disabled:opacity-30";
   return (
-    <MenuButton
-      label={t("nav.rowActions", { name: portfolio.name })}
-      testId="portfolio-row-actions"
-      trigger={<MoreVertical aria-hidden="true" className="h-[18px] w-[18px]" />}
-      triggerClassName="grid h-11 w-11 place-items-center rounded-lg border border-[#5b6575] text-[#9aa6b6] hover:bg-[#1b2028] hover:text-white"
-    >
-      {(close) => (
-        <>
-          <MenuItem disabled={searching || index === 0} onSelect={() => { onMove(-1); close(); }} reason={moveReason(index === 0, "first")}>
-            {t("actions.moveUp")}
-          </MenuItem>
-          <MenuItem disabled={searching || index === last} onSelect={() => { onMove(1); close(); }} reason={moveReason(index === last, "last")}>
-            {t("actions.moveDown")}
-          </MenuItem>
-          <MenuItem onSelect={() => { close(); onEdit(); }}>{t("actions.edit")}</MenuItem>
-          <MenuItem danger disabled={!canDelete} onSelect={() => { close(); onDelete(); }} reason={t("reasons.lastPortfolio")}>
-            {t("actions.delete")}
-          </MenuItem>
-        </>
-      )}
-    </MenuButton>
+    <span className="flex shrink-0">
+      <button aria-label={t("moveUp", { name: portfolio.name })} className={arrow} data-move={`${portfolio.id}:-1`} data-testid="portfolio-move-up" disabled={first} onClick={() => move(-1)} type="button">
+        <ChevronUp aria-hidden="true" className="h-[18px] w-[18px]" />
+      </button>
+      <button aria-label={t("moveDown", { name: portfolio.name })} className={arrow} data-move={`${portfolio.id}:1`} data-testid="portfolio-move-down" disabled={last} onClick={() => move(1)} type="button">
+        <ChevronDown aria-hidden="true" className="h-[18px] w-[18px]" />
+      </button>
+    </span>
   );
 }
 

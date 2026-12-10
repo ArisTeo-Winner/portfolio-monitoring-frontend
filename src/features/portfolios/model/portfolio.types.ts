@@ -1,8 +1,11 @@
 /**
- * Proposed `/api/v1/me/portfolios` contract (ADR-0052 §3.1). Pending F0 sign-off
- * with the backend: if the backend changes a field, change it here and in the
- * mock (`mock/mock-portfolios-api.ts`) together.
+ * `/api/v1/me/portfolios` contract: backend `docs/contracts/portfolio-workspaces.openapi.yaml`
+ * (OpenAPI 3.1, ADR-0052 / FDRS F0). If the backend changes a field, change it
+ * here, in the in-browser mock (`mock/mock-portfolios-api.ts`) and in the E2E
+ * mock (`tests/e2e/portfolio-workspaces.spec.ts`) together.
  */
+import type { PresentationEnvelope } from "@/features/portfolio/types/presentation.types";
+
 
 /** R11: a generated pattern or one emoji from an allow-list. Never a URL or SVG. */
 export type PortfolioIcon = { type: "GENERATED" } | { type: "EMOJI"; emoji: string };
@@ -12,6 +15,16 @@ export type PortfolioSummary = {
   marketValue: number;
   currency: string;
   change24hPercent: number | null;
+  /** Unrealized P&L in percent units (42.58 = 42.58 %). */
+  unrealizedPnlPercent?: number | null;
+};
+
+/** FDR-03: Overview's total, so the panel draws from one call. */
+export type OverviewSummary = {
+  marketValue: number;
+  currency: string;
+  includedCount: number;
+  totalCount: number;
 };
 
 export type Portfolio = {
@@ -25,10 +38,23 @@ export type Portfolio = {
   includeInOverview: boolean;
   sortOrder: number;
   createdAt: string;
+  /** FDR-02: impact shown before deleting (ADR-0052 §6.4). */
+  transactionCount: number;
+  positionCount: number;
   summary: PortfolioSummary | null;
 };
 
-export type PortfolioListResponse = { items: Portfolio[] };
+export type PortfolioListResponse = {
+  items: Portfolio[];
+  total: number;
+  /** R2 limit. Not shown in the UI (no limit counters). */
+  max: number;
+  overview: OverviewSummary;
+  presentation: PresentationEnvelope;
+};
+
+/** `DELETE /me/portfolios/{id}` answers 200 with the soft-delete time (R8). */
+export type DeletePortfolioResponse = { id: string; deletedAt: string };
 
 export type CreatePortfolioRequest = {
   name: string;

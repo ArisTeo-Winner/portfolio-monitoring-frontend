@@ -16,6 +16,8 @@ function portfolio(id: string, name: string, extra: Partial<Portfolio> = {}): Po
     includeInOverview: true,
     sortOrder: 0,
     createdAt: "2026-12-01T00:00:00Z",
+    transactionCount: 0,
+    positionCount: 0,
     summary: null,
     ...extra,
   };
@@ -37,8 +39,6 @@ function setup(overrides: Partial<PortfolioNavProps> = {}) {
     onRetry: vi.fn(),
     onCreate: vi.fn(),
     onMove: vi.fn(),
-    onEdit: vi.fn(),
-    onDelete: vi.fn(),
     ...overrides,
   };
   renderWithIntl(<PortfolioNav {...props} />);
@@ -71,37 +71,40 @@ describe("PortfolioNav", () => {
     expect(props.onSelect).toHaveBeenCalledWith({ portfolioId: "c" });
   });
 
-  it("shows one 44px actions menu per row only in edit mode, with disabled items that say why", () => {
-    const props = setup();
-    expect(screen.queryByTestId("portfolio-row-actions")).toBeNull();
-
-    fireEvent.click(screen.getByTestId("portfolio-nav-edit"));
-    expect(screen.getByTestId("portfolio-nav-edit")).toHaveAttribute("aria-pressed", "true");
-    const triggers = screen.getAllByTestId("portfolio-row-actions");
-    expect(triggers).toHaveLength(3);
-    expect(triggers[0].className).toMatch(/h-11 w-11/);
-
-    fireEvent.click(triggers[0]);
-    const menu = screen.getByRole("menu");
-    const moveUp = within(menu).getByRole("menuitem", { name: new RegExp(copy.actions.moveUp) });
-    expect(moveUp).toHaveAttribute("aria-disabled", "true");
-    expect(menu).toHaveTextContent(copy.reasons.first);
-    fireEvent.click(moveUp);
-    expect(props.onMove).not.toHaveBeenCalled();
-
-    fireEvent.click(within(menu).getByRole("menuitem", { name: new RegExp(copy.actions.moveDown) }));
-    expect(props.onMove).toHaveBeenCalledWith("a", 1);
+  it("has no per-row actions menu: the list only navigates and reorders", () => {
+    setup();
+    expect(screen.queryByRole("button", { name: /acciones/i })).toBeNull();
+    expect(screen.queryByTestId("portfolio-move-up")).toBeNull();
   });
 
-  it("does not offer deleting the only portfolio (R3)", () => {
-    const props = setup({ portfolios: [list[0]], scope: { portfolioId: "a" } });
-    fireEvent.click(screen.getByTestId("portfolio-nav-edit"));
-    fireEvent.click(screen.getByTestId("portfolio-row-actions"));
-    const remove = screen.getByRole("menuitem", { name: new RegExp(copy.actions.delete) });
-    expect(remove).toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByRole("menu")).toHaveTextContent(copy.reasons.lastPortfolio);
-    fireEvent.click(remove);
-    expect(props.onDelete).not.toHaveBeenCalled();
+  it("reorders with 44px ↑/↓ buttons named after the portfolio, while rows stop navigating", () => {
+    const props = setup();
+    const toggle = screen.getByTestId("portfolio-nav-reorder");
+    expect(toggle).toHaveTextContent(copy.nav.reorder);
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    expect(toggle).toHaveTextContent(copy.nav.done);
+
+    const ups = screen.getAllByTestId("portfolio-move-up");
+    const downs = screen.getAllByTestId("portfolio-move-down");
+    expect(ups).toHaveLength(3);
+    expect(ups[0].className).toMatch(/h-11 w-11/);
+    expect(ups[0]).toBeDisabled(); // first row: nothing above
+    expect(downs[2]).toBeDisabled(); // last row: nothing below
+    expect(downs[0]).toHaveAccessibleName(copy.nav.moveDown.replace("{name}", "Crypto"));
+
+    fireEvent.click(downs[0]);
+    expect(props.onMove).toHaveBeenCalledWith("a", 1);
+    fireEvent.click(ups[2]);
+    expect(props.onMove).toHaveBeenCalledWith("c", -1);
+
+    fireEvent.click(screen.getAllByTestId("portfolio-nav-item")[2]);
+    expect(props.onSelect).not.toHaveBeenCalled();
+  });
+
+  it("does not offer reordering a single portfolio", () => {
+    setup({ portfolios: [list[0]], scope: { portfolioId: "a" } });
+    expect(screen.queryByTestId("portfolio-nav-reorder")).toBeNull();
   });
 
   it("shows search only past the threshold and filters by name", () => {

@@ -2,13 +2,14 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, MoreHorizontal } from "lucide-react";
+import { ChevronDown, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/problem-details";
 import { moveInOrder, usePortfolioMutations } from "../api/use-portfolios";
 import { ActivePortfolioProvider, useActivePortfolio } from "../context/active-portfolio";
-import { MAX_PORTFOLIOS, OVERVIEW, sortPortfolios } from "../model/portfolio.rules";
+import { MAX_PORTFOLIOS, OVERVIEW, SCOPE_PARAM, serializeScope, sortPortfolios } from "../model/portfolio.rules";
 import { PORTFOLIO_ERROR_CODES, type Portfolio, type PortfolioScope } from "../model/portfolio.types";
-import { MenuButton, MenuItem, ToastRegion, WorkspaceDialog, useToasts, type ToastInput } from "./a11y-primitives";
+import { MenuButton, MenuItem, MenuSeparator, MenuSwitchItem, ToastRegion, WorkspaceDialog, useToasts, type ToastInput } from "./a11y-primitives";
 import { OverviewAvatar, PortfolioAvatar } from "./portfolio-avatar";
 import { CreatePortfolioDialog, DeletePortfolioDialog, EditPortfolioDialog } from "./portfolio-dialogs";
 import { PortfolioNav } from "./portfolio-nav";
@@ -51,22 +52,41 @@ type Dialog =
   | { kind: "switch" }
   | null;
 
-export function usePortfolioWorkspaceUi({ overviewValueLabel }: { overviewValueLabel: string }) {
+export function usePortfolioWorkspaceUi({
+  overviewValueLabel,
+  listHref,
+}: {
+  overviewValueLabel: string;
+  /**
+   * On a page inside a portfolio (a holding's detail), choosing another context
+   * goes back to that context's list at this href, as on CoinMarketCap, instead
+   * of re-scoping the page in place.
+   */
+  listHref?: string;
+}) {
   const t = useTranslations("portfolioWorkspaces");
   const ctx = useContext(NotifyContext);
   if (!ctx) throw new Error("usePortfolioWorkspaceUi must be used inside <PortfolioWorkspacesRoot>");
   const { notify, removedIds } = ctx;
   const { scope, portfolio: active, portfolios, status, refetch, setScope } = useActivePortfolio();
   const mutations = usePortfolioMutations();
+  const router = useRouter();
   const [dialog, setDialog] = useState<Dialog>(null);
+  const goTo = useCallback(
+    (next: PortfolioScope) => {
+      if (listHref) router.push(`${listHref}?${SCOPE_PARAM}=${encodeURIComponent(serializeScope(next))}`);
+      else setScope(next);
+    },
+    [listHref, router, setScope],
+  );
   const failed = useCallback(() => notify({ text: t("toasts.genericError"), tone: "error" }), [notify, t]);
 
   const select = useCallback(
     (next: PortfolioScope) => {
-      setScope(next);
+      goTo(next);
       setDialog((d) => (d?.kind === "switch" ? null : d));
     },
-    [setScope],
+    [goTo],
   );
 
   const actions = {
@@ -74,20 +94,10 @@ export function usePortfolioWorkspaceUi({ overviewValueLabel }: { overviewValueL
     edit: (portfolio: Portfolio) => setDialog({ kind: "edit", portfolio }),
     askDelete: (portfolio: Portfolio) => setDialog({ kind: "delete", portfolio }),
     move: (id: string, direction: -1 | 1) => mutations.reorder.mutate(moveInOrder(portfolios, id, direction), { onError: failed }),
-    setDefault: (portfolio: Portfolio) =>
-      mutations.setDefault.mutate(portfolio.id, {
-        onSuccess: () => notify({ text: t("toasts.defaultSet", { name: portfolio.name }) }),
-        onError: failed,
-      }),
+    // Switches in the ⋯ menu: the switch itself shows the result, so only failures get a toast.
+    setDefault: (portfolio: Portfolio) => mutations.setDefault.mutate(portfolio.id, { onError: failed }),
     toggleOverview: (portfolio: Portfolio) =>
-      mutations.update.mutate(
-        { id: portfolio.id, body: { includeInOverview: !portfolio.includeInOverview } },
-        {
-          onSuccess: () =>
-            notify({ text: t(portfolio.includeInOverview ? "toasts.excluded" : "toasts.included", { name: portfolio.name }) }),
-          onError: failed,
-        },
-      ),
+      mutations.update.mutate({ id: portfolio.id, body: { includeInOverview: !portfolio.includeInOverview } }, { onError: failed }),
   };
 
   async function confirmDelete(victim: Portfolio) {
@@ -143,8 +153,6 @@ export function usePortfolioWorkspaceUi({ overviewValueLabel }: { overviewValueL
     onRetry: refetch,
     onCreate: actions.create,
     onMove: actions.move,
-    onEdit: actions.edit,
-    onDelete: actions.askDelete,
   };
 
   const nav = <PortfolioNav {...navProps} />;
@@ -175,7 +183,7 @@ export function usePortfolioWorkspaceUi({ overviewValueLabel }: { overviewValueL
           onCreate={async (values, idempotencyKey) => {
             const created = await mutations.create.mutateAsync({ body: values, idempotencyKey });
             setDialog(null);
-            setScope({ portfolioId: created.id });
+            goTo({ portfolioId: created.id });
             notify({ text: t("toasts.created", { name: created.name }) });
           }}
           portfolios={portfolios}
@@ -199,23 +207,49 @@ export function usePortfolioWorkspaceUi({ overviewValueLabel }: { overviewValueL
     </>
   );
 
-  return { nav, header, overlays, scope, active };
+  // Below md the sidebar is hidden: pages inside a portfolio show only the switcher.
+  const switcher = <ScopeSwitcherButton active={active} onOpen={() => setDialog({ kind: "switch" })} />;
+
+  return { nav, header, switcher, overlays, scope, active };
 }
 
 /** Render-prop form of `usePortfolioWorkspaceUi`, so a page can mount it conditionally (behind the flag). */
 export function PortfolioWorkspaceSlots({
   overviewValueLabel,
+  listHref,
   children,
 }: {
   overviewValueLabel: string;
-  children: (slots: { nav: ReactNode; header: ReactNode; overlays: ReactNode }) => ReactNode;
+  listHref?: string;
+  children: (slots: { nav: ReactNode; header: ReactNode; switcher: ReactNode; overlays: ReactNode }) => ReactNode;
 }) {
-  const { nav, header, overlays } = usePortfolioWorkspaceUi({ overviewValueLabel });
-  return <>{children({ nav, header, overlays })}</>;
+  const { nav, header, switcher, overlays } = usePortfolioWorkspaceUi({ overviewValueLabel, listHref });
+  return <>{children({ nav, header, switcher, overlays })}</>;
+}
+
+/** The active context as a button that opens the switcher; shown below md only. */
+export function ScopeSwitcherButton({ active, onOpen }: { active: Portfolio | null; onOpen: () => void }) {
+  const t = useTranslations("portfolioWorkspaces");
+  return (
+    <button
+      aria-haspopup="dialog"
+      className="flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl border border-[#262d3d] bg-[#111317] px-3 py-2 text-left md:hidden"
+      data-testid="portfolio-switcher-button"
+      onClick={onOpen}
+      type="button"
+    >
+      {active ? <PortfolioAvatar portfolio={active} size={32} /> : <OverviewAvatar size={32} />}
+      <span className="min-w-0 flex-1">
+        <span className="block text-xs text-[#9aa6b6]">{t("switcher.label")}</span>
+        <span className="block truncate text-sm font-semibold text-white">{active?.name ?? t("nav.overview")}</span>
+      </span>
+      <ChevronDown aria-hidden="true" className="h-[18px] w-[18px] text-[#9aa6b6]" />
+    </button>
+  );
 }
 
 /** Active context header: who is active, its state, the ⋯ actions and (below md) the switcher. */
-function PortfolioScopeHeader({
+export function PortfolioScopeHeader({
   active,
   portfolios,
   overviewValueLabel,
@@ -240,36 +274,27 @@ function PortfolioScopeHeader({
 
   return (
     <section className="space-y-2 max-sm:px-3 max-sm:pt-3" data-testid="portfolio-scope-header">
-      {/* Below md the sidebar is hidden: the active portfolio becomes a switcher (ADR-0052 §4.1). */}
-      <button
-        aria-haspopup="dialog"
-        className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-[#262d3d] bg-[#111317] px-3 py-2 text-left md:hidden"
-        data-testid="portfolio-switcher-button"
-        onClick={onOpenSwitcher}
-        type="button"
-      >
-        {active ? <PortfolioAvatar portfolio={active} size={32} /> : <OverviewAvatar size={32} />}
-        <span className="min-w-0 flex-1">
-          <span className="block text-xs text-[#9aa6b6]">{t("switcher.label")}</span>
-          <span className="block truncate text-sm font-semibold text-white">{name}</span>
-        </span>
-        <ChevronDown aria-hidden="true" className="h-[18px] w-[18px] text-[#9aa6b6]" />
-      </button>
+      <div className="flex items-center gap-2 md:gap-3">
+        {/* Below md the sidebar is hidden: the active portfolio becomes a switcher (ADR-0052 §4.1). */}
+        <ScopeSwitcherButton active={active} onOpen={onOpenSwitcher} />
 
-      <div className="hidden items-center gap-3 md:flex">
-        {active ? <PortfolioAvatar portfolio={active} size={40} /> : <OverviewAvatar size={40} />}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="truncate text-lg font-semibold text-white" data-testid="portfolio-scope-name">{name}</h2>
-            {active?.isDefault ? <Pill>{t("nav.defaultBadge")}</Pill> : null}
-            {active && !active.includeInOverview ? <Pill>{t("nav.excluded")}</Pill> : null}
+        <div className="hidden min-w-0 flex-1 items-center gap-3 md:flex">
+          {active ? <PortfolioAvatar portfolio={active} size={40} /> : <OverviewAvatar size={40} />}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="truncate text-lg font-semibold text-white" data-testid="portfolio-scope-name">{name}</h2>
+              {active?.isDefault ? <Pill>{t("nav.defaultBadge")}</Pill> : null}
+              {active && !active.includeInOverview ? <Pill>{t("nav.excluded")}</Pill> : null}
+            </div>
+            {!active ? (
+              <p className="text-xs text-[#9aa6b6]">
+                {overviewValueLabel} · {t("scope.consolidated", { included, total: portfolios.length })}
+              </p>
+            ) : null}
           </div>
-          {!active ? (
-            <p className="text-xs text-[#9aa6b6]">
-              {overviewValueLabel} · {t("scope.consolidated", { included, total: portfolios.length })}
-            </p>
-          ) : null}
         </div>
+
+        {/* The one place for a portfolio's actions, on every viewport (ADR-0052 §6.1). */}
         {active ? (
           <MenuButton
             label={t("actions.more")}
@@ -279,27 +304,27 @@ function PortfolioScopeHeader({
           >
             {(close) => (
               <>
-                <MenuItem onSelect={() => { close(); onEdit(active); }}>{t("actions.edit")}</MenuItem>
-                <MenuItem disabled={active.isDefault} onSelect={() => { close(); onSetDefault(active); }} reason={t("reasons.alreadyDefault")}>
-                  {t("actions.setDefault")}
+                <MenuItem icon={<Pencil aria-hidden="true" className="h-4 w-4 text-[#9aa6b6]" />} onSelect={() => { close(); onEdit(active); }}>
+                  {t("actions.edit")}
                 </MenuItem>
-                <MenuItem onSelect={() => { close(); onToggleOverview(active); }}>
-                  {active.includeInOverview ? t("actions.excludeFromOverview") : t("actions.includeInOverview")}
-                </MenuItem>
-                <MenuItem danger disabled={portfolios.length <= 1} onSelect={() => { close(); onDelete(active); }} reason={t("reasons.lastPortfolio")}>
-                  {t("actions.delete")}
-                </MenuItem>
+                {portfolios.length > 1 ? (
+                  <MenuItem danger icon={<Trash2 aria-hidden="true" className="h-4 w-4" />} onSelect={() => { close(); onDelete(active); }}>
+                    {t("actions.delete")}
+                  </MenuItem>
+                ) : null}
+                <MenuSeparator />
+                <MenuSwitchItem checked={active.includeInOverview} onToggle={() => onToggleOverview(active)} testId="portfolio-switch-overview">
+                  {t("actions.includeInOverview")}
+                </MenuSwitchItem>
+                <MenuSwitchItem checked={active.isDefault} locked={active.isDefault} onToggle={() => onSetDefault(active)} testId="portfolio-switch-default">
+                  {t("actions.isDefault")}
+                </MenuSwitchItem>
               </>
             )}
           </MenuButton>
         ) : null}
       </div>
 
-      {active ? (
-        <p className="rounded-xl border border-[#262d3d] bg-[#111317] px-3 py-2 text-xs leading-5 text-[#9aa6b6]" data-testid="portfolio-scope-pending">
-          {t("scope.pendingNotice")}
-        </p>
-      ) : null}
     </section>
   );
 }

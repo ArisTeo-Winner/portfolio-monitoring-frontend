@@ -28,6 +28,8 @@ const SEED: Row[] = [
     includeInOverview: true,
     sortOrder: 0,
     createdAt: "2026-01-01T00:00:00Z",
+    transactionCount: 0,
+    positionCount: 0,
     summary: null,
     deletedAt: null,
     wasDefault: false,
@@ -85,6 +87,8 @@ export const mockPortfoliosApi: PortfoliosApi = {
       includeInOverview: true,
       sortOrder: active().length,
       createdAt: new Date().toISOString(),
+      transactionCount: 0,
+      positionCount: 0,
       summary: null,
       deletedAt: null,
       wasDefault: false,
@@ -129,6 +133,7 @@ export const mockPortfoliosApi: PortfoliosApi = {
       if (next) next.isDefault = true; // R4
     }
     renumber();
+    // The real endpoint answers 200 { id, deletedAt }; the client does not need the body.
   },
 
   async restore(id: string) {

@@ -16,6 +16,8 @@ const existing: Portfolio = {
   includeInOverview: true,
   sortOrder: 0,
   createdAt: "2026-12-01T00:00:00Z",
+  transactionCount: 0,
+  positionCount: 0,
   summary: null,
 };
 

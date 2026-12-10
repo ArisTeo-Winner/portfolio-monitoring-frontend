@@ -36,7 +36,9 @@
       "priceLoad": "We couldn't load the current price of {symbol}.",
       "quantityPositive": "Quantity must be greater than zero.",
       "selectAsset": "Select an asset before recording the transaction.",
-      "updateFailed": "We couldn't update the transaction."
+      "updateFailed": "We couldn't update the transaction.",
+      "insufficientPosition": "This portfolio only has {available} {symbol} to sell.",
+      "portfolioNotFound": "That portfolio no longer exists. Pick another one and try again."
     },
     "fee": {
       "add": "Add fee",
@@ -319,7 +321,7 @@
     "historyLoadError": "We couldn't load the history.",
     "log": "Log",
     "noHistory": "No historical data available.",
-    "priceHistory": "Price history",
+    "priceHistory": "Value history",
     "priceLoadError": "We couldn't load the price history.",
     "range": {
       "1D": "1D",
@@ -1223,7 +1225,7 @@
       "overview": "Overview",
       "overviewHint": "Sum of your portfolios",
       "myPortfolios": "My portfolios",
-      "edit": "Edit",
+      "reorder": "Reorder",
       "done": "Done",
       "search": "Search portfolios",
       "noMatch": "No portfolio matches “{query}”.",
@@ -1234,25 +1236,16 @@
       "loading": "Loading portfolios",
       "defaultBadge": "Default",
       "excluded": "Not counted in Overview",
-      "rowActions": "Actions for {name}",
+      "moveUp": "Move {name} up",
+      "moveDown": "Move {name} down",
       "totalsPending": "No totals yet"
     },
     "actions": {
-      "moveUp": "Move up",
-      "moveDown": "Move down",
       "edit": "Edit name, icon and color",
-      "setDefault": "Set as default",
-      "includeInOverview": "Include in Overview",
-      "excludeFromOverview": "Exclude from Overview",
       "delete": "Delete",
+      "isDefault": "Default",
+      "includeInOverview": "Include in Overview",
       "more": "More portfolio actions"
-    },
-    "reasons": {
-      "first": "Already first",
-      "last": "Already last",
-      "searching": "Clear the search to reorder",
-      "lastPortfolio": "You need at least one portfolio",
-      "alreadyDefault": "Already the default"
     },
     "switcher": {
       "label": "Active portfolio",
@@ -1319,9 +1312,6 @@
     "toasts": {
       "created": "Portfolio “{name}” created",
       "saved": "Changes saved",
-      "defaultSet": "“{name}” is now your default",
-      "excluded": "“{name}” no longer counts in Overview",
-      "included": "“{name}” counts in Overview again",
       "deleted": "“{name}” deleted",
       "undo": "Undo",
       "restored": "“{name}” restored",
@@ -1332,8 +1322,7 @@
       "genericError": "We couldn't save the change. Please try again."
     },
     "scope": {
-      "consolidated": "Consolidated view · {included, number} of {total, number} portfolios",
-      "pendingNotice": "For now this page shows all your assets: filtering by portfolio arrives once the server supports it."
+      "consolidated": "Consolidated view · {included, number} of {total, number} portfolios"
     }
   }
 }

@@ -76,6 +76,27 @@ async function mockPortfoliosBackend(page: Page) {
   });
 }
 
+/**
+ * The shared helper answers every /me/portfolio* URL with the positions list;
+ * the holding detail reads one entry and the asset's series instead.
+ */
+async function mockHoldingDetail(page: Page) {
+  await page.route(/\/api\/v1\/me\/portfolio\/assets\/[^/]+\/(history|markers)(\?.*)?$/, (route) =>
+    route.fulfill({ status: 200, contentType: "application/json", body: "[]" }),
+  );
+  await page.route(/\/api\/v1\/me\/portfolio\/BTC(\?.*)?$/, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        portfolioEntryId: "pe-btc", assetSymbol: "BTC", assetType: "CRYPTO", totalQuantity: 0.5, currentValue: 30000,
+        totalInvested: 25000, totalProfitLoss: 5000, averagePricePerUnit: 50000, lastTransactionPrice: 60000,
+        lastUpdated: "2025-01-15T10:00:00Z", createdAt: "2025-01-01T00:00:00Z", updatedAt: "2025-01-15T10:00:00Z",
+      }),
+    }),
+  );
+}
+
 async function openPortfolio(page: Page, query = "") {
   await mockBackendAPIs(page);
   await mockPortfoliosBackend(page);
@@ -122,7 +143,9 @@ test.describe("Portfolio workspaces (ADR-0052 F2) — xs-mobile", () => {
   });
 
   test("the portfolio's queries carry its portfolioId (F3)", async ({ page }) => {
-    const seen = new Map<string, string | null>();
+    // Each endpoint may also be read unscoped (the shell's Overview total), so
+    // collect every portfolioId seen rather than the last one.
+    const seen = new Map<string, Set<string | null>>();
     page.on("request", (r) => {
       const url = new URL(r.url());
       for (const [name, re] of [
@@ -130,13 +153,13 @@ test.describe("Portfolio workspaces (ADR-0052 F2) — xs-mobile", () => {
         ["summary", /\/api\/v1\/me\/portfolio\/summary$/],
         ["history", /\/api\/v1\/me\/portfolio\/history$/],
       ] as const) {
-        if (re.test(url.pathname)) seen.set(name, url.searchParams.get("portfolioId"));
+        if (re.test(url.pathname)) seen.set(name, (seen.get(name) ?? new Set()).add(url.searchParams.get("portfolioId")));
       }
     });
     await openPortfolio(page, "?portfolio=pf-crypto");
-    await expect.poll(() => seen.get("positions"), { timeout: 15_000 }).toBe("pf-crypto");
-    await expect.poll(() => seen.get("summary"), { timeout: 15_000 }).toBe("pf-crypto");
-    await expect.poll(() => seen.get("history"), { timeout: 15_000 }).toBe("pf-crypto");
+    await expect.poll(() => seen.get("positions")?.has("pf-crypto") ?? false, { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => seen.get("summary")?.has("pf-crypto") ?? false, { timeout: 15_000 }).toBe(true);
+    await expect.poll(() => seen.get("history")?.has("pf-crypto") ?? false, { timeout: 15_000 }).toBe(true);
   });
 
   test("creates a portfolio without reloading and makes it active", async ({ page }) => {
@@ -187,6 +210,7 @@ test.describe("Portfolio workspaces (ADR-0052 F2) — xs-mobile", () => {
 
   test("a holding's detail keeps the active portfolio, and Back returns to its list", async ({ page }) => {
     await openPortfolio(page, "?portfolio=pf-crypto");
+    await mockHoldingDetail(page);
     await page.goto("/portfolio/BTC?portfolio=pf-crypto");
     await expect(page.getByTestId("portfolio-switcher-button")).toContainText("Crypto", { timeout: 15_000 });
     await page.getByRole("button", { name: /volver|back/i }).first().click();

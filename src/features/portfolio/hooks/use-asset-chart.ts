@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { apiRequest } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
+import { useDataScope } from "@/features/portfolios/context/data-scope";
+import { scopedPath } from "@/features/portfolios/model/portfolio.rules";
 import type {
   AssetHistoryPoint,
   AssetHistoryV2Response,
@@ -41,9 +43,12 @@ function isV2(
 export function useAssetChart(symbol: string, range: ChartRange): AssetChartState {
   const [state, setState] = useState<AssetChartState>(INITIAL_STATE);
   const abortRef = useRef<AbortController | null>(null);
+  // ADR-0052 F3: the position's series and markers within the active portfolio.
+  const dataScope = useDataScope();
+  const { ready, scope, key: scopeKey } = dataScope;
 
   useEffect(() => {
-    if (!symbol) return;
+    if (!symbol || !ready) return;
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -56,13 +61,13 @@ export function useAssetChart(symbol: string, range: ChartRange): AssetChartStat
     // Ask for the wrapped v2 response; if the backend hasn't shipped it yet it
     // ignores the header and returns the legacy array, which we still handle.
     const historyReq = apiRequest<AssetHistoryV2Response | AssetHistoryPoint[]>(
-      `${endpoints.portfolio.assetHistory(symbol)}?range=${range}`,
+      scopedPath(`${endpoints.portfolio.assetHistory(symbol)}?range=${range}`, scope),
       { ...opts, headers: { Accept: PORTFOLIO_V2_ACCEPT } },
     );
     // Markers are optional — a failure there must never block the chart. The
     // legacy /markers endpoint still returns ready-to-render marker points.
     const markersReq = apiRequest<AssetMarkerPoint[]>(
-      `${endpoints.portfolio.assetMarkers(symbol)}?range=${range}`,
+      scopedPath(`${endpoints.portfolio.assetMarkers(symbol)}?range=${range}`, scope),
       opts,
     ).catch((): AssetMarkerPoint[] => []);
 
@@ -83,7 +88,9 @@ export function useAssetChart(symbol: string, range: ChartRange): AssetChartStat
     return () => {
       controller.abort();
     };
-  }, [symbol, range]);
+    // scopeKey stands in for `scope`, whose object identity changes per render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [symbol, range, ready, scopeKey]);
 
   return state;
 }

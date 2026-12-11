@@ -22,11 +22,11 @@ export function AssetChartContainer({ symbol, isLoss = false }: { symbol: string
           {t("priceHistory")}
         </p>
         <div className="flex items-center gap-1">
-          <div className="flex items-center gap-0.5">
+          <div aria-label={t("rangeGroupLabel")} className="flex items-center gap-0.5" role="group">
             {RANGES.map((r) => (
               <button
                 aria-pressed={range === r.value}
-                className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-semibold transition ${
+                className={`inline-flex items-center justify-center min-h-[44px] rounded-lg px-2.5 text-[0.6875rem] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b7cff] ${
                   range === r.value
                     ? activeChipClass
                     : "text-[#71819b] hover:text-[#c4cede]"
@@ -42,11 +42,12 @@ export function AssetChartContainer({ symbol, isLoss = false }: { symbol: string
           <div className="h-4 w-px bg-white/10" />
           <button
             aria-pressed={scaleMode === "log"}
-            className={`rounded-lg px-2.5 py-1 text-[0.6875rem] font-semibold transition ${
+            className={`inline-flex items-center justify-center min-h-[44px] rounded-lg px-2.5 text-[0.6875rem] font-semibold transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#5b7cff] ${
               scaleMode === "log"
                 ? activeChipClass
                 : "text-[#71819b] hover:text-[#c4cede]"
             }`}
+            aria-label={scaleMode === "log" ? t("toLinear") : t("toLog")}
             onClick={() => setScaleMode((m) => (m === "linear" ? "log" : "linear"))}
             title={scaleMode === "log" ? t("toLinear") : t("toLog")}
             type="button"

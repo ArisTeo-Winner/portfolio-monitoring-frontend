@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { useTerms } from "@/features/terminology";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PortfolioHoldingsOverview } from "@/components/portfolio/portfolio-holdings-overview";
+import { DashboardOnboardingState } from "@/components/dashboard/dashboard-empty-state";
+import { useAddTransactionModal } from "@/components/layout/add-transaction-modal-context";
 import { fetchCoinGeckoCryptoLogoMap, readCoinGeckoCryptoLogoMap } from "@/features/assets/lib/coingecko-crypto-logos";
 import { getAssetLogoFromRegistry, readAssetLogoRegistry, type AssetLogoRegistry } from "@/features/assets/lib/asset-logo-registry";
 import { getPortfolio, invalidatePortfolioCache } from "@/features/portfolio/api/get-portfolio";
@@ -28,6 +30,7 @@ export default function DashboardPage() {
   const t = useTranslations("dashboard");
   // ADR-0051: financial concept labels come from the Terminology Service.
   const terms = useTerms("portfolio");
+  const { openAddTransactionModal } = useAddTransactionModal();
   const [entries, setEntries] = useState<PortfolioEntry[]>([]);
   const [transactions, setTransactions] = useState<TransactionResponse[]>([]);
   const [usdMxnRate, setUsdMxnRate] = useState<number | null>(null);
@@ -170,7 +173,10 @@ export default function DashboardPage() {
       <DashboardWarmupNotice active={loading || Boolean(error)} />
       {loading ? <DashboardLoadingState /> : null}
       {!loading && error ? <DashboardErrorState message={error} /> : null}
-      {!loading && !error ? (
+      {!loading && !error && entryCount === 0 ? (
+        <DashboardOnboardingState onAddTransaction={() => openAddTransactionModal()} />
+      ) : null}
+      {!loading && !error && entryCount > 0 ? (
         <>
           <section className="hidden flex-col gap-4 sm:flex lg:flex-row lg:items-end lg:justify-between">
             <div>

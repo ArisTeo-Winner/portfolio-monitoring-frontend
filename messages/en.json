@@ -332,6 +332,13 @@
       "6M": "6M",
       "ALL": "All"
     },
+    "rangeGroupLabel": "Chart time range",
+    "a11y": {
+      "summary": "{symbol} chart, {range} range. From {start} to {end} ({change}). Low {min}, high {max}.",
+      "summaryEmpty": "{symbol} chart: no data for the selected range.",
+      "instructions": "Interactive element. Use the left and right arrow keys to move through points; Home and End for the first and last; Escape to exit.",
+      "point": "{date}: {value}"
+    },
     "toLinear": "Switch to linear scale",
     "toLog": "Switch to log scale"
   },
@@ -435,6 +442,13 @@
       "assets": "Assets",
       "empty": "Not enough assets to build the allocation.",
       "title": "Allocation"
+    },
+    "empty": {
+      "eyebrow": "Welcome",
+      "title": "Start tracking your portfolio",
+      "body": "You don't have any assets yet. Record your first transaction or import a statement to see your balance, allocation and performance here.",
+      "addCta": "Add your first transaction",
+      "importCta": "Import CSV or statement"
     },
     "error": {
       "eyebrow": "Overview unavailable",

@@ -121,6 +121,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     changePercent: string;
     positive: boolean;
   } | null>(null);
+  // Onboarding: while the portfolio is empty, the dashboard/portfolio pages show
+  // a single prominent "add / import" call to action, so the header's duplicate
+  // add buttons are hidden until the user has at least one asset. `null` = not
+  // loaded yet (button stays visible to avoid hiding it for existing users).
+  const [hasAssets, setHasAssets] = useState<boolean | null>(null);
+  const showHeaderAddButton = hasAssets !== false;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -226,6 +232,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
       const change = summary?.totalReturn ?? unrealized;
       const percent = summary?.totalReturnPercent ?? (invested > 0 ? (unrealized / invested) * 100 : 0);
 
+      setHasAssets(entries.length > 0);
       setPortfolioSummary({
         total: formatDisplayMoney(totals.totalUsd, displayCurrency),
         changeValue: formatSignedDisplayMoney(change, displayCurrency),
@@ -445,6 +452,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
           <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
             <DesktopBalanceSummary
               onAddAsset={() => openAddTransactionModal()}
+              showAddButton={showHeaderAddButton}
               summary={portfolioSummary}
             />
 
@@ -643,14 +651,16 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#0e7a4f] px-3 text-[0.875rem] font-medium text-white transition active:brightness-110 md:h-10 md:px-4 md:text-sm md:font-semibold md:hover:bg-[#11945f]"
-              onClick={() => openAddTransactionModal()}
-              type="button"
-            >
-              <Plus className="h-4 w-4" />
-              {t("addAsset")}
-            </button>
+            {showHeaderAddButton ? (
+              <button
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#0e7a4f] px-3 text-[0.875rem] font-medium text-white transition active:brightness-110 md:h-10 md:px-4 md:text-sm md:font-semibold md:hover:bg-[#11945f]"
+                onClick={() => openAddTransactionModal()}
+                type="button"
+              >
+                <Plus className="h-4 w-4" />
+                {t("addAsset")}
+              </button>
+            ) : null}
 
             <MobileIconButton
               ariaLabel={t("search")}
@@ -881,6 +891,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 function DesktopBalanceSummary({
   summary,
   onAddAsset,
+  showAddButton,
 }: {
   summary: {
     total: string;
@@ -889,6 +900,7 @@ function DesktopBalanceSummary({
     positive: boolean;
   } | null;
   onAddAsset: () => void;
+  showAddButton: boolean;
 }) {
   const t = useTranslations("shell");
   return (
@@ -902,13 +914,15 @@ function DesktopBalanceSummary({
           <SummaryPill summary={summary} />
         </div>
       </div>
-      <button
-        className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-500 px-2.5 text-xs font-medium leading-none text-zinc-950 transition hover:bg-emerald-400"
-        onClick={onAddAsset}
-        type="button"
-      >
-        {t("addAssetButton")}
-      </button>
+      {showAddButton ? (
+        <button
+          className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-500 px-2.5 text-xs font-medium leading-none text-zinc-950 transition hover:bg-emerald-400"
+          onClick={onAddAsset}
+          type="button"
+        >
+          {t("addAssetButton")}
+        </button>
+      ) : null}
     </div>
   );
 }

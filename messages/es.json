@@ -60,6 +60,13 @@
     "greeting": "Hola, Inversor",
     "subtitle": "Aquí está el resumen de tu patrimonio neto al día de hoy.",
     "generateReport": "Generar Reporte",
+    "empty": {
+      "eyebrow": "Bienvenido",
+      "title": "Comienza a seguir tu portafolio",
+      "body": "Aún no tienes activos. Registra tu primera transacción o importa un extracto para ver aquí tu balance, distribución y rendimiento.",
+      "addCta": "Agregar primera transacción",
+      "importCta": "Importar CSV o extracto"
+    },
     "netBalance": "Balance neto",
     "btcEquivalent": "~ {amount} BTC",
     "noBtcReference": "Sin referencia BTC",
@@ -328,6 +335,13 @@
       "6M": "6M",
       "1Y": "1A",
       "ALL": "Todo"
+    },
+    "rangeGroupLabel": "Rango de tiempo del gráfico",
+    "a11y": {
+      "summary": "Gráfico de {symbol}, rango {range}. De {start} a {end} ({change}). Mínimo {min}, máximo {max}.",
+      "summaryEmpty": "Gráfico de {symbol}: sin datos para el rango seleccionado.",
+      "instructions": "Elemento interactivo. Usa las flechas izquierda y derecha para recorrer los puntos; Inicio y Fin para el primero y el último; Escape para salir.",
+      "point": "{date}: {value}"
     },
     "log": "Log",
     "toLinear": "Cambiar a escala lineal",

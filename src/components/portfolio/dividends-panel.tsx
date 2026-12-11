@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { getDividendGrowth } from "@/features/market/api/get-dividend-growth";
 import type { DividendGrowthResponse } from "@/features/market/types/dividend-growth.types";
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
+import { positionKey } from "@/features/portfolio/lib/position-key";
 import { getAssetLogoFromRegistry, readAssetLogoRegistry, resolveAssetName } from "@/features/assets/lib/asset-logo-registry";
 import { AssetAvatar } from "@/components/shared/AssetAvatar";
 import { resolveDividendYield, groupIncomeByCurrency } from "@/features/portfolio/lib/dividends-currency";
@@ -243,7 +244,7 @@ function ZenView({
           <p className="mb-3 px-1 text-[0.72rem] font-medium uppercase tracking-[0.1em] text-[#71819b]">{t("whoPays")}</p>
           <div className="space-y-2">
             {payers.map((r) => (
-              <PayerRow key={r.entry.assetSymbol} row={r} maxIncome={maxIncome} />
+              <PayerRow key={positionKey(r.entry)} row={r} maxIncome={maxIncome} />
             ))}
           </div>
         </div>
@@ -255,7 +256,7 @@ function ZenView({
           <div className="flex flex-wrap gap-2">
             {verifying.map((r) => (
               <span
-                key={r.entry.assetSymbol}
+                key={positionKey(r.entry)}
                 className="inline-flex items-center gap-2 rounded-full border border-[#3a3220] bg-[#1a160e] px-3 py-1.5 text-[0.78rem] text-[#f0b45a]"
               >
                 <AssetAvatar assetType={r.entry.assetType} dark symbol={r.entry.assetSymbol} logoUrl={r.logoUrl} />
@@ -272,7 +273,7 @@ function ZenView({
           <p className="mb-2 px-1 text-[0.72rem] font-medium uppercase tracking-[0.1em] text-[#5f6d82]">{t("nonPayers")}</p>
           <div className="flex flex-wrap gap-2">
             {nonPayers.map((r) => (
-              <span key={r.entry.assetSymbol} className="inline-flex items-center gap-2 rounded-full border border-[#1b2028] bg-[#0f1217] px-3 py-1.5 text-[0.78rem] text-[#7f8aa3]">
+              <span key={positionKey(r.entry)} className="inline-flex items-center gap-2 rounded-full border border-[#1b2028] bg-[#0f1217] px-3 py-1.5 text-[0.78rem] text-[#7f8aa3]">
                 <AssetAvatar assetType={r.entry.assetType} dark symbol={r.entry.assetSymbol} logoUrl={r.logoUrl} />
                 {r.entry.assetSymbol}
               </span>
@@ -374,7 +375,7 @@ function CurrencyDiversification({ payers }: { payers: Row[] }) {
                 <div className="flex -space-x-2">
                   {holdings.slice(0, 5).map((h) => (
                     <AssetAvatar
-                      key={h.entry.assetSymbol}
+                      key={positionKey(h.entry)}
                       assetType={h.entry.assetType}
                       dark
                       logoUrl={h.logoUrl}
@@ -433,7 +434,7 @@ function DetailView({ rows }: { rows: Row[] }) {
         </thead>
         <tbody className="tabular-nums">
           {rows.map((r) => (
-            <tr key={r.entry.assetSymbol} className="border-b border-[#14181f] last:border-none hover:bg-[#13161b]">
+            <tr key={positionKey(r.entry)} className="border-b border-[#14181f] last:border-none hover:bg-[#13161b]">
               <td className="px-4 py-3">
                 <div className="flex items-center gap-3">
                   <AssetAvatar assetType={r.entry.assetType} dark symbol={r.entry.assetSymbol} logoUrl={r.logoUrl} />

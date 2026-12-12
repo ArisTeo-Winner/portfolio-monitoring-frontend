@@ -178,11 +178,13 @@ function PortfolioPageContent() {
           {!loading && error ? <PortfolioErrorState message={error} onOpenModal={handleOpenAddTransaction} transactionsEnabled={transactionsEnabled} /> : null}
           {!loading && !error ? (
             <>
-              <PortfolioCompactIntro onAddTransaction={handleOpenAddTransaction} />
+              <PortfolioCompactIntro hasAssets={hasExistingTransactions} onAddTransaction={handleOpenAddTransaction} />
               <PortfolioSummary baseCurrency={baseCurrency} entries={filteredEntries} portfolioId={holdingsPortfolioId} />
-              <MobilePortfolioActions
-                onAddTransaction={handleOpenAddTransaction}
-              />
+              {hasExistingTransactions ? (
+                <MobilePortfolioActions
+                  onAddTransaction={handleOpenAddTransaction}
+                />
+              ) : null}
             </>
           ) : null}
           {!loading && !error ? (
@@ -278,7 +280,7 @@ function PortfolioErrorState({ message, onOpenModal, transactionsEnabled }: { me
   );
 }
 
-function PortfolioCompactIntro({ onAddTransaction }: { onAddTransaction: () => void }) {
+function PortfolioCompactIntro({ onAddTransaction, hasAssets }: { onAddTransaction: () => void; hasAssets: boolean }) {
   const t = useTranslations("portfolio.intro");
   return (
     <section className="hidden items-start justify-between gap-4 px-1 pt-1 md:flex">
@@ -289,14 +291,18 @@ function PortfolioCompactIntro({ onAddTransaction }: { onAddTransaction: () => v
           {t("body")}
         </p>
       </div>
-      <button
-        className="mt-1 inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0e7a4f] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(14,122,79,0.25)] transition hover:bg-[#11945f] active:brightness-90"
-        onClick={onAddTransaction}
-        type="button"
-      >
-        <Plus className="h-4 w-4" />
-        {t("addTransaction")}
-      </button>
+      {/* While the portfolio is empty the guided empty state already owns the
+          single primary CTA; showing this green button too would duplicate it. */}
+      {hasAssets ? (
+        <button
+          className="mt-1 inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0e7a4f] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_rgba(14,122,79,0.25)] transition hover:bg-[#11945f] active:brightness-90"
+          onClick={onAddTransaction}
+          type="button"
+        >
+          <Plus className="h-4 w-4" />
+          {t("addTransaction")}
+        </button>
+      ) : null}
     </section>
   );
 }

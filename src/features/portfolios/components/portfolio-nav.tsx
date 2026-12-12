@@ -140,7 +140,7 @@ export function PortfolioNav(props: PortfolioNavProps) {
       )}
 
       <button
-        className="mt-2 flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-semibold text-[#17c784] hover:bg-[#1b2028]"
+        className="mt-2 flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-[#9aa6b6] hover:bg-[#1b2028] hover:text-white"
         data-testid="portfolio-nav-create"
         onClick={props.onCreate}
         type="button"

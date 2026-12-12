@@ -448,7 +448,7 @@
       "title": "Start tracking your portfolio",
       "body": "You don't have any assets yet. Record your first transaction or import a statement to see your balance, allocation and performance here.",
       "addCta": "Add your first transaction",
-      "importCta": "Import CSV or statement"
+      "importCta": "Import broker statement"
     },
     "error": {
       "eyebrow": "Overview unavailable",

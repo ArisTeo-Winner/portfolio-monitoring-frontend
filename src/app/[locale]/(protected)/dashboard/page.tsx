@@ -174,7 +174,7 @@ export default function DashboardPage() {
       {loading ? <DashboardLoadingState /> : null}
       {!loading && error ? <DashboardErrorState message={error} /> : null}
       {!loading && !error && entryCount === 0 ? (
-        <DashboardOnboardingState onAddTransaction={() => openAddTransactionModal()} />
+        <DashboardOnboardingState onAddTransaction={() => openAddTransactionModal({ skipSourceChooser: true })} />
       ) : null}
       {!loading && !error && entryCount > 0 ? (
         <>

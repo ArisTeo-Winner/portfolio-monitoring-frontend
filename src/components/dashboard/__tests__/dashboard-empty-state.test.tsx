@@ -34,6 +34,6 @@ describe("DashboardOnboardingState", () => {
 
     expect(screen.getByText("Comienza a seguir tu portafolio")).toBeInTheDocument();
     expect(screen.getByText("Agregar primera transacción")).toBeInTheDocument();
-    expect(screen.getByText("Importar CSV o extracto")).toBeInTheDocument();
+    expect(screen.getByText("Importar extracto del bróker")).toBeInTheDocument();
   });
 });

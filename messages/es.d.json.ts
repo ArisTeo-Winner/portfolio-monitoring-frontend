@@ -68,7 +68,7 @@ declare const messages: {
       "title": "Comienza a seguir tu portafolio",
       "body": "Aún no tienes activos. Registra tu primera transacción o importa un extracto para ver aquí tu balance, distribución y rendimiento.",
       "addCta": "Agregar primera transacción",
-      "importCta": "Importar CSV o extracto"
+      "importCta": "Importar extracto del bróker"
     },
     "netBalance": "Balance neto",
     "btcEquivalent": "~ {amount} BTC",

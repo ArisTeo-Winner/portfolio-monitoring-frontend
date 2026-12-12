@@ -85,10 +85,12 @@ type AddTransactionModalProps = {
   initialAsset?: AssetOption | null;
   initialDraft?: InitialTransactionDraft | null;
   requireAssetTypeSelection?: boolean;
+  /** Open straight into the manual flow (asset-class step), bypassing the origin chooser. */
+  skipSourceChooser?: boolean;
   editingTransactionId?: string | null;
 };
 
-export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAssets = EMPTY_SUGGESTED_ASSETS, portfolioAssetType, portfolioName, targetPortfolio, initialAsset = null, initialDraft = null, requireAssetTypeSelection = false, editingTransactionId = null }: AddTransactionModalProps) {
+export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAssets = EMPTY_SUGGESTED_ASSETS, portfolioAssetType, portfolioName, targetPortfolio, initialAsset = null, initialDraft = null, requireAssetTypeSelection = false, skipSourceChooser = false, editingTransactionId = null }: AddTransactionModalProps) {
   const t = useTranslations("addTransaction");
   const tTxType = useTranslations("txType");
   const errorMessages = useErrorMessages();
@@ -96,6 +98,9 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
   const lockedAssetType = portfolioAssetType ? normalizeAssetType(portfolioAssetType) : undefined;
   const initialFilter = ((initialAsset?.assetType ? normalizeAssetType(initialAsset.assetType) : undefined) ?? lockedAssetType ?? "ALL") as SelectorFilter;
   const shouldSelectAssetTypeFirst = requireAssetTypeSelection && !lockedAssetType && !initialAsset && !initialDraft;
+  // Dashboard empty-state CTA: enter the manual flow directly (asset-class step),
+  // skipping the auto-sync vs manual "origin" chooser.
+  const startAtManualType = shouldSelectAssetTypeFirst && skipSourceChooser;
   const [logoRegistry, setLogoRegistry] = useState<AssetLogoRegistry>({});
   const [popularAssets, setPopularAssets] = useState<PopularAssets>(EMPTY_POPULAR_ASSETS);
   const [recentAssets, setRecentAssets] = useState<AssetOption[]>([]);
@@ -107,9 +112,9 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     return buildMergedSuggestions([...suggestedAssets, ...flatPopularAssets], logoRegistry);
   }, [logoRegistry, suggestedAssets, flatPopularAssets]);
 
-  const [view, setView] = useState<ModalView>(shouldSelectAssetTypeFirst ? "origin" : initialAsset || initialDraft ? "form" : "asset");
+  const [view, setView] = useState<ModalView>(startAtManualType ? "type" : shouldSelectAssetTypeFirst ? "origin" : initialAsset || initialDraft ? "form" : "asset");
   // Which "loading philosophy" the user picked in the origin step (null until chosen).
-  const [dataOrigin, setDataOrigin] = useState<DataOrigin | null>(null);
+  const [dataOrigin, setDataOrigin] = useState<DataOrigin | null>(startAtManualType ? "manual" : null);
   const [mode, setMode] = useState<TransactionMode>("BUY");
   const [transferType, setTransferType] = useState<TransferDirection>("TRANSFER_IN");
   const [selectedFilter, setSelectedFilter] = useState<SelectorFilter>(initialFilter);
@@ -201,8 +206,8 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       : null;
     const defaultAsset = hydratedInitialAsset ?? filterAssetsByType(nextSuggestions, nextFilter)[0] ?? null;
     idempotencyKeyRef.current = createIdempotencyKey();
-    setView(shouldSelectAssetTypeFirst ? "origin" : initialAsset || initialDraft ? "form" : "asset");
-    setDataOrigin(null);
+    setView(startAtManualType ? "type" : shouldSelectAssetTypeFirst ? "origin" : initialAsset || initialDraft ? "form" : "asset");
+    setDataOrigin(startAtManualType ? "manual" : null);
     setMode(initialDraft?.mode ?? "BUY");
     setTransferType(initialDraft?.transferType ?? "TRANSFER_IN");
     setSelectedFilter(nextFilter);
@@ -241,7 +246,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
     setSelectorResults(filterAssetsByType(nextSuggestions, nextFilter));
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- flatPopularAssets intentionally excluded: it loads async and must not re-trigger a full form reset.
-  }, [initialAsset, initialDraft, isOpen, lockedAssetType, shouldSelectAssetTypeFirst, suggestedAssets]);
+  }, [initialAsset, initialDraft, isOpen, lockedAssetType, shouldSelectAssetTypeFirst, skipSourceChooser, suggestedAssets]);
 
   useEffect(() => {
     // Government bonds (CETES, UDIBONO, etc.) have no live market quote —
@@ -673,6 +678,12 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
       const n = target === "providers" ? 2 : 3; // gbm
       return t("step.of", { current: String(n), total: "3" });
     }
+    // When the origin chooser is skipped (dashboard CTA), the manual branch is
+    // one step shorter: type→asset→form (3 total) instead of origin→…→form (4).
+    if (skipSourceChooser) {
+      const skipped = target === "type" ? 1 : target === "asset" ? 2 : 3; // form / fee / notes = 3
+      return t("step.of", { current: String(skipped), total: "3" });
+    }
     const n = target === "type" ? 2 : target === "asset" ? 3 : 4; // form / fee / notes = 4
     return t("step.of", { current: String(n), total: "4" });
   }
@@ -692,7 +703,7 @@ export function AddTransactionModal({ isOpen, onClose, onCreated, suggestedAsset
           </div>
         </div>
       ) : null}
-      {view === "type" ? <AssetTypeSelectionView filters={typeSelectionFilters} onBack={shouldSelectAssetTypeFirst ? () => setView("origin") : undefined} onClose={onClose} onSelect={handleAssetTypeSelect} stepLabel={stepLabelFor("type")} /> : null}
+      {view === "type" ? <AssetTypeSelectionView filters={typeSelectionFilters} onBack={shouldSelectAssetTypeFirst && !skipSourceChooser ? () => setView("origin") : undefined} onClose={onClose} onSelect={handleAssetTypeSelect} stepLabel={stepLabelFor("type")} /> : null}
       {view === "asset" ? (
         <AssetSelectorView
           activeFilter={activeSelectorFilter}

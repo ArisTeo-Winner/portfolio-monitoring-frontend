@@ -8,6 +8,12 @@ export type OpenAddTransactionModalOptions = {
   portfolioName?: string;
   suggestedAssets?: AssetOption[];
   requireAssetTypeSelection?: boolean;
+  /**
+   * Skip the "Data Source" (auto-sync vs manual) chooser and open straight into
+   * the manual entry flow (asset-class step). Used by the dashboard empty-state
+   * primary CTA, where "Import" is already a separate button.
+   */
+  skipSourceChooser?: boolean;
   /** ADR-0052 FDR-11: where the transaction is recorded (the active portfolio, or the default in Overview). */
   targetPortfolio?: TransactionTargetPortfolio;
 };

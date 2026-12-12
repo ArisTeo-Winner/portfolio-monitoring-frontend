@@ -917,6 +917,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         portfolioName={addModalConfig.portfolioName}
         targetPortfolio={addModalConfig.targetPortfolio}
         requireAssetTypeSelection={addModalConfig.requireAssetTypeSelection ?? true}
+        skipSourceChooser={addModalConfig.skipSourceChooser ?? false}
         suggestedAssets={addModalConfig.suggestedAssets}
       />
     </div>

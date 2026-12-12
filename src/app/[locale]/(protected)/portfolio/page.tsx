@@ -20,7 +20,8 @@ import type { SidebarGroup } from "@/components/portfolio/portfolio-sidebar-data
 import { useAssetTypeLabel } from "@/components/portfolio/use-asset-type-label";
 import type { AssetOption } from "@/features/assets/types/asset.types";
 import { useErrorMessages } from "@/core/i18n/use-error-messages";
-import { computePortfolioTotals, formatPortfolioTotal } from "@/lib/utils/currency";
+import { computePortfolioTotals, formatDisplayMoney, formatPortfolioTotal, normalizeBaseCurrency } from "@/lib/utils/currency";
+import { getMe } from "@/features/users/api/get-me";
 import { features } from "@/lib/config/features";
 import { PortfolioWorkspaceSlots, PortfolioWorkspacesRoot, useDataScope, useTransactionTarget } from "@/features/portfolios";
 import { positionKey } from "@/features/portfolio/lib/position-key";
@@ -40,6 +41,10 @@ function PortfolioPageContent() {
   const [entries, setEntries] = useState<PortfolioEntry[]>([]);
   const [preferences, setPreferences] = useState<PortfolioPreference[]>([]);
   const [usdMxnRate, setUsdMxnRate] = useState<number | null>(null);
+  // ADR-0010: the active display currency (users.preferred_currency). Used as the
+  // fallback for an empty portfolio, where there is no backend presentation
+  // envelope to read the currency from, so totals never default to USD.
+  const [baseCurrency, setBaseCurrency] = useState<string>("USD");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { openAddTransactionModal } = useAddTransactionModal();
@@ -64,17 +69,21 @@ function PortfolioPageContent() {
       if (force) {
         invalidatePortfolioCache();
       }
-      const [data, fxRate, overview] = await Promise.all([
+      const [data, fxRate, overview, nextBaseCurrency] = await Promise.all([
         getPortfolio({ force, scope: dataScope.scope }),
         getUsdMxnRateCached()
           .then((fx) => fx.rate)
           .catch(() => null),
         dataScope.scope ? getPortfolio({ force }).catch(() => null) : Promise.resolve(null),
+        getMe()
+          .then((user) => normalizeBaseCurrency(user?.preferredCurrency))
+          .catch(() => null),
       ]);
       if (seq !== requestSeq.current) return; // a newer scope answered first
       setEntries(data);
       setOverviewEntries(overview);
       setUsdMxnRate(fxRate);
+      if (nextBaseCurrency) setBaseCurrency(nextBaseCurrency);
       // The legacy asset-type groups read the whole book, never one portfolio.
       void syncStore(overview ?? data);
     } catch (err) {
@@ -97,8 +106,14 @@ function PortfolioPageContent() {
 
   const portfolioGroups = useMemo(() => buildSidebarGroups(entries, preferences), [entries, preferences]);
   const totalValueLabel = useMemo(
-    () => formatPortfolioTotal(computePortfolioTotals(overviewEntries ?? entries, usdMxnRate)),
-    [overviewEntries, entries, usdMxnRate],
+    () => {
+      const source = overviewEntries ?? entries;
+      // Empty book: no positions to mix across currencies, so show a plain zero in
+      // the active display currency ("$0.00 MXN") to match the summary cards.
+      if (source.length === 0) return formatDisplayMoney(0, baseCurrency);
+      return formatPortfolioTotal(computePortfolioTotals(source, usdMxnRate));
+    },
+    [overviewEntries, entries, usdMxnRate, baseCurrency],
   );
   const _createdCount = preferences.length > 0 ? preferences.length : portfolioGroups.length;
 
@@ -164,7 +179,7 @@ function PortfolioPageContent() {
           {!loading && !error ? (
             <>
               <PortfolioCompactIntro onAddTransaction={handleOpenAddTransaction} />
-              <PortfolioSummary entries={filteredEntries} portfolioId={holdingsPortfolioId} />
+              <PortfolioSummary baseCurrency={baseCurrency} entries={filteredEntries} portfolioId={holdingsPortfolioId} />
               <MobilePortfolioActions
                 onAddTransaction={handleOpenAddTransaction}
               />
@@ -174,6 +189,7 @@ function PortfolioPageContent() {
             <PortfolioTable
               activeTab={activeTab}
               assetType={isOverviewScope ? undefined : activePortfolio?.assetType}
+              baseCurrency={baseCurrency}
               entries={filteredEntries}
               onAddTransaction={handleOpenAddTransaction}
               onHistoryChanged={async () => {

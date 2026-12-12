@@ -42,10 +42,13 @@ export function HoldingsChart({
   collapsibleOnMobile = false,
   portfolioId,
   entries,
+  baseCurrency,
 }: {
   collapsibleOnMobile?: boolean;
   portfolioId?: string;
   entries: PortfolioEntry[];
+  /** Active display currency; the fallback when the portfolio is empty. */
+  baseCurrency?: string;
 }) {
   const [range, setRange] = useState<HistoryRange>("ALL");
   const [scaleMode, setScaleMode] = useState<"linear" | "log">("linear");
@@ -53,7 +56,7 @@ export function HoldingsChart({
   // ADR-0044 F2: the base/presentation currency is part of the cache identity, so
   // switching USD↔MXN keys a fresh fetch instead of showing the previous currency's
   // series/summary. Derived from the same envelope the money fields are shown in.
-  const displayCurrency = useMemo(() => resolveDisplayCurrency(entries[0]?.presentation), [entries]);
+  const displayCurrency = useMemo(() => resolveDisplayCurrency(entries[0]?.presentation, baseCurrency), [entries, baseCurrency]);
   const t = useTranslations("holdings");
   // ADR-0051: financial concept labels come from the Terminology Service.
   const terms = useTerms("portfolio");

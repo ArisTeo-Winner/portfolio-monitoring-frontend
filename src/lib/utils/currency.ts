@@ -3,6 +3,20 @@ import type { PresentationEnvelope } from "@/features/portfolio/types/presentati
 
 export type CurrencyCode = "MXN" | "USD";
 
+/** The display/base currencies the presentation layer supports (ADR-0010/ADR-0048). */
+export type BaseCurrency = "USD" | "EUR" | "MXN";
+
+/**
+ * Normalizes a stored `users.preferred_currency` into a supported base currency,
+ * defaulting to USD for anything unknown/empty. Shared so the nav header and the
+ * portfolio views agree on the active display currency (especially when a portfolio
+ * is empty and there is no backend presentation envelope to read it from).
+ */
+export function normalizeBaseCurrency(value?: string | null): BaseCurrency {
+  const code = value?.trim().toUpperCase();
+  return code === "MXN" || code === "EUR" ? code : "USD";
+}
+
 /**
  * Infers the settlement currency of an asset from its symbol.
  * BMV-listed symbols use the trailing "*" convention (e.g. "AAPL*"),
@@ -98,9 +112,15 @@ export function formatPortfolioTotal(totals: PortfolioCurrencyTotals): string {
  * presentation envelope and falls back to USD when it is absent (pre-ADR-0010
  * backend) or empty — so the UI behaves exactly as today until MXN is chosen.
  */
-export function resolveDisplayCurrency(presentation?: PresentationEnvelope | null): string {
+export function resolveDisplayCurrency(
+  presentation?: PresentationEnvelope | null,
+  fallbackCurrency: string = "USD",
+): string {
   const code = presentation?.displayCurrency?.trim().toUpperCase();
-  return code || "USD";
+  // When there is no envelope (e.g. an empty portfolio), fall back to the user's
+  // active base currency instead of a hardcoded USD, so a new MXN user never sees
+  // valuations labelled USD while the selector says MXN.
+  return code || fallbackCurrency.trim().toUpperCase() || "USD";
 }
 
 /**
@@ -119,7 +139,8 @@ export function formatDisplayMoney(value: string | number, displayCurrency: stri
 export function formatSignedDisplayMoney(value: string | number, displayCurrency: string): string {
   const amount = typeof value === "string" ? Number(value) : value;
   const safe = Number.isFinite(amount) ? amount : 0;
-  const prefix = safe >= 0 ? "+" : "-";
+  // Zero carries no direction: show "$0.00 USD", never "+$0.00 USD".
+  const prefix = safe > 0 ? "+" : safe < 0 ? "-" : "";
   return `${prefix}${formatDisplayMoney(Math.abs(safe), displayCurrency)}`;
 }
 

@@ -48,7 +48,7 @@ import { getMe } from "@/features/users/api/get-me";
 import type { UserResponse } from "@/features/users/types/user.types";
 import { isMercadosNavEnabled } from "@/lib/navigation/nav-features";
 import { getPortfolioNavBadge } from "@/lib/navigation/release-badges";
-import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
+import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, normalizeBaseCurrency, resolveDisplayCurrency, type BaseCurrency } from "@/lib/utils/currency";
 
 type NavMessageKey = keyof Messages["nav"];
 
@@ -71,7 +71,6 @@ type ActiveDropdown =
   | "search-mobile"
   | null;
 
-type BaseCurrency = "USD" | "EUR" | "MXN";
 type AppLocale = (typeof routing.locales)[number];
 
 // Labels live in `preferencesMenu.currency.<code>` (ADR-0048).
@@ -82,11 +81,6 @@ const BASE_CURRENCY_OPTIONS: { code: BaseCurrency; available: boolean }[] = [
   { code: "EUR", available: false },
   { code: "MXN", available: true },
 ];
-
-function normalizeBaseCurrency(value?: string | null): BaseCurrency {
-  const code = value?.trim().toUpperCase();
-  return code === "MXN" || code === "EUR" ? code : "USD";
-}
 
 export function ProtectedShell({ children }: { children: ReactNode }) {
   // ADR-0048: locale-aware navigation primitives from @/i18n/navigation strip

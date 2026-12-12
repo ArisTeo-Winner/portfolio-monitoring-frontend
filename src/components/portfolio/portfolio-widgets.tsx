@@ -23,13 +23,16 @@ export type WorkspaceTab = "assets" | "dividends" | "history";
 export function PortfolioSummary({
   portfolioId,
   entries,
+  baseCurrency,
 }: {
   portfolioId: string;
   entries: PortfolioEntry[];
+  /** Active display currency, used when the portfolio is empty (no envelope). */
+  baseCurrency?: string;
 }) {
   return (
     <section className="space-y-5 max-sm:space-y-0">
-      <PortfolioHoldingsOverview collapsibleOnMobile entries={entries} portfolioId={portfolioId} />
+      <PortfolioHoldingsOverview baseCurrency={baseCurrency} collapsibleOnMobile entries={entries} portfolioId={portfolioId} />
     </section>
   );
 }
@@ -41,6 +44,7 @@ export function PortfolioTable({
   onTabChange = () => {},
   assetType,
   onHistoryChanged,
+  baseCurrency,
 }: {
   entries: PortfolioEntry[];
   onAddTransaction: () => void;
@@ -48,6 +52,8 @@ export function PortfolioTable({
   onTabChange?: (tab: WorkspaceTab) => void;
   assetType?: string;
   onHistoryChanged?: () => void | Promise<void>;
+  /** Active display currency, used when the portfolio is empty (no envelope). */
+  baseCurrency?: string;
 }) {
   const router = useRouter();
   const t = useTranslations("portfolio");
@@ -88,7 +94,9 @@ export function PortfolioTable({
   }, [onHistoryChanged]);
 
   // ADR-0010: entries arrive already converted into the backend display currency.
-  const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
+  // When the portfolio is empty there is no envelope, so fall back to the active
+  // base currency instead of a hardcoded USD.
+  const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation, baseCurrency);
 
   const visibleEntries = useMemo(() => {
     return [...entries]

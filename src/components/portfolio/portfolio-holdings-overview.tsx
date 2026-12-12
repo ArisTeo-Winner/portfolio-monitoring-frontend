@@ -7,10 +7,13 @@ export function PortfolioHoldingsOverview({
   collapsibleOnMobile = false,
   portfolioId,
   entries,
+  baseCurrency,
 }: {
   collapsibleOnMobile?: boolean;
   portfolioId: string;
   entries: PortfolioEntry[];
+  /** Active display currency, used when the portfolio is empty (no envelope). */
+  baseCurrency?: string;
 }) {
-  return <HoldingsChart collapsibleOnMobile={collapsibleOnMobile} entries={entries} portfolioId={portfolioId} />;
+  return <HoldingsChart baseCurrency={baseCurrency} collapsibleOnMobile={collapsibleOnMobile} entries={entries} portfolioId={portfolioId} />;
 }

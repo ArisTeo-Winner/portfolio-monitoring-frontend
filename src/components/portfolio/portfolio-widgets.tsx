@@ -116,6 +116,38 @@ export function PortfolioTable({
     router.push(withScope(`/portfolio/${symbol}`, window.location.search));
   }
 
+  // A brand-new portfolio has nothing to tab through, search or filter: the
+  // tabs, the search box and the summary pills only add clutter around an empty
+  // list, so collapse the whole workspace to the single guided empty state.
+  const isEmpty = entries.length === 0;
+
+  const emptyState = (
+    <div className="rounded-[1.35rem] bg-[#0d0f13] px-6 py-16 text-center shadow-[0_20px_42px_rgba(0,0,0,0.18)]">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#12151a] shadow-[0_18px_34px_rgba(0,0,0,0.16)]">
+        <EmptyPortfolioIcon className="h-9 w-9 text-[#7f8aa3]" />
+      </div>
+      <h2 className="mt-6 text-[1.65rem] font-semibold tracking-[-0.04em] text-white">{t("empty.title")}</h2>
+      <p className="mx-auto mt-3 max-w-[36rem] text-[0.94rem] leading-7 text-[#7f8aa3]">
+        {t("empty.body")}
+      </p>
+      <button
+        className="mt-7 rounded-[1rem] bg-[#0e7a4f] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_16px_34px_rgba(14,122,79,0.25)] transition hover:bg-[#11945f]"
+        onClick={onAddTransaction}
+        type="button"
+      >
+        {t("empty.cta")}
+      </button>
+    </div>
+  );
+
+  if (isEmpty) {
+    return (
+      <section className="overflow-hidden rounded-[1.65rem] bg-[#111317] shadow-[0_30px_84px_rgba(0,0,0,0.32)] max-sm:rounded-none max-sm:bg-[#0F1116] max-sm:shadow-none" data-testid="portfolio-empty">
+        <div className="px-6 py-6 max-sm:px-3 max-sm:py-2">{emptyState}</div>
+      </section>
+    );
+  }
+
   return (
     <section className="overflow-hidden rounded-[1.65rem] bg-[#111317] shadow-[0_30px_84px_rgba(0,0,0,0.32)] max-sm:rounded-none max-sm:bg-[#0F1116] max-sm:shadow-none">
       <div className={activeTab === "history" ? "px-6 pb-0 pt-5 max-sm:px-3 max-sm:pt-3" : "px-6 py-5 max-sm:px-3 max-sm:py-3"}>
@@ -268,22 +300,7 @@ export function PortfolioTable({
           </div>
           </div>
         ) : (
-          <div className="rounded-[1.35rem] bg-[#0d0f13] px-6 py-16 text-center shadow-[0_20px_42px_rgba(0,0,0,0.18)]">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#12151a] shadow-[0_18px_34px_rgba(0,0,0,0.16)]">
-              <EmptyPortfolioIcon className="h-9 w-9 text-[#7f8aa3]" />
-            </div>
-            <h2 className="mt-6 text-[1.65rem] font-semibold tracking-[-0.04em] text-white">{t("empty.title")}</h2>
-            <p className="mx-auto mt-3 max-w-[36rem] text-[0.94rem] leading-7 text-[#7f8aa3]">
-              {t("empty.body")}
-            </p>
-            <button
-              className="mt-7 rounded-[1rem] bg-[#0e7a4f] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_16px_34px_rgba(14,122,79,0.25)] transition hover:bg-[#11945f]"
-              onClick={onAddTransaction}
-              type="button"
-            >
-              {t("empty.cta")}
-            </button>
-          </div>
+          emptyState
         )}
       </div>
     </section>

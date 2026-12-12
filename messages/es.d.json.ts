@@ -372,7 +372,7 @@ declare const messages: {
     "tabs": {
       "assets": "Activos",
       "dividends": "Dividendos",
-      "history": "Transacciones"
+      "history": "Historial"
     },
     "searchPlaceholder": "Buscar activo o ticker...",
     "table": {

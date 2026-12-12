@@ -13,6 +13,7 @@ import {
   Bell,
   Briefcase,
   ChevronDown,
+  Coins,
   FileText,
   Globe,
   Home,
@@ -62,7 +63,8 @@ type NavItem = {
 };
 
 type ActiveDropdown =
-  | "locale"
+  | "language"
+  | "currency"
   | "notifications"
   | "settings"
   | "profile"
@@ -213,6 +215,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     };
   }, [isMobileMenuOpen]);
 
+  // ADR-0010: active base/display currency (source of truth = users.preferred_currency).
+  // Declared before refreshPortfolioTotal so it can be the display-currency fallback
+  // for an empty portfolio (no presentation envelope), keeping the nav balance in the
+  // selected currency instead of defaulting to USD.
+  const baseCurrency = normalizeBaseCurrency(user?.preferredCurrency);
+
   const refreshPortfolioTotal = useCallback(async (force = false) => {
     try {
       const [entries, usdMxnRate, summary] = await Promise.all([
@@ -223,7 +231,10 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         getPortfolioSummary().catch(() => null),
       ]);
       const totals = computePortfolioTotals(entries, usdMxnRate);
-      const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
+      // With holdings the backend envelope carries the display currency; when the
+      // portfolio is empty there is no envelope, so fall back to the active base
+      // currency instead of resolveDisplayCurrency's hardcoded USD default.
+      const displayCurrency = entries[0]?.presentation ? resolveDisplayCurrency(entries[0].presentation) : baseCurrency;
       const invested = entries.reduce((acc, entry) => acc + Number(entry.totalInvested), 0);
       const unrealized = entries.reduce((acc, entry) => acc + Number(entry.totalProfitLoss), 0);
       // ADR-0014: the nav delta shows the complete Rendimiento total (realized +
@@ -242,7 +253,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     } catch {
       setPortfolioSummary(null);
     }
-  }, []);
+  }, [baseCurrency]);
 
   useEffect(() => {
     if (!sessionReady) return;
@@ -274,14 +285,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
   };
 
   // The base currency can also be changed in Settings > Cuenta, so re-read the
-  // profile whenever the selector opens to mark the currently saved option.
+  // profile whenever the currency selector opens to mark the currently saved option.
   useEffect(() => {
-    if (activeDropdown !== "locale") return;
+    if (activeDropdown !== "currency") return;
     setCurrencyError(null);
     getMe().then(setUser).catch(() => {});
   }, [activeDropdown]);
-
-  const baseCurrency = normalizeBaseCurrency(user?.preferredCurrency);
 
   // Source of truth is users.preferred_currency (ADR-0010): persist it with the
   // same full-profile PUT the account form sends, then refetch valuations so the
@@ -460,31 +469,30 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 between "+ Activo" and the Globe icon. Mobile keeps its own search. */}
             <MarketStatusChip className="hidden xl:flex" />
 
+            {/* Language selector (ADR-0048): the globe signals language only.
+                Currency moved to its own control to the right. */}
             <div className="relative">
-              {/* Status pill: the active base currency is always visible, so the
-                  user sees it without opening the popover. The globe + chevron
-                  signal it opens the language/currency menu. */}
               <button
-                aria-expanded={activeDropdown === "locale"}
+                aria-expanded={activeDropdown === "language"}
                 aria-haspopup="menu"
-                aria-label={tPrefs("trigger")}
+                aria-label={tLang("label")}
                 className={`relative inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[0.8125rem] font-semibold transition ${
-                  activeDropdown === "locale"
+                  activeDropdown === "language"
                     ? "bg-zinc-800 text-zinc-50"
                     : "text-zinc-300 hover:bg-zinc-900/80 hover:text-zinc-50"
                 }`}
-                onClick={() => toggleDropdown("locale")}
+                onClick={() => toggleDropdown("language")}
                 type="button"
               >
                 <Globe className="h-[18px] w-[18px] text-zinc-400" />
-                <span className="tabular-nums">{baseCurrency}</span>
+                <span className="uppercase">{locale}</span>
                 <ChevronDown
                   className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
-                    activeDropdown === "locale" ? "rotate-180" : ""
+                    activeDropdown === "language" ? "rotate-180" : ""
                   }`}
                 />
               </button>
-              {activeDropdown === "locale" ? (
+              {activeDropdown === "language" ? (
                 <DesktopPopover align="right">
                   <PopoverSectionTitle>{tLang("label")}</PopoverSectionTitle>
                   {routing.locales.map((code) => (
@@ -498,7 +506,35 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                       {code.toUpperCase()} {tLang(code)}
                     </PopoverAction>
                   ))}
-                  <div className="my-2 border-t border-zinc-800/60" />
+                </DesktopPopover>
+              ) : null}
+            </div>
+
+            {/* Currency selector: the coins icon signals the display/base currency,
+                distinct from the language globe. The active code is always visible. */}
+            <div className="relative">
+              <button
+                aria-expanded={activeDropdown === "currency"}
+                aria-haspopup="menu"
+                aria-label={tPrefs("trigger")}
+                className={`relative inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[0.8125rem] font-semibold transition ${
+                  activeDropdown === "currency"
+                    ? "bg-zinc-800 text-zinc-50"
+                    : "text-zinc-300 hover:bg-zinc-900/80 hover:text-zinc-50"
+                }`}
+                onClick={() => toggleDropdown("currency")}
+                type="button"
+              >
+                <Coins className="h-[18px] w-[18px] text-zinc-400" />
+                <span className="tabular-nums">{baseCurrency}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
+                    activeDropdown === "currency" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {activeDropdown === "currency" ? (
+                <DesktopPopover align="right">
                   <PopoverSectionTitle>{tPrefs("baseCurrency")}</PopoverSectionTitle>
                   {BASE_CURRENCY_OPTIONS.map((option) => (
                     <PopoverAction
@@ -764,7 +800,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   optionLabel={(code) => tLang(code)}
                 />
                 <ProfileRow
-                  icon={<Globe className="h-[18px] w-[18px]" />}
+                  icon={<Coins className="h-[18px] w-[18px]" />}
                   label={tPrefs("baseCurrency")}
                   onClick={() => handleMobileNavigation("/settings/account")}
                   value={tPrefs(`currency.${baseCurrency}`)}

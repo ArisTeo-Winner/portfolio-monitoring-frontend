@@ -23,8 +23,9 @@ import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { computePortfolioTotals, formatDisplayMoney, formatPortfolioTotal, normalizeBaseCurrency } from "@/lib/utils/currency";
 import { getMe } from "@/features/users/api/get-me";
 import { features } from "@/lib/config/features";
-import { PortfolioWorkspaceSlots, PortfolioWorkspacesRoot, useDataScope, useTransactionTarget } from "@/features/portfolios";
+import { PortfolioOnboarding, PortfolioWorkspaceSlots, PortfolioWorkspacesRoot, useDataScope, useTransactionTarget } from "@/features/portfolios";
 import { positionKey } from "@/features/portfolio/lib/position-key";
+import { useRouter } from "@/i18n/navigation";
 
 function PortfolioPageContent() {
   const searchParams = useSearchParams();
@@ -48,6 +49,8 @@ function PortfolioPageContent() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { openAddTransactionModal } = useAddTransactionModal();
+  const router = useRouter();
+  const [onboardingBusy, setOnboardingBusy] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editingPortfolio, setEditingPortfolio] = useState<SidebarGroup | null>(null);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("assets");
@@ -212,7 +215,37 @@ function PortfolioPageContent() {
   if (features.portfolioWorkspaces) {
     return (
       <PortfolioWorkspaceSlots overviewValueLabel={totalValueLabel}>
-        {({ nav, header, overlays }) => renderPage(nav, header, overlays)}
+        {({ nav, header, overlays, isEmpty, ensureFirstPortfolio, onCreateEmpty }) => {
+          if (!isEmpty) return renderPage(nav, header, overlays);
+          // A new user with zero portfolios: guide them to start one. "Add" and
+          // "import" create the first portfolio implicitly, then continue.
+          const runFirst = async (after: (created: { id: string; name: string }) => void) => {
+            setOnboardingBusy(true);
+            try {
+              const created = await ensureFirstPortfolio();
+              if (created) after(created);
+            } finally {
+              setOnboardingBusy(false);
+            }
+          };
+          return (
+            <>
+              <main className="py-2 max-sm:py-0">
+                <PortfolioOnboarding
+                  busy={onboardingBusy}
+                  onAddFirst={() =>
+                    void runFirst((created) =>
+                      openAddTransactionModal({ requireAssetTypeSelection: true, suggestedAssets: [], targetPortfolio: created }),
+                    )
+                  }
+                  onCreateEmpty={onCreateEmpty}
+                  onImportFirst={() => void runFirst(() => router.push("/settings/connections"))}
+                />
+              </main>
+              {overlays}
+            </>
+          );
+        }}
       </PortfolioWorkspaceSlots>
     );
   }

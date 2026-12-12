@@ -7,7 +7,7 @@ import { useRouter } from "@/i18n/navigation";
 import { ApiError } from "@/lib/api/problem-details";
 import { moveInOrder, usePortfolioMutations } from "../api/use-portfolios";
 import { ActivePortfolioProvider, useActivePortfolio } from "../context/active-portfolio";
-import { MAX_PORTFOLIOS, OVERVIEW, SCOPE_PARAM, serializeScope, sortPortfolios } from "../model/portfolio.rules";
+import { MAX_PORTFOLIOS, OVERVIEW, SCOPE_PARAM, serializeScope, sortPortfolios, suggestColorToken, type PortfolioFormValues } from "../model/portfolio.rules";
 import { PORTFOLIO_ERROR_CODES, type Portfolio, type PortfolioScope } from "../model/portfolio.types";
 import { MenuButton, MenuItem, MenuSeparator, MenuSwitchItem, ToastRegion, WorkspaceDialog, useToasts, type ToastInput } from "./a11y-primitives";
 import { OverviewAvatar, PortfolioAvatar } from "./portfolio-avatar";
@@ -88,6 +88,30 @@ export function usePortfolioWorkspaceUi({
     },
     [goTo],
   );
+
+  // A new user has no portfolios (no default is auto-created). A transaction or
+  // an import needs one first (backend 400 PORTFOLIO_REQUIRED), so the onboarding
+  // "add" / "import" cards create the first portfolio here, with the localized
+  // default name, then activate it. Returns the (new or existing) default.
+  const ensureFirstPortfolio = useCallback(async (): Promise<{ id: string; name: string } | null> => {
+    const existing = portfolios.find((p) => p.isDefault) ?? portfolios[0];
+    if (existing) return { id: existing.id, name: existing.name };
+    const body: PortfolioFormValues = {
+      name: t("onboarding.defaultName"),
+      icon: { type: "GENERATED" },
+      colorToken: suggestColorToken(portfolios),
+    };
+    try {
+      const created = await mutations.create.mutateAsync({ body, idempotencyKey: crypto.randomUUID() });
+      goTo({ portfolioId: created.id });
+      return { id: created.id, name: created.name };
+    } catch {
+      failed();
+      return null;
+    }
+  }, [portfolios, mutations.create, goTo, failed, t]);
+
+  const isEmpty = status === "ready" && portfolios.length === 0;
 
   const actions = {
     create: () => setDialog({ kind: "create" }),
@@ -210,7 +234,7 @@ export function usePortfolioWorkspaceUi({
   // Below md the sidebar is hidden: pages inside a portfolio show only the switcher.
   const switcher = <ScopeSwitcherButton active={active} onOpen={() => setDialog({ kind: "switch" })} />;
 
-  return { nav, header, switcher, overlays, scope, active };
+  return { nav, header, switcher, overlays, scope, active, isEmpty, ensureFirstPortfolio, onCreateEmpty: actions.create };
 }
 
 /** Render-prop form of `usePortfolioWorkspaceUi`, so a page can mount it conditionally (behind the flag). */
@@ -221,10 +245,21 @@ export function PortfolioWorkspaceSlots({
 }: {
   overviewValueLabel: string;
   listHref?: string;
-  children: (slots: { nav: ReactNode; header: ReactNode; switcher: ReactNode; overlays: ReactNode }) => ReactNode;
+  children: (slots: {
+    nav: ReactNode;
+    header: ReactNode;
+    switcher: ReactNode;
+    overlays: ReactNode;
+    isEmpty: boolean;
+    ensureFirstPortfolio: () => Promise<{ id: string; name: string } | null>;
+    onCreateEmpty: () => void;
+  }) => ReactNode;
 }) {
-  const { nav, header, switcher, overlays } = usePortfolioWorkspaceUi({ overviewValueLabel, listHref });
-  return <>{children({ nav, header, switcher, overlays })}</>;
+  const { nav, header, switcher, overlays, isEmpty, ensureFirstPortfolio, onCreateEmpty } = usePortfolioWorkspaceUi({
+    overviewValueLabel,
+    listHref,
+  });
+  return <>{children({ nav, header, switcher, overlays, isEmpty, ensureFirstPortfolio, onCreateEmpty })}</>;
 }
 
 /** The active context as a button that opens the switcher; shown below md only. */

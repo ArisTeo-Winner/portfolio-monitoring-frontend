@@ -1257,6 +1257,17 @@ declare const messages: {
       "moveDown": "Bajar {name}",
       "totalsPending": "Sin totales aún"
     },
+    "onboarding": {
+      "defaultName": "Mi portafolio",
+      "title": "Empieza a construir tu portafolio",
+      "subtitle": "Elige cómo quieres empezar a registrar tus inversiones.",
+      "addTitle": "Agrega tu primer movimiento",
+      "addBody": "Registra una compra, venta o depósito manualmente; creamos tu portafolio y abrimos el formulario.",
+      "importTitle": "Importa el extracto de tu bróker",
+      "importBody": "Sube el reporte de tu bróker para importar tus operaciones; primero creamos tu portafolio.",
+      "createTitle": "Crea un portafolio vacío",
+      "createBody": "Dale nombre y configura un portafolio primero, y agrega movimientos cuando quieras."
+    },
     "actions": {
       "edit": "Editar nombre, icono y color",
       "delete": "Eliminar",

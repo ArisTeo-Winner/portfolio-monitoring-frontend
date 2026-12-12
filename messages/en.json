@@ -1254,6 +1254,17 @@
       "moveDown": "Move {name} down",
       "totalsPending": "No totals yet"
     },
+    "onboarding": {
+      "defaultName": "My portfolio",
+      "title": "Build your first portfolio",
+      "subtitle": "Choose how you want to start tracking your investments.",
+      "addTitle": "Add your first transaction",
+      "addBody": "Record a buy, sell or deposit manually — we'll create your portfolio and open the form.",
+      "importTitle": "Import a broker statement",
+      "importBody": "Upload your broker's report to import your trades — we'll create your portfolio first.",
+      "createTitle": "Create an empty portfolio",
+      "createBody": "Name and set up a portfolio first, then add movements when you're ready."
+    },
     "actions": {
       "edit": "Edit name, icon and color",
       "delete": "Delete",

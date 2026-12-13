@@ -3,6 +3,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { AddTransactionModal, type InitialTransactionDraft } from "@/components/transactions/add-transaction-modal";
+import { useAddTransactionModal } from "@/components/layout/add-transaction-modal-context";
+import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { ApiError } from "@/lib/api/problem-details";
@@ -51,6 +53,9 @@ export function TransactionsTable({
   const t = useTranslations("transactions");
   const tType = useTranslations("txType");
   const tc = useTranslations("common");
+  const tPage = useTranslations("transactionsPage");
+  const router = useRouter();
+  const { openAddTransactionModal } = useAddTransactionModal();
   const [transactions, setTransactions] = useState<TransactionResponse[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -300,6 +305,20 @@ export function TransactionsTable({
     setModalOpen(true);
   }
 
+  const handleExportCsv = useCallback(() => {
+    const csv = buildTransactionsCsv(filteredTransactions);
+    // Prepend a BOM so Excel detects UTF-8 and renders accents correctly.
+    const blob = new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    URL.revokeObjectURL(url);
+  }, [filteredTransactions]);
+
   async function handleEditTransaction(transaction: TransactionResponse) {
     const transactionMode = normalizeTransactionMode(transaction.transactionType);
 
@@ -420,7 +439,12 @@ export function TransactionsTable({
   }
 
   if (transactions.length === 0) {
-    return <TransactionsEmptyState />;
+    return (
+      <TransactionsEmptyState
+        onAdd={() => openAddTransactionModal({ skipSourceChooser: true })}
+        onImport={() => router.push("/settings/connections")}
+      />
+    );
   }
 
   return (
@@ -460,8 +484,17 @@ export function TransactionsTable({
 
           </div>
 
-          <div className="hidden text-[0.76rem] font-medium text-[#8a94a6] md:block">
-            {t("showing", { shown: String(filteredTransactions.length), total: String(transactions.length) })}
+          <div className="flex items-center justify-between gap-3 md:justify-end">
+            <div className="hidden text-[0.76rem] font-medium text-[#8a94a6] md:block">
+              {t("showing", { shown: String(filteredTransactions.length), total: String(transactions.length) })}
+            </div>
+            <button
+              className="flex h-8 items-center gap-1.5 rounded-[0.65rem] border border-[#232931] bg-[#14191f] px-3 text-[0.72rem] font-medium text-white shadow-none transition hover:border-[#2f3742] hover:bg-[#181d24] md:h-auto md:gap-2 md:rounded-[0.95rem] md:px-4 md:py-2.5 md:text-[0.82rem] md:shadow-[0_16px_34px_rgba(0,0,0,0.16)]"
+              onClick={handleExportCsv}
+              type="button"
+            >
+              {tPage("exportCsv")}
+            </button>
           </div>
         </div>
 
@@ -796,13 +829,57 @@ function TransactionsLoadingState() {
   );
 }
 
-function TransactionsEmptyState() {
+// Serializes transactions to CSV (serialization only — no money arithmetic, per
+// the money-handling policy). Headers stay in English as a stable data-export
+// contract; the values are the raw backend fields.
+function buildTransactionsCsv(rows: TransactionResponse[]): string {
+  const header = ["Date", "Type", "Asset", "Asset type", "Quantity", "Price per unit", "Total value", "Fee", "Currency"];
+  const escape = (value: string | number | null | undefined) => {
+    const text = value === null || value === undefined ? "" : String(value);
+    return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  };
+  const lines = rows.map((row) =>
+    [
+      row.executedAtUtc ?? row.transactionDate,
+      row.transactionType,
+      row.assetSymbol,
+      row.assetType,
+      row.quantity,
+      row.pricePerUnit,
+      row.totalValue,
+      row.fee,
+      row.currency ?? "",
+    ]
+      .map(escape)
+      .join(","),
+  );
+  return [header.join(","), ...lines].join("\n");
+}
+
+function TransactionsEmptyState({ onAdd, onImport }: { onAdd: () => void; onImport: () => void }) {
   const t = useTranslations("transactions.empty");
   return (
     <div className="mt-0 bg-[#121214] px-0 pb-0 pt-0">
       <div className="rounded-[1rem] border border-zinc-800/60 bg-[#121214] px-6 py-14 text-center shadow-[0_20px_70px_rgba(0,0,0,0.18)]">
         <p className="text-[0.9rem] font-semibold text-white">{t("title")}</p>
         <p className="mt-2 text-[0.82rem] text-[#8a94a6]">{t("body")}</p>
+        <div className="mt-5 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
+          <button
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-[#0e7a4f] px-4 text-[0.82rem] font-semibold text-white transition hover:bg-[#11945f] active:brightness-110"
+            onClick={onAdd}
+            type="button"
+          >
+            <PlusIcon className="h-3.5 w-3.5" />
+            {t("addAction")}
+          </button>
+          <button
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[#2f3742] bg-transparent px-4 text-[0.82rem] font-medium text-[#c7d0dc] transition hover:border-[#3a444f] hover:bg-[#181d24]"
+            onClick={onImport}
+            type="button"
+          >
+            {t("importAction")}
+          </button>
+        </div>
       </div>
     </div>
   );

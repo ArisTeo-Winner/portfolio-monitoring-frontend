@@ -1175,7 +1175,9 @@
       "verifying": "Verifying…"
     },
     "empty": {
+      "addAction": "Add transaction",
       "body": "Add a transaction to see this portfolio's history here.",
+      "importAction": "Import transactions",
       "title": "You have no transactions yet"
     },
     "errors": {

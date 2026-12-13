@@ -664,7 +664,9 @@ declare const messages: {
     },
     "empty": {
       "title": "No tienes transacciones registradas aún",
-      "body": "Agrega una transacción para ver el historial de este portafolio aquí."
+      "body": "Agrega una transacción para ver el historial de este portafolio aquí.",
+      "addAction": "Agregar transacción",
+      "importAction": "Importar movimientos"
     },
     "errors": {
       "missingId": "Esta transacción aún no expone su identificador, así que no se puede eliminar desde aquí.",

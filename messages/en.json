@@ -696,7 +696,7 @@
   "landing": {
     "badge": "Real-time tracking, guaranteed",
     "community": {
-      "ctaBack": "Back to the community",
+      "ctaBack": "Explore the interactive demo",
       "ctaRegister": "Jump straight in and create your account",
       "others1": "Holds your assets in accounts you do not control.",
       "others2": "A fragmented view across several accounts.",
@@ -734,7 +734,7 @@
       "resourcesApi": "API documentation",
       "resourcesBlog": "Blog and news",
       "resourcesStatus": "System status",
-      "tagline": "The public experience shows signals and the live market before onboarding, while keeping your sign-in flows intact."
+      "tagline": "Non-custodial portfolio analytics across crypto and markets."
     },
     "heroSubtitle": "The definitive portfolio tracker for serious investors. Connect your exchanges and brokers without giving up custody of your assets. Visualization and high-performance analytics only.",
     "heroTitleLine1": "All your portfolio",
@@ -755,10 +755,17 @@
       "integrations": "Integrations"
     },
     "preview": {
-      "allocation": "Allocation by asset",
+      "allocation": "Multi-asset allocation",
+      "allocationNote": "Sample multi-asset portfolio",
       "assets": "Assets",
       "btcDominance": "BTC dominance",
-      "liveMarket": "Live market"
+      "classBonds": "Bonds",
+      "classCrypto": "Crypto",
+      "classEtfs": "ETFs",
+      "classStocks": "Stocks",
+      "classes": "Asset classes",
+      "liveMarket": "Live market",
+      "sampleTitle": "Sample portfolio"
     },
     "sessionBanner": "Session status",
     "trust": "Not an exchange. Your keys and funds stay 100% with you."

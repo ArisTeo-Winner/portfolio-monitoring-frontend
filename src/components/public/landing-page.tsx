@@ -118,10 +118,28 @@ export function LandingPage({
     [assets],
   );
   const trending = useMemo(() => mapTrending(trendingAssets, assets).slice(0, 3), [assets, trendingAssets]);
-  const compositeSeries = useMemo(() => buildCompositeSeries(previewAssets), [previewAssets]);
-  const allocation = useMemo(() => buildAllocation(previewAssets), [previewAssets]);
   const t = useTranslations("landing");
   const tc = useTranslations("common");
+  const compositeSeries = useMemo(() => buildMultiAssetComposite(previewAssets), [previewAssets]);
+  const allocation = useMemo(
+    () =>
+      [
+        { color: "#ff9d1d", key: "crypto", name: t("preview.classCrypto"), share: 40 },
+        { color: "#5b8ff9", key: "stocks", name: t("preview.classStocks"), share: 30 },
+        { color: "#22d38c", key: "etfs", name: t("preview.classEtfs"), share: 20 },
+        { color: "#b77cff", key: "bonds", name: t("preview.classBonds"), share: 10 },
+      ].map((item) => ({ color: item.color, name: item.name, share: item.share, symbol: item.key })),
+    [t],
+  );
+  const sampleStats = useMemo(() => {
+    const first = compositeSeries[0];
+    const last = compositeSeries[compositeSeries.length - 1];
+    if (!first || compositeSeries.length < 2) {
+      return { change: null as number | null, value: null as number | null };
+    }
+    const ratio = last / first;
+    return { change: (ratio - 1) * 100, value: SAMPLE_PORTFOLIO_BASE * ratio };
+  }, [compositeSeries]);
 
   function openAuth(mode: Mode) {
     setAuthMode(mode);
@@ -260,19 +278,19 @@ export function LandingPage({
 
               <div className="grid gap-5 xl:grid-cols-[1.35fr_0.65fr]">
                 <section className="rounded-[1.7rem] bg-[#11151b] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.22)] ring-1 ring-[#171d25]">
-                  <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">{t("preview.liveMarket")}</p>
+                  <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">{t("preview.sampleTitle")}</p>
                   <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                       <p className="text-4xl font-extrabold tracking-[-0.06em] text-white">
-                        {formatCompactUsd(globalStats.marketCapUsd)}
+                        {formatCompactUsd(sampleStats.value)}
                       </p>
                       <div className="mt-2">
-                        <ChangeChip value={globalStats.marketCapChangePercentage24hUsd} />
+                        <ChangeChip value={sampleStats.change} />
                       </div>
                     </div>
                     <div className="rounded-2xl bg-[#0d1117] px-4 py-3 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]">
-                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#7f8998]">{t("preview.btcDominance")}</p>
-                      <p className="mt-2 text-xl font-bold text-white">{formatPercent(globalStats.btcDominance, 1)}</p>
+                      <p className="text-[0.7rem] font-semibold uppercase tracking-[0.18em] text-[#7f8998]">{t("preview.classes")}</p>
+                      <p className="mt-2 text-xl font-bold text-white">{allocation.length}</p>
                     </div>
                   </div>
                   <div className="mt-8">
@@ -282,8 +300,9 @@ export function LandingPage({
 
                 <section className="rounded-[1.7rem] bg-[#11151b] p-6 shadow-[0_18px_50px_rgba(0,0,0,0.22)] ring-1 ring-[#171d25]">
                   <p className="text-[0.76rem] font-semibold uppercase tracking-[0.18em] text-[#7d8798]">{t("preview.allocation")}</p>
+                  <p className="mt-1 text-[0.72rem] text-[#657084]">{t("preview.allocationNote")}</p>
                   <div className="mt-6 flex justify-center">
-                    <AllocationDonut items={allocation} label={t("preview.assets")} />
+                    <AllocationDonut items={allocation} label={t("preview.classes")} />
                   </div>
                   <div className="mt-6 space-y-3">
                     {allocation.map((item) => (
@@ -403,7 +422,7 @@ export function LandingPage({
               </button>
               <a
                 className="rounded-xl bg-[#12161d] px-5 py-3 text-sm font-semibold text-[#dbe3ee] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] transition hover:bg-[#171c24]"
-                href="#features"
+                href="#preview"
               >
                 {t("community.ctaBack")}
               </a>
@@ -412,7 +431,7 @@ export function LandingPage({
         </section>
 
         <footer className="border-t border-[#0f141b] py-10">
-          <div className="mx-auto grid max-w-[1440px] gap-8 px-6 md:grid-cols-[1.2fr_0.8fr_0.8fr_0.8fr]">
+          <div className="mx-auto grid max-w-[1440px] gap-8 px-6 md:grid-cols-[1.4fr_0.8fr_0.8fr]">
             <div>
               <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#19c37d] text-[#04120c]">
@@ -423,20 +442,19 @@ export function LandingPage({
               <p className="mt-4 max-w-[280px] text-sm leading-7 text-[#7c8799]">{t("footer.tagline")}</p>
             </div>
             <FooterColumn
-              links={[
-                t("footer.productDashboard"),
-                t("footer.productPortfolio"),
-                t("footer.productMarkets"),
-                t("footer.productAnalytics"),
+              items={[
+                { label: t("footer.productDashboard") },
+                { label: t("footer.productPortfolio") },
+                { label: t("footer.productMarkets") },
+                { label: t("footer.productAnalytics") },
               ]}
               title={t("footer.product")}
             />
             <FooterColumn
-              links={[t("footer.resourcesApi"), t("footer.resourcesBlog"), t("footer.resourcesStatus")]}
-              title={t("footer.resources")}
-            />
-            <FooterColumn
-              links={[t("footer.accessSignIn"), t("footer.accessRegister"), t("footer.accessHelp")]}
+              items={[
+                { label: t("footer.accessSignIn"), onClick: () => openAuth("login") },
+                { label: t("footer.accessRegister"), onClick: () => openAuth("register") },
+              ]}
               title={t("footer.access")}
             />
           </div>
@@ -628,13 +646,23 @@ function ComparisonCard({
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: string[] }) {
+type FooterLink = { label: string; onClick?: () => void };
+
+function FooterColumn({ title, items }: { title: string; items: FooterLink[] }) {
   return (
     <div>
       <p className="text-sm font-semibold text-white">{title}</p>
       <ul className="mt-4 space-y-3 text-sm text-[#7c8799]">
-        {links.map((link) => (
-          <li key={link}>{link}</li>
+        {items.map((item) => (
+          <li key={item.label}>
+            {item.onClick ? (
+              <button className="text-left transition hover:text-white" onClick={item.onClick} suppressHydrationWarning type="button">
+                {item.label}
+              </button>
+            ) : (
+              item.label
+            )}
+          </li>
         ))}
       </ul>
     </div>
@@ -673,16 +701,69 @@ function buildCompositeSeries(assets: MarketRow[]) {
   });
 }
 
-function buildAllocation(assets: MarketRow[]) {
-  const palette = ["#ff9d1d", "#5b8ff9", "#22d38c", "#b77cff"];
-  const total = assets.reduce((sum, asset) => sum + (asset.marketCap ?? 0), 0) || 1;
+// Curated multi-asset SAMPLE portfolio for the public (unauthenticated) landing.
+// The crypto sleeve is driven by the live CoinGecko feed when available; the
+// stock / ETF / bond sleeves are deterministic representative curves (no auth,
+// no backend) so the preview reads as a diversified "Crypto, Stocks, ETFs &
+// Bonds" portfolio instead of 100% crypto. Weights mirror MULTI_ASSET_CLASSES.
+// Illustrative base value for the sample portfolio hero; the shown figure is
+// this scaled by the sample composite's period return. The whole card is
+// labelled "Sample portfolio", so the value reads as illustrative, not live.
+const SAMPLE_PORTFOLIO_BASE = 125_000;
 
-  return assets.slice(0, 4).map((asset, index) => ({
-    color: palette[index] ?? "#9aa4b2",
-    name: asset.name,
-    symbol: asset.symbol,
-    share: ((asset.marketCap ?? 0) / total) * 100,
-  }));
+const SAMPLE_SLEEVES = [
+  { amp: 0.09, drift: 0.15, phase: 0.6, weight: 0.4 }, // crypto
+  { amp: 0.035, drift: 0.08, phase: 0.3, weight: 0.3 }, // stocks
+  { amp: 0.022, drift: 0.05, phase: 1.1, weight: 0.2 }, // etfs
+  { amp: 0.01, drift: 0.015, phase: 2.0, weight: 0.1 }, // bonds
+] as const;
+
+type SleeveProfile = { amp: number; drift: number; phase: number };
+
+// Layered harmonics with non-repeating frequency ratios approximate the organic,
+// trend-then-pullback movement of a real price series without random noise, so
+// SSR and client render identically (no hydration mismatch). `amp` scales each
+// class's volatility, `drift` its upward trend over the window.
+const SLEEVE_HARMONICS = [
+  { amplitude: 1, frequency: 2.1 },
+  { amplitude: 0.45, frequency: 4.7 },
+  { amplitude: 0.22, frequency: 9.3 },
+  { amplitude: 0.12, frequency: 17 },
+] as const;
+const SLEEVE_HARMONIC_TOTAL = SLEEVE_HARMONICS.reduce((sum, harmonic) => sum + harmonic.amplitude, 0);
+
+function syntheticSleeve(length: number, { amp, drift, phase }: SleeveProfile) {
+  return Array.from({ length }, (_, index) => {
+    const progress = length <= 1 ? 0 : index / (length - 1);
+    const wobble =
+      SLEEVE_HARMONICS.reduce(
+        (sum, harmonic) =>
+          sum +
+          harmonic.amplitude * Math.sin(2 * Math.PI * harmonic.frequency * progress + phase * harmonic.frequency),
+        0,
+      ) / SLEEVE_HARMONIC_TOTAL;
+    return 1 + drift * progress + amp * wobble;
+  });
+}
+
+function normalizeSeries(series: number[]) {
+  const base = series[0] || 1;
+  return series.map((value) => value / base);
+}
+
+function buildMultiAssetComposite(cryptoAssets: MarketRow[]) {
+  const liveCrypto = buildCompositeSeries(cryptoAssets);
+  const length = liveCrypto.length >= 2 ? liveCrypto.length : 48;
+  const cryptoSleeve =
+    liveCrypto.length >= 2 ? normalizeSeries(liveCrypto) : syntheticSleeve(length, SAMPLE_SLEEVES[0]);
+
+  const sleeves = SAMPLE_SLEEVES.map((profile, index) =>
+    index === 0 ? cryptoSleeve : syntheticSleeve(length, profile),
+  );
+
+  return Array.from({ length }, (_, index) =>
+    SAMPLE_SLEEVES.reduce((sum, profile, sleeveIndex) => sum + profile.weight * (sleeves[sleeveIndex][index] ?? 1), 0),
+  );
 }
 
 function formatCompactUsd(value: number | null | undefined) {
@@ -711,11 +792,6 @@ function formatUsd(value: number | null | undefined) {
     minimumFractionDigits: 4,
     maximumFractionDigits: 8,
   }).format(value);
-}
-
-function formatPercent(value: number | null | undefined, digits = 2) {
-  if (value === null || value === undefined || !Number.isFinite(value)) return "--";
-  return `${Math.abs(value).toFixed(digits)}%`;
 }
 
 function formatSignedPercent(value: number | null | undefined, digits = 2) {

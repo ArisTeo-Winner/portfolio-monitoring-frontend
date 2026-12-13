@@ -135,8 +135,15 @@ declare const messages: {
     "preview": {
       "liveMarket": "Mercado en vivo",
       "btcDominance": "Dominancia BTC",
-      "allocation": "Distribución por activo",
-      "assets": "Activos"
+      "allocation": "Distribución multiactivo",
+      "allocationNote": "Portafolio multiactivo de ejemplo",
+      "assets": "Activos",
+      "classes": "Clases de activo",
+      "classCrypto": "Cripto",
+      "classStocks": "Acciones",
+      "classEtfs": "ETFs",
+      "classBonds": "Bonos",
+      "sampleTitle": "Portafolio de ejemplo"
     },
     "features": {
       "title": "Diseñado para la claridad. Construido para la seguridad.",
@@ -169,10 +176,10 @@ declare const messages: {
       "ours2": "Conecta múltiples fuentes sin mover custodia.",
       "ours3": "Ofrece análisis consolidado para decidir mejor.",
       "ctaRegister": "Salta directo y crea tu cuenta",
-      "ctaBack": "Vuelve a la comunidad"
+      "ctaBack": "Explora la demo interactiva"
     },
     "footer": {
-      "tagline": "La experiencia pública muestra señales y mercado vivo antes del onboarding, pero conserva intactos tus flujos funcionales de acceso.",
+      "tagline": "Analítica de portafolio no custodial para cripto y mercados.",
       "product": "Producto",
       "productDashboard": "Inicio",
       "productPortfolio": "Portafolio",

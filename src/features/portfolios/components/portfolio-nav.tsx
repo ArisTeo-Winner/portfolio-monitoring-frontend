@@ -2,7 +2,7 @@
 
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpDown, Check, ChevronDown, ChevronUp, EyeOff, Plus, Search, Star } from "lucide-react";
+import { ArrowUpDown, Check, ChevronDown, ChevronUp, EyeOff, Search, Star } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatDisplayMoney } from "@/lib/utils/currency";
 import { OVERVIEW, SEARCH_THRESHOLD } from "../model/portfolio.rules";
@@ -139,13 +139,14 @@ export function PortfolioNav(props: PortfolioNavProps) {
         </ul>
       )}
 
+      {/* Secondary action: the active portfolio and "+ Agregar transacción" own
+          the emphasis, so this is a discreet text link, not a button block. */}
       <button
-        className="mt-2 flex h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium text-[#9aa6b6] hover:bg-[#1b2028] hover:text-white"
+        className="mt-1 inline-flex h-11 items-center self-start px-2 text-[13px] font-medium text-[#9aa6b6] underline-offset-4 transition hover:text-white hover:underline"
         data-testid="portfolio-nav-create"
         onClick={props.onCreate}
         type="button"
       >
-        <Plus aria-hidden="true" className="h-[18px] w-[18px]" />
         {t("create")}
       </button>
     </nav>

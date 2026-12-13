@@ -416,14 +416,17 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <span className="text-[1rem] font-bold tracking-tight text-zinc-50 md:text-lg">{tCommon("appName")}</span>
           </Link>
 
-          <nav className="hidden min-w-0 flex-1 items-center gap-1 lg:flex xl:gap-2">
+          {/* min-w-0 + hide-scrollbar let the row scroll in the tight lg→xl band
+              instead of letting items shrink until their whitespace-nowrap labels
+              overflow and overlap each other (and the balance cluster). */}
+          <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto hide-scrollbar lg:flex xl:gap-2">
             {navItems.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
               if (item.comingSoon) {
                 return (
                   <span
-                    className="inline-flex min-w-0 cursor-default items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium opacity-45 xl:px-3"
+                    className="inline-flex shrink-0 cursor-default items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium opacity-45 xl:px-3"
                     key={item.href}
                     title={tNav("soon")}
                   >
@@ -437,7 +440,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 
               return (
                 <Link
-                  className={`inline-flex min-w-0 items-center gap-2 rounded-full px-2.5 py-2 text-sm transition xl:px-3 ${
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-2 text-sm transition xl:px-3 ${
                     active
                       ? "bg-[#11161a] font-semibold text-white"
                       : "font-medium text-zinc-400 hover:bg-[#111317] hover:text-white"

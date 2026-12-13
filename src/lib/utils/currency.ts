@@ -95,7 +95,10 @@ export function computePortfolioTotals(
  * currency subtotals side by side rather than a mixed/incorrect number.
  */
 export function formatPortfolioTotal(totals: PortfolioCurrencyTotals): string {
-  if (totals.combined) return formatCurrency(totals.totalUsd);
+  // ADR-0010: the combined figure carries the currency code ("$268.85 USD"), the
+  // same formatter the per-portfolio sidebar subtotal uses (formatDisplayMoney),
+  // so Overview and a portfolio row never show two different formats in one column.
+  if (totals.combined) return formatMoneyInCurrency(totals.totalUsd, "USD");
 
   const parts: string[] = [];
   if (totals.totalUsd > 0) parts.push(formatCurrencyByCode(totals.totalUsd, "USD"));

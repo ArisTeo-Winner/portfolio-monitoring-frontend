@@ -14,12 +14,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ detail: "Invalid request body" }, { status: 400 });
   }
 
+  // Public endpoint: reparse with a strict allowlist and forward ONLY
+  // { token, newPassword }, never the raw caller payload.
+  const record = typeof body === "object" && body !== null ? (body as Record<string, unknown>) : null;
+  const token = typeof record?.token === "string" ? record.token : null;
+  const newPassword = typeof record?.newPassword === "string" ? record.newPassword : null;
+  if (!token || !newPassword) {
+    return NextResponse.json({ detail: "Invalid request body" }, { status: 400 });
+  }
+  const forwardPayload = { token, newPassword };
+
   let backendResponse: Response;
   try {
     backendResponse = await fetch(`${env.apiBaseUrl}${endpoints.auth.passwordReset}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(forwardPayload),
       cache: "no-store",
     });
   } catch {

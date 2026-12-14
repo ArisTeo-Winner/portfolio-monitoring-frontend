@@ -6,6 +6,7 @@ import { LoginForm } from "@/components/auth/login-form";
 import { RegisterForm } from "@/components/auth/register-form";
 import { Modal } from "@/components/ui/modal";
 import { ProblemAlert } from "@/components/ui/problem-alert";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 type Mode = "login" | "register";
 
@@ -51,15 +52,21 @@ export function AuthDialog({
               {mode === "login" ? t("loginSubtitle") : t("registerSubtitle")}
             </p>
           </div>
-          <button
-            aria-label={t("close")}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#20232a] text-[#8f98a7] transition hover:bg-[#252932] hover:text-white md:h-10 md:w-10 md:rounded-[0.95rem]"
-            onClick={onClose}
-            suppressHydrationWarning
-            type="button"
-          >
-            <CloseIcon />
-          </button>
+          {/* Language selector lives inside the dialog: the landing header's
+              switcher sits behind the modal overlay, so a signed-out user could
+              not change language from the login/register screen otherwise. */}
+          <div className="flex shrink-0 items-center gap-2">
+            <LanguageSwitcher />
+            <button
+              aria-label={t("close")}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#20232a] text-[#8f98a7] transition hover:bg-[#252932] hover:text-white md:h-10 md:w-10 md:rounded-[0.95rem]"
+              onClick={onClose}
+              suppressHydrationWarning
+              type="button"
+            >
+              <CloseIcon />
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3">
@@ -73,6 +80,12 @@ export function AuthDialog({
           className="rounded-xl border border-[#4b1d28] bg-[#241217] px-3 py-2 text-[0.8125rem] text-[#ff8ea5] shadow-none md:rounded-[1rem] md:px-4 md:py-3 md:text-sm"
           message={oauthErrorMessage}
         />
+
+        <div className="flex items-center gap-3" aria-hidden="true">
+          <span className="h-px flex-1 bg-[#262a31]" />
+          <span className="text-[0.75rem] font-medium uppercase tracking-[0.12em] text-[#6b7280]">{t("or")}</span>
+          <span className="h-px flex-1 bg-[#262a31]" />
+        </div>
 
         {mode === "register" ? (
           <RegisterForm onRegistered={(email) => onRegistered?.(email)} />

@@ -267,10 +267,11 @@ declare const messages: {
     "dialog": {
       "welcome": "Bienvenido",
       "createAccount": "Crea tu cuenta",
-      "loginSubtitle": "Accede a tu portafolio.",
+      "loginSubtitle": "Analítica de tu portafolio multiactivo, sin custodia.",
       "registerSubtitle": "Empieza a rastrear tu patrimonio.",
       "close": "Cerrar",
       "google": "Google",
+      "or": "o",
       "noAccount": "¿No tienes cuenta?",
       "register": "Regístrate",
       "haveAccount": "¿Ya tienes cuenta?",

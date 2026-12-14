@@ -938,8 +938,12 @@ function DesktopBalanceSummary({
 }) {
   const t = useTranslations("shell");
   return (
-    <div className="mr-1 hidden h-10 items-center rounded-xl border border-zinc-800 bg-[#121214] p-1 lg:flex">
-      <div className="px-2">
+    <div className="mr-1 hidden h-10 items-center rounded-xl p-1 lg:flex xl:border xl:border-zinc-800 xl:bg-[#121214]">
+      {/* The balance cluster is the widest item in the right group and, in the
+          tight lg band, it squeezed the nav until "Portafolio"/"Transacciones"
+          clipped. It is redundant there with the dashboard's BALANCE NETO card,
+          so it shows only from xl; "+ Activo" stays available at lg. */}
+      <div className="hidden px-2 xl:block">
         <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{t("balanceTotal")}</p>
         <div className="mt-0.5 flex items-center gap-1.5">
           <span className="tabular-nums text-sm font-medium text-zinc-50">

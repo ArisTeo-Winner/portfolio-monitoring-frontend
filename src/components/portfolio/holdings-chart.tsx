@@ -40,11 +40,20 @@ const INITIAL_TOOLTIP_STATE: TooltipState = {
 
 export function HoldingsChart({
   collapsibleOnMobile = false,
+  compact = false,
   portfolioId,
   entries,
   baseCurrency,
 }: {
   collapsibleOnMobile?: boolean;
+  /**
+   * Dashboard-only: the dashboard renders an executive summary row of stat cards
+   * above this chart, so the header's inline Return/Invested figures and the
+   * right-column "Invested" card are redundant there. `compact` hides those,
+   * keeping the Total Return breakdown. Per-portfolio views (no summary row)
+   * leave it false so the figures still show.
+   */
+  compact?: boolean;
   portfolioId?: string;
   entries: PortfolioEntry[];
   /** Active display currency; the fallback when the portfolio is empty. */
@@ -196,7 +205,7 @@ export function HoldingsChart({
         },
         rightPriceScale: {
           borderVisible: false,
-          scaleMargins: { top: 0.1, bottom: 0 },
+          scaleMargins: { top: 0.12, bottom: 0.08 },
           autoScale: true,
           mode: scaleMode === "log" ? charts.PriceScaleMode.Logarithmic : charts.PriceScaleMode.Normal,
         },
@@ -396,25 +405,31 @@ export function HoldingsChart({
                 </div>
               </div>
             ) : null}
-            <div className="mt-3 flex flex-col gap-1 text-[0.9rem] text-[#8fa0b8] max-sm:hidden sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-              <span>
-                {headlineLabel}:{" "}
-                <strong className={headlineProfit >= 0 ? "text-fintech-positive" : "text-fintech-negative"}>
-                  {formatSignedDisplayMoney(headlineProfit, displayCurrency)}{" "}
-                  <span className="font-medium">
-                    ({headlinePercentLabel})
+            {!compact || data?.meta.partial ? (
+              <div className="mt-3 flex flex-col gap-1 text-[0.9rem] text-[#8fa0b8] max-sm:hidden sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
+                {!compact ? (
+                  <>
+                    <span>
+                      {headlineLabel}:{" "}
+                      <strong className={headlineProfit >= 0 ? "text-fintech-positive" : "text-fintech-negative"}>
+                        {formatSignedDisplayMoney(headlineProfit, displayCurrency)}{" "}
+                        <span className="font-medium">
+                          ({headlinePercentLabel})
+                        </span>
+                      </strong>
+                    </span>
+                    <span>
+                      {headlineCostLabel}:{" "}<strong className="text-white">{formatDisplayMoney(headlineCostBasis, displayCurrency)}</strong>
+                    </span>
+                  </>
+                ) : null}
+                {data?.meta.partial ? (
+                  <span className="text-[0.82rem] font-medium text-[#e9b872]">
+                    {tHistory("partial", { symbols: (data.meta.unavailableSymbols ?? []).join(", ") })}
                   </span>
-                </strong>
-              </span>
-              <span>
-                {headlineCostLabel}:{" "}<strong className="text-white">{formatDisplayMoney(headlineCostBasis, displayCurrency)}</strong>
-              </span>
-              {data?.meta.partial ? (
-                <span className="text-[0.82rem] font-medium text-[#e9b872]">
-                  {tHistory("partial", { symbols: (data.meta.unavailableSymbols ?? []).join(", ") })}
-                </span>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2 max-sm:hidden">
@@ -638,7 +653,9 @@ export function HoldingsChart({
             subvalue={`${profitPercent >= 0 ? "+" : ""}${profitPercent.toFixed(2)}%`}
           />
         )}
-        <StatCard label={headlineCostLabel} tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue={headlineCostHint} />
+        {!compact ? (
+          <StatCard label={headlineCostLabel} tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue={headlineCostHint} />
+        ) : null}
         <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
           <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("assetsInProfit")}</p>
           <div className="mt-3 flex items-end gap-2">

@@ -231,7 +231,7 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1.8fr)_minmax(320px,0.82fr)]">
-            <PortfolioHoldingsOverview entries={entries} portfolioId="overview" />
+            <PortfolioHoldingsOverview compact entries={entries} portfolioId="overview" />
             <DashboardDistributionCard distribution={distribution} totalAssets={entryCount} />
           </div>
 
@@ -472,7 +472,11 @@ function DashboardBestAssetCard({
         <AssetAvatar logoUrl={logoUrl} symbol={asset.assetSymbol} />
         <div>
           <p className="text-[1.7rem] font-semibold tracking-[-0.05em] text-white">{getAssetDisplayName(asset.assetSymbol)}</p>
-          <span className="mt-2 inline-flex rounded-[0.7rem] bg-[#0f2f24] px-2.5 py-1 text-[0.8rem] font-semibold text-[#17c784]">
+          <span
+            className={`mt-2 inline-flex rounded-[0.7rem] px-2.5 py-1 text-[0.8rem] font-semibold ${
+              percent >= 0 ? "bg-[#0f2f24] text-[#17c784]" : "bg-[#30191d] text-[#ea3943]"
+            }`}
+          >
             {percent >= 0 ? "+" : ""}{percent.toFixed(2)}%
           </span>
         </div>

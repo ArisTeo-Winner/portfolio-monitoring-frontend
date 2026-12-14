@@ -288,7 +288,34 @@
     "login": {
       "submit": "Acceder",
       "submitting": "Accediendo...",
-      "error": "No fue posible iniciar sesión."
+      "error": "No fue posible iniciar sesión.",
+      "forgotPassword": "¿Olvidaste tu contraseña?"
+    },
+    "forgot": {
+      "eyebrow": "Recuperar acceso",
+      "title": "Restablece tu contraseña",
+      "subtitle": "Te enviaremos un enlace para crear una nueva contraseña.",
+      "submit": "Enviar enlace",
+      "submitting": "Enviando...",
+      "successTitle": "Revisa tu correo",
+      "successBody": "Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña. El enlace vence en 30 minutos.",
+      "backToLogin": "Volver a iniciar sesión",
+      "error": "No fue posible enviar el enlace. Intenta de nuevo."
+    },
+    "reset": {
+      "eyebrow": "Nueva contraseña",
+      "title": "Crea una nueva contraseña",
+      "subtitle": "Elige una contraseña segura para tu cuenta.",
+      "submit": "Guardar contraseña",
+      "submitting": "Guardando...",
+      "successTitle": "Contraseña actualizada",
+      "successBody": "Tu contraseña se actualizó y se cerraron tus sesiones. Inicia sesión con la nueva contraseña.",
+      "goToLogin": "Ir a iniciar sesión",
+      "tokenInvalidTitle": "Enlace no válido",
+      "tokenInvalidBody": "Este enlace de restablecimiento no es válido o ya expiró. Solicita uno nuevo.",
+      "missingTokenBody": "Falta el token del enlace. Abre el enlace completo del correo o solicita uno nuevo.",
+      "requestNewLink": "Solicitar un enlace nuevo",
+      "error": "No fue posible actualizar la contraseña. Intenta de nuevo."
     },
     "register": {
       "submit": "Crear cuenta",

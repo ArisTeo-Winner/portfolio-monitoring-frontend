@@ -13,6 +13,18 @@ export type RegisterPayload = {
   timezone?: string;
 };
 
+export type ForgotPasswordPayload = {
+  email: string;
+  /** Locale drives the language of the reset email and its link path. */
+  locale?: string;
+};
+
+export type ResetPasswordPayload = {
+  /** Single-use token from the email link; never persisted or logged client-side. */
+  token: string;
+  newPassword: string;
+};
+
 export type JwtResponse = {
   accessToken: string;
   refreshToken: string;

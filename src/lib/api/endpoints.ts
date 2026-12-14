@@ -8,6 +8,13 @@ export const endpoints = {
     register: "/api/v1/users/register",
     logout: "/api/v1/auth/logout",
     refresh: "/api/v1/tokens/refresh",
+    // Password recovery (GBM contract). `forgot` always answers 202 (no account
+    // enumeration); the email links to {FRONTEND_BASE}/{locale}/reset-password?token=…
+    // `reset` consumes the single-use token and returns 204, revoking all refresh
+    // tokens so the user must sign in again. Replaces the retired no-op
+    // /api/v1/users/password/reset stub.
+    passwordForgot: "/api/v1/auth/password/forgot",
+    passwordReset: "/api/v1/auth/password/reset",
   },
   // First-party BFF route handlers (src/app/api/auth/*), same-origin. These own
   // the `cpm.rt` HttpOnly cookie; the browser talks to these, never to the
@@ -16,6 +23,9 @@ export const endpoints = {
     login: "/api/auth/login",
     refresh: "/api/auth/refresh",
     logout: "/api/auth/logout",
+    // Password-recovery proxies (src/app/api/auth/password/*). Public, no cookie.
+    passwordForgot: "/api/auth/password/forgot",
+    passwordReset: "/api/auth/password/reset",
     // Same-origin proxy for the transactions list — forwards to the backend and
     // enriches crypto logoUrl server-side (src/app/api/me/transactions/route.ts).
     transactions: "/api/me/transactions",

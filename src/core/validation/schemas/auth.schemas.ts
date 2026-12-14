@@ -33,5 +33,24 @@ export const registerSchema = z.object({
     .regex(/[@#$%^&+=!]/, "needsSymbol"),
 });
 
+export const forgotPasswordSchema = z.object({
+  email: z.string().email("emailInvalid"),
+});
+
+// Mirrors the backend reset rules (same as register, plus the 128-char ceiling):
+// 8–128 chars with an upper, a lower, a number and a symbol.
+export const resetPasswordSchema = z.object({
+  password: z
+    .string()
+    .min(8, "minChars")
+    .max(128, "maxChars")
+    .regex(/[A-Z]/, "needsUppercase")
+    .regex(/[a-z]/, "needsLowercase")
+    .regex(/[0-9]/, "needsNumber")
+    .regex(/[@#$%^&+=!]/, "needsSymbol"),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type RegisterInput = z.infer<typeof registerSchema>;
+export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -253,8 +253,20 @@
       "username": "Username",
       "usernamePlaceholder": "username"
     },
+    "forgot": {
+      "backToLogin": "Back to sign in",
+      "error": "We couldn't send the link. Please try again.",
+      "eyebrow": "Recover access",
+      "submit": "Send link",
+      "submitting": "Sending...",
+      "subtitle": "We'll email you a link to create a new password.",
+      "successBody": "If an account exists for that address, we've sent a link to reset your password. The link expires in 30 minutes.",
+      "successTitle": "Check your email",
+      "title": "Reset your password"
+    },
     "login": {
       "error": "We could not sign you in.",
+      "forgotPassword": "Forgot your password?",
       "submit": "Sign in",
       "submitting": "Signing in..."
     },
@@ -282,6 +294,21 @@
       },
       "submit": "Create account",
       "submitting": "Creating account..."
+    },
+    "reset": {
+      "error": "We couldn't update your password. Please try again.",
+      "eyebrow": "New password",
+      "goToLogin": "Go to sign in",
+      "missingTokenBody": "The link token is missing. Open the full link from the email or request a new one.",
+      "requestNewLink": "Request a new link",
+      "submit": "Save password",
+      "submitting": "Saving...",
+      "subtitle": "Choose a strong password for your account.",
+      "successBody": "Your password was updated and your sessions were closed. Sign in with your new password.",
+      "successTitle": "Password updated",
+      "title": "Create a new password",
+      "tokenInvalidBody": "This reset link is invalid or has expired. Request a new one.",
+      "tokenInvalidTitle": "Invalid link"
     },
     "session": {
       "expired": "Your session expired or could not be renewed. Sign in again to continue.",

@@ -52,7 +52,8 @@ declare const messages: {
   "holdings": {
     "totalInvestedHint": "Incluye posiciones vendidas",
     "assetsInProfit": "Activos en ganancia",
-    "methodHint": "Método: {method}"
+    "methodHint": "Método: {method}",
+    "breakdownTitle": "Desglose"
   },
   "terms": {
     "share": "título",

@@ -650,7 +650,8 @@
   "holdings": {
     "assetsInProfit": "Assets in profit",
     "totalInvestedHint": "Includes sold positions",
-    "methodHint": "Method: {method}"
+    "methodHint": "Method: {method}",
+    "breakdownTitle": "Breakdown"
   },
   "import": {
     "channel": {

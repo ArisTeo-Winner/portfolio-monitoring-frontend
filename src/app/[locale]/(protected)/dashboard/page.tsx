@@ -148,15 +148,6 @@ export default function DashboardPage() {
     [entries],
   );
   const topHoldings = useMemo(() => sortedEntries.slice(0, 4), [sortedEntries]);
-  const bestAsset = useMemo(() => {
-    return [...entries]
-      .filter((entry) => Number(entry.totalInvested) > 0)
-      .sort((left, right) => {
-        const leftPercent = Number(left.totalInvested) > 0 ? Number(left.totalProfitLoss) / Number(left.totalInvested) : -Infinity;
-        const rightPercent = Number(right.totalInvested) > 0 ? Number(right.totalProfitLoss) / Number(right.totalInvested) : -Infinity;
-        return rightPercent - leftPercent;
-      })[0];
-  }, [entries]);
 
   const recentTransactions = useMemo(
     () =>
@@ -202,7 +193,7 @@ export default function DashboardPage() {
             totalValueLabel={totalValueLabel}
           />
 
-          <div className="hidden gap-4 sm:grid xl:grid-cols-4">
+          <div className="hidden gap-4 sm:grid xl:grid-cols-3">
             <DashboardStatCard
               accent="neutral"
               icon={<WalletIcon className="h-12 w-12" />}
@@ -223,10 +214,6 @@ export default function DashboardPage() {
               label={profitLabel}
               subtitle={`${changePercent >= 0 ? "+" : ""}${changePercent.toFixed(2)}%`}
               value={formatSignedDisplayMoney(totalProfit, displayCurrency)}
-            />
-            <DashboardBestAssetCard
-              asset={bestAsset}
-              logoUrl={bestAsset ? resolveAssetLogo(bestAsset.assetSymbol, bestAsset.assetType, logoRegistry, cryptoLogoMap) : null}
             />
           </div>
 
@@ -439,52 +426,6 @@ function DashboardStatCard({
   );
 }
 
-function DashboardBestAssetCard({
-  asset,
-  logoUrl,
-}: {
-  asset?: PortfolioEntry;
-  logoUrl: string | null;
-}) {
-  const t = useTranslations("dashboard");
-  if (!asset) {
-    return (
-      <section className="rounded-[1.4rem] bg-[#111317] px-6 py-6 shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
-        <p className="text-[0.8rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("bestAsset")}</p>
-        <p className="mt-4 text-[1.8rem] font-semibold tracking-[-0.05em] text-white">--</p>
-        <span className="mt-4 inline-flex rounded-[0.7rem] bg-[#13161c] px-2.5 py-1 text-[0.8rem] font-semibold text-[#8a94a6]">
-          {t("noData")}
-        </span>
-      </section>
-    );
-  }
-
-  const invested = Number(asset.totalInvested);
-  const percent = invested > 0 ? (Number(asset.totalProfitLoss) / invested) * 100 : 0;
-
-  return (
-    <section className="relative overflow-hidden rounded-[1.4rem] bg-[#111317] px-6 py-6 shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
-      <div className="pointer-events-none absolute right-5 top-5 text-[#f59e0b]/18">
-        <FlameIcon className="h-12 w-12" />
-      </div>
-      <p className="text-[0.8rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("bestAsset")}</p>
-      <div className="mt-4 flex items-center gap-3">
-        <AssetAvatar logoUrl={logoUrl} symbol={asset.assetSymbol} />
-        <div>
-          <p className="text-[1.7rem] font-semibold tracking-[-0.05em] text-white">{getAssetDisplayName(asset.assetSymbol)}</p>
-          <span
-            className={`mt-2 inline-flex rounded-[0.7rem] px-2.5 py-1 text-[0.8rem] font-semibold ${
-              percent >= 0 ? "bg-[#0f2f24] text-[#17c784]" : "bg-[#30191d] text-[#ea3943]"
-            }`}
-          >
-            {percent >= 0 ? "+" : ""}{percent.toFixed(2)}%
-          </span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function DashboardDistributionCard({
   distribution,
   totalAssets,
@@ -494,7 +435,7 @@ function DashboardDistributionCard({
 }) {
   const t = useTranslations("dashboard.distribution");
   return (
-    <section className="rounded-lg bg-[#111317] p-4 shadow-none sm:rounded-[1.4rem] sm:px-6 sm:py-6 sm:shadow-[0_26px_60px_rgba(0,0,0,0.28)]">
+    <section className="rounded-lg bg-[#111317] p-4 shadow-none sm:rounded-[1.4rem] sm:px-6 sm:py-6 sm:shadow-[0_26px_60px_rgba(0,0,0,0.28)] xl:self-start">
       <div className="flex items-center justify-between">
         <h2 className="text-[0.9375rem] font-semibold text-white sm:text-[1.05rem]">{t("title")}</h2>
         <ClockIcon className="h-5 w-5 text-[#8a94a6]" />
@@ -777,14 +718,6 @@ function PulseIcon({ className }: { className?: string }) {
   return (
     <svg className={className} fill="none" viewBox="0 0 24 24">
       <path d="M3 12h4l2.1-4.5L12.6 16l2.4-5H21" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9" />
-    </svg>
-  );
-}
-
-function FlameIcon({ className }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24">
-      <path d="M12.5 3.5c1.1 3.2-1.5 4.8-.7 7 .5 1.5 2.3 2.2 2.3 4.4A4.6 4.6 0 1 1 5 14.8c0-3 2-4.7 4.3-6.7 1.3-1.1 2.2-2.2 3.2-4.6Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8" />
     </svg>
   );
 }

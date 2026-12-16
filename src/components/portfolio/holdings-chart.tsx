@@ -140,7 +140,6 @@ export function HoldingsChart({
   const headlineProfit = totalReturn ? totalReturn.totalReturn : unrealizedProfit;
   const headlineProfitPercent = totalReturn ? totalReturn.totalReturnPercent : profitPercent;
   const headlinePercentLabel = `${headlineProfitPercent >= 0 ? "+" : ""}${headlineProfitPercent.toFixed(2)}%`;
-  const headlineLabel = (totalReturn ? terms.label("fin.return.total") : terms.label("fin.pnl.unrealized")) ?? "—";
   // The amount the headline % reconciles against, labelled by what it really is:
   // the summary's cumulative buys (incl. sold positions) when Total Return is shown,
   // else the entries' open-position cost. Two concepts → two labels.
@@ -405,29 +404,16 @@ export function HoldingsChart({
                 </div>
               </div>
             ) : null}
-            {!compact || data?.meta.partial ? (
+            {/* The inline Return/Invested figures duplicated the right-column
+                Rendimiento total / Total invertido cards (which carry the
+                breakdown and cost hint), so they were dropped on every desktop
+                view; only the partial-data warning remains here. The mobile
+                summary (collapsibleOnMobile) still carries the headline. */}
+            {data?.meta.partial ? (
               <div className="mt-3 flex flex-col gap-1 text-[0.9rem] text-[#8fa0b8] max-sm:hidden sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-                {!compact ? (
-                  <>
-                    <span>
-                      {headlineLabel}:{" "}
-                      <strong className={headlineProfit >= 0 ? "text-fintech-positive" : "text-fintech-negative"}>
-                        {formatSignedDisplayMoney(headlineProfit, displayCurrency)}{" "}
-                        <span className="font-medium">
-                          ({headlinePercentLabel})
-                        </span>
-                      </strong>
-                    </span>
-                    <span>
-                      {headlineCostLabel}:{" "}<strong className="text-white">{formatDisplayMoney(headlineCostBasis, displayCurrency)}</strong>
-                    </span>
-                  </>
-                ) : null}
-                {data?.meta.partial ? (
-                  <span className="text-[0.82rem] font-medium text-[#e9b872]">
-                    {tHistory("partial", { symbols: (data.meta.unavailableSymbols ?? []).join(", ") })}
-                  </span>
-                ) : null}
+                <span className="text-[0.82rem] font-medium text-[#e9b872]">
+                  {tHistory("partial", { symbols: (data.meta.unavailableSymbols ?? []).join(", ") })}
+                </span>
               </div>
             ) : null}
           </div>
@@ -642,9 +628,13 @@ export function HoldingsChart({
         </div>
       </article>
 
-      <div className="grid gap-4 max-sm:hidden">
+      {/* flex-col (not grid): keeps each side card at its natural height so a
+          short column — e.g. a single holding, where the invested card and the
+          best/worst block are hidden — doesn't get its cards stretched to fill
+          the tall chart. Leftover space stays as column background. */}
+      <div className="flex flex-col gap-4 max-sm:hidden">
         {totalReturn ? (
-          <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={unrealizedProfit} />
+          <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={unrealizedProfit} compact={compact} />
         ) : (
           <StatCard
             label={terms.label("fin.pnl.unrealized") ?? "—"}
@@ -673,14 +663,14 @@ export function HoldingsChart({
           </p>
         </article>
 
-        {bestPerformer || worstPerformer ? (
+        {/* Best/worst only make sense when there are at least two positions to
+            rank against each other. With a single holding "best performer" is
+            just that holding — and reads as nonsense when it is at a loss — so
+            the block is hidden until a second asset exists. */}
+        {bestPerformer && worstPerformer ? (
           <div className="grid grid-cols-2 gap-4">
-            {bestPerformer ? (
-              <PerformerCard label={tHistory("best")} performer={bestPerformer} />
-            ) : null}
-            {worstPerformer ? (
-              <PerformerCard label={tHistory("worst")} performer={worstPerformer} />
-            ) : null}
+            <PerformerCard label={tHistory("best")} performer={bestPerformer} />
+            <PerformerCard label={tHistory("worst")} performer={worstPerformer} />
           </div>
         ) : null}
       </div>
@@ -767,8 +757,9 @@ function roundCurrency(value: number) {
   return Number(value.toFixed(2));
 }
 
-function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number }) {
+function TotalReturnCard({ breakdown, fallbackUnrealized, compact = false }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number; compact?: boolean }) {
   const terms = useTerms("portfolio");
+  const t = useTranslations("holdings");
   const { price, income, totalReturn, totalReturnPercent, currency } = breakdown;
   // Prefer the backend split; until realizedPnl/unrealizedPnl ship, derive it so
   // the three lines still reconcile to the total: unrealized is the entries' sum
@@ -777,18 +768,25 @@ function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalRe
   const realized = breakdown.realized ?? price - unrealized;
   const positive = totalReturn >= 0;
   const valueClass = positive ? "text-fintech-positive" : "text-fintech-negative";
+  // On the dashboard (compact) the executive stat row already headlines the
+  // Rendimiento total value + %, so this card drops the duplicate headline and
+  // stands as the "Desglose" (unrealized / realized / dividends) only.
   return (
     <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
-      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{terms.label("fin.return.total") ?? "—"}</p>
-      <div className="mt-3 flex items-baseline gap-2">
-        <p className={`text-[1.35rem] font-semibold tracking-[-0.04em] tabular-nums ${valueClass}`}>
-          {formatSignedDisplayMoney(totalReturn, currency)}
-        </p>
-        <span className={`text-[0.82rem] font-semibold tabular-nums ${valueClass}`}>
-          {positive ? "+" : ""}{totalReturnPercent.toFixed(2)}%
-        </span>
-      </div>
-      <div className="mt-3 space-y-1.5 border-t border-[#1b1f27] pt-3">
+      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">
+        {compact ? t("breakdownTitle") : (terms.label("fin.return.total") ?? "—")}
+      </p>
+      {!compact ? (
+        <div className="mt-3 flex items-baseline gap-2">
+          <p className={`text-[1.35rem] font-semibold tracking-[-0.04em] tabular-nums ${valueClass}`}>
+            {formatSignedDisplayMoney(totalReturn, currency)}
+          </p>
+          <span className={`text-[0.82rem] font-semibold tabular-nums ${valueClass}`}>
+            {positive ? "+" : ""}{totalReturnPercent.toFixed(2)}%
+          </span>
+        </div>
+      ) : null}
+      <div className={`mt-3 space-y-1.5 ${compact ? "" : "border-t border-[#1b1f27] pt-3"}`}>
         <TotalReturnRow label={terms.short("fin.pnl.unrealized") ?? "—"} value={formatSignedDisplayMoney(unrealized, currency)} />
         <TotalReturnRow label={terms.short("fin.pnl.realized") ?? "—"} value={formatSignedDisplayMoney(realized, currency)} />
         <TotalReturnRow label={terms.label("fin.income.dividendsNet") ?? "—"} value={formatSignedDisplayMoney(income, currency)} />

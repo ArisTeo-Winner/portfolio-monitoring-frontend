@@ -459,6 +459,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <DesktopBalanceSummary
               onAddAsset={() => openAddTransactionModal()}
               showAddButton={showHeaderAddButton}
+              showBalance={pathname !== "/dashboard" && !pathname.startsWith("/portfolio")}
               summary={portfolioSummary}
             />
 
@@ -926,6 +927,7 @@ function DesktopBalanceSummary({
   summary,
   onAddAsset,
   showAddButton,
+  showBalance,
 }: {
   summary: {
     total: string;
@@ -935,23 +937,30 @@ function DesktopBalanceSummary({
   } | null;
   onAddAsset: () => void;
   showAddButton: boolean;
+  showBalance: boolean;
 }) {
   const t = useTranslations("shell");
   return (
-    <div className="mr-1 hidden h-10 items-center rounded-xl p-1 lg:flex xl:border xl:border-zinc-800 xl:bg-[#121214]">
+    <div className={`mr-1 hidden h-10 items-center rounded-xl p-1 lg:flex ${showBalance ? "xl:border xl:border-zinc-800 xl:bg-[#121214]" : ""}`}>
       {/* The balance cluster is the widest item in the right group and, in the
           tight lg band, it squeezed the nav until "Portafolio"/"Transacciones"
           clipped. It is redundant there with the dashboard's BALANCE NETO card,
-          so it shows only from xl; "+ Activo" stays available at lg. */}
-      <div className="hidden px-2 xl:block">
-        <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{t("balanceTotal")}</p>
-        <div className="mt-0.5 flex items-center gap-1.5">
-          <span className="tabular-nums text-sm font-medium text-zinc-50">
-            {summary?.total ?? "$0.00"}
-          </span>
-          <SummaryPill summary={summary} />
+          so it shows only from xl; "+ Activo" stays available at lg. On the
+          dashboard and portfolio routes it is hidden outright (showBalance=false):
+          those pages already headline Balance / Rendimiento total / Total
+          invertido, and dropping it here frees the width the nav tabs need so
+          they stop being clipped. */}
+      {showBalance ? (
+        <div className="hidden px-2 xl:block">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{t("balanceTotal")}</p>
+          <div className="mt-0.5 flex items-center gap-1.5">
+            <span className="tabular-nums text-sm font-medium text-zinc-50">
+              {summary?.total ?? "$0.00"}
+            </span>
+            <SummaryPill summary={summary} />
+          </div>
         </div>
-      </div>
+      ) : null}
       {showAddButton ? (
         <button
           className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-500 px-2.5 text-xs font-medium leading-none text-zinc-950 transition hover:bg-emerald-400"

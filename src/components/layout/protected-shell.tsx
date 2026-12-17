@@ -36,6 +36,7 @@ import type { LucideIcon } from "lucide-react";
 import { AddTransactionModal } from "@/components/transactions/add-transaction-modal";
 import { NotificationBadge } from "@/features/notifications/components/NotificationBell";
 import { NotificationPanel } from "@/features/notifications/components/NotificationPanel";
+import { EmailVerificationBanner } from "@/features/auth/components/EmailVerificationBanner";
 import { MarketStatusChip } from "@/features/market/components/MarketStatusChip";
 import { AddTransactionModalProvider, type OpenAddTransactionModalOptions } from "@/components/layout/add-transaction-modal-context";
 import { logout } from "@/features/auth/api/logout";
@@ -357,6 +358,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     },
     [pathname, router],
   );
+
+  // Re-read the profile after email verification so the banner clears once the
+  // backend reports emailVerified = true.
+  const refreshUser = useCallback(() => {
+    getMe().then(setUser).catch(() => {});
+  }, []);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -749,6 +756,10 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         ) : null}
 
       </header>
+
+      {user?.emailVerified === false ? (
+        <EmailVerificationBanner email={user.email} onVerified={refreshUser} />
+      ) : null}
 
       {isMobileMenuOpen ? (
         <>

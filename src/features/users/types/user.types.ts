@@ -11,6 +11,10 @@ export type UserResponse = {
   country: string | null;
   dateOfBirth: string | null;
   active: boolean;
+  // Email verification state (contract 2026-12-17). Optional so a backend that
+  // predates the field reads as "unknown" (undefined) and the banner stays
+  // hidden — it only shows on an explicit `false`.
+  emailVerified?: boolean;
   createdAt: string;
   preferredCurrency: string;
   timezone: string;

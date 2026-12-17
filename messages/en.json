@@ -310,6 +310,23 @@
       "tokenInvalidBody": "This reset link is invalid or has expired. Request a new one.",
       "tokenInvalidTitle": "Invalid link"
     },
+    "verifyEmail": {
+      "bannerTitle": "Verify your email",
+      "bannerBody": "We sent a 6-digit code to {email}.",
+      "verifyCta": "Verify",
+      "dismiss": "Not now",
+      "hint": "Enter the 6-digit code we sent you.",
+      "codeLabel": "Verification code",
+      "submit": "Verify email",
+      "submitting": "Verifying…",
+      "resend": "Resend code",
+      "resendIn": "Resend in {seconds}s",
+      "resent": "A new code was sent.",
+      "invalid": "Incorrect or expired code.",
+      "successTitle": "Email verified!",
+      "successBody": "Your account is now active.",
+      "error": "We couldn't verify your email. Try again."
+    },
     "session": {
       "expired": "Your session expired or could not be renewed. Sign in again to continue.",
       "signIn": "Sign in",

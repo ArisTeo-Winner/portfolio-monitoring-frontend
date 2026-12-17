@@ -333,6 +333,23 @@
       "requestNewLink": "Solicitar un enlace nuevo",
       "error": "No fue posible actualizar la contraseña. Intenta de nuevo."
     },
+    "verifyEmail": {
+      "bannerTitle": "Verifica tu correo",
+      "bannerBody": "Te enviamos un código de 6 dígitos a {email}.",
+      "verifyCta": "Verificar",
+      "dismiss": "Ahora no",
+      "hint": "Ingresa el código de 6 dígitos que te enviamos.",
+      "codeLabel": "Código de verificación",
+      "submit": "Verificar correo",
+      "submitting": "Verificando…",
+      "resend": "Reenviar código",
+      "resendIn": "Reenviar en {seconds}s",
+      "resent": "Te enviamos un código nuevo.",
+      "invalid": "Código incorrecto o vencido.",
+      "successTitle": "¡Correo verificado!",
+      "successBody": "Tu cuenta quedó activada.",
+      "error": "No pudimos verificar tu correo. Intenta de nuevo."
+    },
     "register": {
       "submit": "Crear cuenta",
       "submitting": "Creando cuenta...",

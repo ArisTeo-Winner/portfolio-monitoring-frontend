@@ -45,6 +45,15 @@ export const endpoints = {
   users: {
     me: "/api/v1/users/me",
   },
+  // Email verification (session-based, Bearer; contract confirmed 2026-12-17).
+  // `emailVerify` consumes a 6-digit OTP (204; 400 EMAIL_VERIFICATION_CODE_INVALID;
+  // 429 EMAIL_VERIFY_RATE_LIMIT_EXCEEDED + Retry-After). `emailVerifyResend`
+  // issues a fresh code (202 always; 429 + Retry-After, max 3/hour). The magic
+  // link (verify-link) is Phase B and goes through a BFF proxy, added later.
+  email: {
+    verify: "/api/v1/me/email/verify",
+    verifyResend: "/api/v1/me/email/verify/resend",
+  },
   settings: {
     account: "/api/v1/users/me",
     changePassword: "/api/v1/users/password/change",

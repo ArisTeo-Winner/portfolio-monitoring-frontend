@@ -4,6 +4,7 @@ import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProblemAlert } from "@/components/ui/problem-alert";
@@ -86,7 +87,14 @@ export function LoginForm({ initialEmail = "" }: Props) {
         value={password}
         wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
       />
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          className="text-[0.75rem] font-medium text-[#8896a8] transition hover:text-[#19c37d]"
+          data-testid="forgot-password-link"
+          href="/forgot-password"
+        >
+          {t("login.forgotPassword")}
+        </Link>
         <button
           className="text-[0.75rem] font-medium text-[#8896a8] transition hover:text-[#19c37d]"
           onClick={() => setShowPassword((value) => !value)}

@@ -327,6 +327,22 @@
       "successBody": "Your account is now active.",
       "error": "We couldn't verify your email. Try again."
     },
+    "verifyLink": {
+      "eyebrow": "Email verification",
+      "title": "Verify your email",
+      "subtitle": "Confirm this is your email to activate your account.",
+      "submit": "Verify my email",
+      "submitting": "Verifying…",
+      "slowConnection": "This is taking a little longer than usual…",
+      "successTitle": "Email verified!",
+      "successBody": "Your account is now active. You can use every feature.",
+      "goToDashboard": "Go to dashboard",
+      "goToLogin": "Go to sign in",
+      "invalidTitle": "Invalid link",
+      "invalidBody": "This verification link is invalid or has expired. Sign in and request a new one from your account notice.",
+      "missingTokenBody": "The link token is missing. Open the full link from your email.",
+      "error": "We couldn't verify your email. Try again."
+    },
     "session": {
       "expired": "Your session expired or could not be renewed. Sign in again to continue.",
       "signIn": "Sign in",

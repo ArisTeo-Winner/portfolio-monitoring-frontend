@@ -15,6 +15,14 @@ export const endpoints = {
     // /api/v1/users/password/reset stub.
     passwordForgot: "/api/v1/auth/password/forgot",
     passwordReset: "/api/v1/auth/password/reset",
+    // Email verification magic link (Part B). Public, no Bearer: the email's
+    // "Verificar mi correo" button lands on {FRONTEND_BASE}/{locale}/verify-email?token=…
+    // which posts the token here. 204 (also when already verified); 400
+    // EMAIL_VERIFICATION_LINK_INVALID (invalid/expired/used) or VALIDATION_ERROR
+    // (malformed token) — both treated as an unusable link; 429 + Retry-After.
+    // Single-use, 15-min TTL, tied to the OTP (using one burns the other). Does
+    // NOT log the user in. Called server-side via the BFF proxy below.
+    emailVerifyLink: "/api/v1/auth/email/verify-link",
   },
   // First-party BFF route handlers (src/app/api/auth/*), same-origin. These own
   // the `cpm.rt` HttpOnly cookie; the browser talks to these, never to the
@@ -26,6 +34,10 @@ export const endpoints = {
     // Password-recovery proxies (src/app/api/auth/password/*). Public, no cookie.
     passwordForgot: "/api/auth/password/forgot",
     passwordReset: "/api/auth/password/reset",
+    // Email verification magic-link proxy (src/app/api/auth/email/verify-link).
+    // Public, no cookie; forwards ONLY { token } to the backend, never logs it,
+    // and propagates Retry-After on 429.
+    emailVerifyLink: "/api/auth/email/verify-link",
     // Same-origin proxy for the transactions list — forwards to the backend and
     // enriches crypto logoUrl server-side (src/app/api/me/transactions/route.ts).
     transactions: "/api/me/transactions",
@@ -49,7 +61,8 @@ export const endpoints = {
   // `emailVerify` consumes a 6-digit OTP (204; 400 EMAIL_VERIFICATION_CODE_INVALID;
   // 429 EMAIL_VERIFY_RATE_LIMIT_EXCEEDED + Retry-After). `emailVerifyResend`
   // issues a fresh code (202 always; 429 + Retry-After, max 3/hour). The magic
-  // link (verify-link) is Phase B and goes through a BFF proxy, added later.
+  // link (Part B) is public and lives under `auth.emailVerifyLink`, reached
+  // through the `bff.emailVerifyLink` same-origin proxy.
   email: {
     verify: "/api/v1/me/email/verify",
     verifyResend: "/api/v1/me/email/verify/resend",

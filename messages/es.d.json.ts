@@ -353,6 +353,22 @@ declare const messages: {
       "successBody": "Tu cuenta quedó activada.",
       "error": "No pudimos verificar tu correo. Intenta de nuevo."
     },
+    "verifyLink": {
+      "eyebrow": "Verificación de correo",
+      "title": "Verifica tu correo",
+      "subtitle": "Confirma que este es tu correo para activar tu cuenta.",
+      "submit": "Verificar mi correo",
+      "submitting": "Verificando…",
+      "slowConnection": "Esto está tardando un poco…",
+      "successTitle": "¡Correo verificado!",
+      "successBody": "Tu cuenta quedó activada. Ya puedes usar todas las funciones.",
+      "goToDashboard": "Ir al panel",
+      "goToLogin": "Ir a iniciar sesión",
+      "invalidTitle": "Enlace no válido",
+      "invalidBody": "Este enlace de verificación no es válido o ya expiró. Inicia sesión y pide uno nuevo desde el aviso de tu cuenta.",
+      "missingTokenBody": "Falta el token del enlace. Abre el enlace completo del correo.",
+      "error": "No pudimos verificar tu correo. Intenta de nuevo."
+    },
     "register": {
       "submit": "Crear cuenta",
       "submitting": "Creando cuenta...",

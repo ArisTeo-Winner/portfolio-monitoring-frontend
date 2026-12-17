@@ -235,6 +235,21 @@
     "policy": "Política",
     "defaultUserName": "Usuario"
   },
+  "notifications": {
+    "title": "Notificaciones",
+    "markAllRead": "Marcar todas",
+    "markOneRead": "Marcar leída",
+    "viewAsset": "Ver activo",
+    "loadMore": "Cargar más",
+    "loading": "Cargando…",
+    "empty": "Sin notificaciones",
+    "emptyHint": "Aquí aparecerán los avisos de tu portafolio.",
+    "error": "No se pudieron cargar las notificaciones.",
+    "split": "Split",
+    "reverseSplit": "Agrupamiento",
+    "unreadDot": "Sin leer",
+    "unreadCount": "{count} sin leer"
+  },
   "errors": {
     "default": "No fue posible completar la solicitud. Intenta de nuevo.",
     "tooManyAttempts": "Demasiados intentos. Espera {seconds} segundos e intenta de nuevo.",

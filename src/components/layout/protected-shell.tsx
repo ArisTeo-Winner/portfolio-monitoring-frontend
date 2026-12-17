@@ -8,7 +8,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import {
-  ArrowUpRight,
   ArrowLeftRight,
   Bell,
   Briefcase,
@@ -35,6 +34,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AddTransactionModal } from "@/components/transactions/add-transaction-modal";
+import { NotificationBadge } from "@/features/notifications/components/NotificationBell";
+import { NotificationPanel } from "@/features/notifications/components/NotificationPanel";
 import { MarketStatusChip } from "@/features/market/components/MarketStatusChip";
 import { AddTransactionModalProvider, type OpenAddTransactionModalOptions } from "@/components/layout/add-transaction-modal-context";
 import { logout } from "@/features/auth/api/logout";
@@ -560,24 +561,14 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 onClick={() => toggleDropdown("notifications")}
               >
                 <Bell className="h-5 w-5" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full border border-[#09090b] bg-emerald-500" />
+                <NotificationBadge />
               </DesktopIconButton>
               {activeDropdown === "notifications" ? (
                 <DesktopPopover align="right" wide>
-                  <div className="flex items-center justify-between border-b border-zinc-800/60 px-4 py-3">
-                    <h4 className="text-sm font-bold text-zinc-50">{t("notifications")}</h4>
-                    <button className="text-xs font-medium text-emerald-500 hover:text-emerald-400" type="button">
-                      {t("markRead")}
-                    </button>
-                  </div>
-                  <div className="px-4 py-3">
-                    <NotificationItem />
-                  </div>
-                  <div className="border-t border-zinc-800/60 px-4 py-2 text-center">
-                    <button className="text-xs font-medium text-zinc-400 hover:text-zinc-50" type="button">
-                      {t("viewAllNotifications")}
-                    </button>
-                  </div>
+                  <NotificationPanel
+                    open={activeDropdown === "notifications"}
+                    onNavigate={() => setActiveDropdown(null)}
+                  />
                 </DesktopPopover>
               ) : null}
             </div>
@@ -714,7 +705,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
               }}
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full border border-[#09090b] bg-emerald-500" />
+              <NotificationBadge />
             </MobileIconButton>
 
             <MobileIconButton
@@ -750,10 +741,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {activeDropdown === "notifications" ? (
-          <div className="border-b border-zinc-800 bg-[#09090b] px-4 py-4 lg:hidden">
+          <div className="border-b border-zinc-800 bg-[#09090b] py-2 lg:hidden">
             <div className="mx-auto max-w-[1440px]">
-              <h4 className="mb-3 text-sm font-bold text-zinc-50">{t("notifications")}</h4>
-              <NotificationItem />
+              <NotificationPanel open onNavigate={() => setActiveDropdown(null)} />
             </div>
           </div>
         ) : null}
@@ -1129,22 +1119,6 @@ function PopoverLink({
     >
       {children}
     </a>
-  );
-}
-
-function NotificationItem() {
-  const t = useTranslations("shell.sampleNotification");
-  return (
-    <div className="flex gap-3 rounded-xl border border-zinc-800/40 bg-[#121214] px-4 py-3">
-      <div className="mt-0.5 h-fit rounded-full border border-zinc-800 bg-zinc-900 p-1.5">
-        <ArrowUpRight className="h-4 w-4 text-emerald-500" />
-      </div>
-      <div>
-        <p className="text-sm font-medium text-zinc-50">{t("title")}</p>
-        <p className="mt-0.5 text-xs text-zinc-400">{t("body")}</p>
-        <p className="mt-1 text-[11px] text-zinc-500">{t("time")}</p>
-      </div>
-    </div>
   );
 }
 

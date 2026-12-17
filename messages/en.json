@@ -1132,6 +1132,21 @@
     "viewAllNotifications": "View all notifications",
     "visualTheme": "Theme"
   },
+  "notifications": {
+    "title": "Notifications",
+    "markAllRead": "Mark all read",
+    "markOneRead": "Mark read",
+    "viewAsset": "View asset",
+    "loadMore": "Load more",
+    "loading": "Loading…",
+    "empty": "No notifications",
+    "emptyHint": "Portfolio alerts will show up here.",
+    "error": "Couldn't load notifications.",
+    "split": "Split",
+    "reverseSplit": "Reverse split",
+    "unreadDot": "Unread",
+    "unreadCount": "{count} unread"
+  },
   "splitAdjustment": {
     "adjusted": "Post-{split} equivalent",
     "captured": "Captured (receipt)",

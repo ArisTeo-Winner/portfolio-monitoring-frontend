@@ -761,9 +761,10 @@ function TotalReturnCard({ breakdown, fallbackUnrealized, compact = false }: { b
   const terms = useTerms("portfolio");
   const t = useTranslations("holdings");
   const { price, income, totalReturn, totalReturnPercent, currency } = breakdown;
-  // Prefer the backend split; until realizedPnl/unrealizedPnl ship, derive it so
-  // the three lines still reconcile to the total: unrealized is the entries' sum
-  // (which the holdings table also shows), realized is the rest of allTimeProfit.
+  // Prefer the backend split (realizedPnl/unrealizedPnl, shipped since ADR-0014);
+  // derive only as a fallback when a field is absent so the three lines still
+  // reconcile to the total: unrealized is the entries' sum (which the holdings
+  // table also shows), realized is the rest of allTimeProfit.
   const unrealized = breakdown.unrealized ?? fallbackUnrealized;
   const realized = breakdown.realized ?? price - unrealized;
   const positive = totalReturn >= 0;

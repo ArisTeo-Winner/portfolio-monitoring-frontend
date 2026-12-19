@@ -193,8 +193,9 @@ export async function mockBackendAPIs(page: Page) {
   // fine in CI (nothing there → client calendar fallback), but locally a real
   // backend answered and its CORS allow-list decided the outcome (blocked for
   // the E2E origin :3100 → a CORS console.error). Refuse the connection so every
-  // environment takes the same documented fallback path as CI.
-  await page.route(/\/api\/v1\/market\/status/, (route) => route.abort("connectionrefused"));
+  // environment takes the same documented fallback path as CI. The regex also
+  // covers the BFF alias (endpoints.bff.marketStatus = /api/market/status).
+  await page.route(/\/market\/status/, (route) => route.abort("connectionrefused"));
 
   // GBM import-job history — the broker import panel fetches this on mount from
   // every page that renders it (/settings/connections). Left unmocked it forwards

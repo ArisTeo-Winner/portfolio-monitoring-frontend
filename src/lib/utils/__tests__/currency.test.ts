@@ -55,8 +55,8 @@ describe("computePortfolioTotals", () => {
 });
 
 describe("formatPortfolioTotal", () => {
-  it("renders a single USD figure when totals are combined", () => {
-    expect(formatPortfolioTotal({ combined: true, totalUsd: 446.4, totalMxn: 7812 })).toBe("$446.40");
+  it("renders a single USD figure with its currency code when totals are combined", () => {
+    expect(formatPortfolioTotal({ combined: true, totalUsd: 446.4, totalMxn: 7812 })).toBe("$446.40 USD");
   });
 
   it("renders separate USD + MXN subtotals when not combined, instead of one mixed figure", () => {

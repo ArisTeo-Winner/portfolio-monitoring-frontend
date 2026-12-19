@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { SplitAdjustmentCard, SplitPreviewNotice } from "@/components/transactions/split-adjustment-card";
+import { renderWithIntl as render } from "@/test/intl";
 import type { SplitPreviewResponse } from "@/features/portfolio/types/split-preview.types";
 
 const FORWARD: SplitPreviewResponse = {
@@ -89,5 +90,24 @@ describe("SplitPreviewNotice (modal step 3)", () => {
   it("renders nothing when no split was detected", () => {
     const { container } = render(<SplitPreviewNotice preview={NO_SPLIT} currency="USD" />);
     expect(container).toBeEmptyDOMElement();
+  });
+});
+
+describe("split copy in English (/en)", () => {
+  it("translates the card and formats the execution date for the locale", () => {
+    render(<SplitAdjustmentCard preview={FORWARD} currency="USD" />, { locale: "en" });
+
+    expect(screen.getByTestId("split-adjustment-card")).toHaveAttribute("aria-label", "split adjustment");
+    expect(screen.getByTestId("split-ratio-badge")).toHaveTextContent("10-for-1, 06/07/2024");
+    expect(screen.getByText(/did not change in value/i)).toHaveTextContent("only how your shares are counted");
+    expect(screen.queryByText(/títulos|comprobante/i)).not.toBeInTheDocument();
+  });
+
+  it("says the price rises on a reverse split", () => {
+    render(<SplitPreviewNotice preview={REVERSE} currency="USD" />, { locale: "en" });
+
+    const notice = screen.getByTestId("split-preview-notice");
+    expect(notice).toHaveTextContent("We detected a split: 1-for-100");
+    expect(notice).toHaveTextContent("price per share rises from");
   });
 });

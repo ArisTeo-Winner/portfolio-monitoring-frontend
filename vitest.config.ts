@@ -14,6 +14,9 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test/setup.ts"],
     css: false,
+    // next-intl's ESM build imports `next/server` without an extension, which
+    // Node's ESM resolver rejects; inlining lets Vite resolve it.
+    server: { deps: { inline: ["next-intl"] } },
     testTimeout: 15000,
     hookTimeout: 15000,
     exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**", "tests/integration/**", "**/.claude/**"],

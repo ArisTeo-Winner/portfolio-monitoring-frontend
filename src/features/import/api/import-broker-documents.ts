@@ -3,12 +3,22 @@ import { endpoints } from "@/lib/api/endpoints";
 import type { ImportJob } from "@/features/import/types/import.types";
 
 /**
+ * ADR-0052 FDR-14: the portfolio the imported rows land in, as the multipart
+ * field `portfolioId`. Omitted = the user's default portfolio (transition).
+ */
+function withTargetPortfolio(formData: FormData, portfolioId?: string) {
+  if (portfolioId) formData.append("portfolioId", portfolioId);
+  return formData;
+}
+
+/**
  * Channel 1 — GBM monthly account statement (MXN). A single PDF per month;
  * the multipart field name is `file`. Returns one async job.
  */
-export function uploadMonthlyStatement(file: File) {
+export function uploadMonthlyStatement(file: File, portfolioId?: string) {
   const formData = new FormData();
   formData.append("file", file);
+  withTargetPortfolio(formData, portfolioId);
 
   return apiUpload<ImportJob>(endpoints.brokerImport.statements, formData, {
     method: "POST",
@@ -21,9 +31,10 @@ export function uploadMonthlyStatement(file: File) {
  * trading day; the multipart field name is `files` (repeated per file). Returns
  * one async job per file.
  */
-export function uploadDriveWealthConfirmations(files: File[]) {
+export function uploadDriveWealthConfirmations(files: File[], portfolioId?: string) {
   const formData = new FormData();
   files.forEach((file) => formData.append("files", file));
+  withTargetPortfolio(formData, portfolioId);
 
   return apiUpload<ImportJob[]>(endpoints.brokerImport.drivewealthConfirmations, formData, {
     method: "POST",
@@ -36,9 +47,10 @@ export function uploadDriveWealthConfirmations(files: File[]) {
  * file. The multipart field name is `files` (repeated per file); the browser
  * sets the multipart Content-Type/boundary itself (see apiUpload).
  */
-export function uploadBrokerDocuments(files: File[]) {
+export function uploadBrokerDocuments(files: File[], portfolioId?: string) {
   const formData = new FormData();
   files.forEach((file) => formData.append("files", file));
+  withTargetPortfolio(formData, portfolioId);
 
   return apiUpload<ImportJob[]>(endpoints.brokerImport.upload, formData, {
     method: "POST",

@@ -115,7 +115,7 @@ test.describe("OAuth2 / Google Login", () => {
   });
 
   // ─── 5. ESTADO DE CARGA VISIBLE DURANTE EL CALLBACK ──────────────────────
-  test("estado 'Signing you in' es visible mientras se procesa el callback", async ({ page }) => {
+  test("estado 'Iniciando sesión' es visible mientras se procesa el callback", async ({ page }) => {
     // Use a promise that never resolves to keep the loading state visible
     // indefinitely so the assertion can observe it without a race condition.
     await page.route("/api/auth/session", () => new Promise(() => {}));
@@ -127,7 +127,8 @@ test.describe("OAuth2 / Google Login", () => {
     );
 
     await expect(
-      page.getByRole("heading", { name: /signing you in/i }),
+      // Default locale is es (ADR-0048): the callback copy is localized.
+      page.getByRole("heading", { name: /iniciando sesión/i }),
     ).toBeVisible({ timeout: 10_000 });
   });
 

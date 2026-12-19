@@ -1,0 +1,125 @@
+name: Tolgee — sync translations
+
+# Pulls translations edited in Tolgee and proposes them as a pull request.
+# Translations never go straight into a build: they land in git through a PR,
+# so Frontend CI (lint · i18n parity · tests · E2E) and a human review run
+# before anything ships, and every build stays reproducible from its commit.
+#
+# Direction: Tolgee → repo, English only (.tolgeerc.json pulls `en`;
+# messages/es.json is the source of truth and is pushed by developers with
+# `npm run i18n:push`).
+#
+# OPT-IN — a clone or fork without Tolgee sees this workflow as skipped, never
+# failed. To activate:
+#   Settings → Secrets and variables → Actions
+#     Variables: TOLGEE_SYNC_ENABLED = true
+#     Secrets:   TOLGEE_API_KEY      = project API key (Tolgee → Integrate),
+#                                      scopes: translations view (+ keys view)
+#   Settings → Actions → General → Workflow permissions:
+#     ☑ Allow GitHub Actions to create and approve pull requests
+#
+# Optional: TOLGEE_SYNC_PAT secret (fine-grained token, this repo only,
+# Contents + Pull requests: read/write). GitHub does not start other workflows
+# for pushes/PRs made with the default GITHUB_TOKEN, so without it Frontend CI
+# will not run automatically on the sync PR (close and reopen it, or push an
+# empty commit, to trigger CI).
+
+on:
+  schedule:
+    # Mondays 13:00 UTC (07:00 Mexico City).
+    - cron: "0 13 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: tolgee-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  SYNC_BRANCH: chore/tolgee-sync
+
+jobs:
+  sync:
+    name: Pull Tolgee → open PR
+    if: ${{ vars.TOLGEE_SYNC_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout default branch
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.TOLGEE_SYNC_PAT || github.token }}
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Pull translations from Tolgee
+        env:
+          TOLGEE_API_KEY: ${{ secrets.TOLGEE_API_KEY }}
+        run: |
+          if [ -z "${TOLGEE_API_KEY}" ]; then
+            echo "::error::TOLGEE_API_KEY secret is missing (TOLGEE_SYNC_ENABLED is true)."
+            exit 1
+          fi
+          npm run i18n:pull
+
+      # Same gate as CI: refuse to propose catalogs that would break the app
+      # (missing keys, empty messages, mismatched ICU arguments).
+      - name: Validate catalogs
+        run: npm run i18n:check
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -- messages/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Translations already in sync — nothing to propose."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --stat -- messages/
+          fi
+
+      - name: Commit to sync branch
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "${SYNC_BRANCH}"
+          git add messages/
+          git commit -m "chore(i18n): sincronizar traducciones desde Tolgee"
+          # The branch is regenerated from the default branch on every run, so
+          # an open sync PR is updated in place instead of piling up new PRs.
+          git push --force origin "${SYNC_BRANCH}"
+
+      - name: Open or update pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.TOLGEE_SYNC_PAT || github.token }}
+        run: |
+          existing="$(gh pr list --head "${SYNC_BRANCH}" --state open --json number --jq '.[0].number')"
+          if [ -n "${existing}" ]; then
+            echo "Updated existing sync PR #${existing}."
+            exit 0
+          fi
+          gh pr create \
+            --head "${SYNC_BRANCH}" \
+            --title "chore(i18n): sincronizar traducciones desde Tolgee" \
+            --body "$(cat <<'EOF'
+          Traducciones al inglés editadas en Tolgee (proyecto 37062), bajadas con `npm run i18n:pull`.
+
+          - Solo cambia `messages/en.json`; `messages/es.json` sigue siendo la fuente.
+          - `npm run i18n:check` pasó: claves en paridad, sin mensajes vacíos, argumentos ICU iguales.
+          - Revisa el texto y que Frontend CI quede en verde antes de hacer merge.
+
+          Generado por `.github/workflows/tolgee-sync.yml`.
+          EOF
+          )"

@@ -7,16 +7,21 @@ export type ProblemDetails = {
   errorCode?: string;
   traceId?: string;
   errors?: Array<string | { field?: string; message?: string }>;
+  /** Machine-readable extras, e.g. `available` on INSUFFICIENT_POSITION (ADR-0052 FDR-10). */
+  extensions?: Record<string, unknown>;
 };
 
 export class ApiError extends Error {
   status: number;
   problem?: ProblemDetails;
+  /** Seconds from a 429 `Retry-After` header, when the server sent one. */
+  retryAfterSeconds?: number;
 
-  constructor(status: number, message: string, problem?: ProblemDetails) {
+  constructor(status: number, message: string, problem?: ProblemDetails, retryAfterSeconds?: number) {
     super(message);
     this.status = status;
     this.problem = problem;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -26,6 +31,10 @@ export class ApiError extends Error {
 // English and sometimes leaks internal exception messages for non-JSON error
 // pages — so every call site should render this instead of the raw backend
 // text.
+//
+// ADR-0048: React UI renders the localized copy through `useErrorMessages()`
+// (catalog keys `errors.http.<status>`). This Spanish map is only the fallback
+// carried in `ApiError.message` for non-React callers.
 const STATUS_FALLBACK_MESSAGES: Record<number, string> = {
   400: "La solicitud contiene datos inválidos.",
   401: "No fue posible verificar tus credenciales.",

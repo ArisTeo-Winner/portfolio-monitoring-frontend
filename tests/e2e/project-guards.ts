@@ -47,7 +47,6 @@ export function skipUnlessDesktop(testInfo: TestInfo): void {
  *  - cross-breakpoint layout assertions (overflow, card heights, touch targets)
  *  - settings responsive density suite
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function skipUnlessResponsive(_testInfo: TestInfo): void {
   // Intentionally empty: this guard exists for documentation — it signals that
   // the test is verified at all five configured viewports.

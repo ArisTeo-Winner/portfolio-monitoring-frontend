@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { ImportReviewPanel } from "@/components/import/import-review-panel";
 import { channelOfJob } from "@/features/import/lib/import-channel";
@@ -26,19 +27,18 @@ function currencyOf(jobType: string | null): { code: string; className: string; 
   return null;
 }
 
-function plural(n: number, singular: string, plural: string) {
-  return `${n} ${n === 1 ? singular : plural}`;
-}
+type JobTranslator = ReturnType<typeof useTranslations<"import.job">>;
 
-function secondaryCounts(result: ImportJobResult): string {
+function secondaryCounts(result: ImportJobResult, t: JobTranslator): string {
   const parts: string[] = [];
-  if (result.duplicate > 0) parts.push(plural(result.duplicate, "duplicada", "duplicadas"));
-  if (result.skipped > 0) parts.push(plural(result.skipped, "omitida", "omitidas"));
-  if (result.rejected > 0) parts.push(plural(result.rejected, "rechazada", "rechazadas"));
+  if (result.duplicate > 0) parts.push(t("duplicate", { count: result.duplicate }));
+  if (result.skipped > 0) parts.push(t("skipped", { count: result.skipped }));
+  if (result.rejected > 0) parts.push(t("rejected", { count: result.rejected }));
   return parts.join(" · ");
 }
 
 export function ImportJobCard({ job, retryError, onRetry, onReviewChanged }: Props) {
+  const t = useTranslations("import.job");
   const [reviewing, setReviewing] = useState(false);
   const isBusy = job.status === "QUEUED" || job.status === "PROCESSING";
   const isDone = job.status === "COMPLETED";
@@ -73,24 +73,24 @@ export function ImportJobCard({ job, retryError, onRetry, onReviewChanged }: Pro
           {isBusy ? (
             <p className="mt-1 flex items-center gap-2 text-xs text-[#8a94a6]" data-testid="import-job-status">
               <Spinner />
-              {job.status === "QUEUED" ? "En cola…" : "Procesando…"}
+              {job.status === "QUEUED" ? t("queued") : t("processing")}
             </p>
           ) : null}
 
           {isDone && job.result ? (
             <p className="mt-1 text-xs text-[#8a94a6]" data-testid="import-job-status">
               <span className="font-semibold text-[#17c784]" data-testid="import-job-accepted">
-                {plural(job.result.accepted, "transacción importada", "transacciones importadas")}
+                {t("accepted", { count: job.result.accepted })}
               </span>
-              {secondaryCounts(job.result) ? (
-                <span className="text-[#71819b]"> · {secondaryCounts(job.result)}</span>
+              {secondaryCounts(job.result, t) ? (
+                <span className="text-[#71819b]"> · {secondaryCounts(job.result, t)}</span>
               ) : null}
             </p>
           ) : null}
 
           {isFailed ? (
             <p className="mt-1 text-xs text-[#ff9ea3]" data-testid="import-job-error">
-              {job.errorMessage?.trim() || "No se pudo procesar el archivo."}
+              {job.errorMessage?.trim() || t("failed")}
             </p>
           ) : null}
         </div>
@@ -116,7 +116,7 @@ export function ImportJobCard({ job, retryError, onRetry, onReviewChanged }: Pro
             type="button"
             variant="outline"
           >
-            Reintentar
+            {t("retry")}
           </Button>
           {retryError ? (
             <span className="text-xs text-[#ff9ea3]" data-testid="import-job-retry-error">
@@ -136,7 +136,7 @@ export function ImportJobCard({ job, retryError, onRetry, onReviewChanged }: Pro
             type="button"
           >
             <Chevron open={reviewing} />
-            {reviewing ? "Ocultar importadas" : "Revisar importadas"}
+            {reviewing ? t("hideReview") : t("review")}
           </button>
           {reviewing ? <ImportReviewPanel job={job} onChanged={onReviewChanged} /> : null}
         </div>
@@ -161,13 +161,15 @@ function Chevron({ open }: { open: boolean }) {
 }
 
 function StatusPill({ status }: { status: ImportJob["status"] }) {
-  const map: Record<ImportJob["status"], { label: string; className: string }> = {
-    QUEUED: { label: "En cola", className: "bg-[#1b2130] text-[#8ea1bb]" },
-    PROCESSING: { label: "Procesando", className: "bg-[#132433] text-[#5aa9e6]" },
-    COMPLETED: { label: "Completado", className: "bg-[#0f2f24] text-[#20d48d]" },
-    DEAD_LETTER: { label: "Error", className: "bg-[#31161a] text-[#ff8088]" },
+  const t = useTranslations("import.job.status");
+  const map: Record<ImportJob["status"], string> = {
+    QUEUED: "bg-[#1b2130] text-[#8ea1bb]",
+    PROCESSING: "bg-[#132433] text-[#5aa9e6]",
+    COMPLETED: "bg-[#0f2f24] text-[#20d48d]",
+    DEAD_LETTER: "bg-[#31161a] text-[#ff8088]",
   };
-  const { label, className } = map[status];
+  const className = map[status];
+  const label = t(status);
   return (
     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[0.68rem] font-semibold ${className}`}>
       {label}

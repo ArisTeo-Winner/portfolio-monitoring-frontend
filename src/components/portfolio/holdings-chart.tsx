@@ -16,6 +16,8 @@ import {
 } from "@/features/portfolio/lib/range-utils";
 import { tokens } from "@/lib/design-tokens";
 import { formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
+import { useFormatter, useTranslations } from "next-intl";
+import { inSentence, useTerms } from "@/features/terminology";
 
 type TooltipState = {
   visible: boolean;
@@ -38,21 +40,51 @@ const INITIAL_TOOLTIP_STATE: TooltipState = {
 
 export function HoldingsChart({
   collapsibleOnMobile = false,
+  compact = false,
   portfolioId,
   entries,
+  baseCurrency,
 }: {
   collapsibleOnMobile?: boolean;
+  /**
+   * Dashboard-only: the dashboard renders an executive summary row of stat cards
+   * above this chart, so the header's inline Return/Invested figures and the
+   * right-column "Invested" card are redundant there. `compact` hides those,
+   * keeping the Total Return breakdown. Per-portfolio views (no summary row)
+   * leave it false so the figures still show.
+   */
+  compact?: boolean;
   portfolioId?: string;
   entries: PortfolioEntry[];
+  /** Active display currency; the fallback when the portfolio is empty. */
+  baseCurrency?: string;
 }) {
   const [range, setRange] = useState<HistoryRange>("ALL");
   const [scaleMode, setScaleMode] = useState<"linear" | "log">("linear");
   const [isChartExpanded, setIsChartExpanded] = useState(true);
-  const { data, error, isLoading, fetchStatus } = usePortfolioHistory(range, portfolioId);
+  // ADR-0044 F2: the base/presentation currency is part of the cache identity, so
+  // switching USD↔MXN keys a fresh fetch instead of showing the previous currency's
+  // series/summary. Derived from the same envelope the money fields are shown in.
+  const displayCurrency = useMemo(() => resolveDisplayCurrency(entries[0]?.presentation, baseCurrency), [entries, baseCurrency]);
+  const t = useTranslations("holdings");
+  // ADR-0051: financial concept labels come from the Terminology Service.
+  const terms = useTerms("portfolio");
+  const tHistory = useTranslations("portfolio.history");
+  const tCharts = useTranslations("charts");
+  const format = useFormatter();
+  const formatTooltipDate = (unixTimestamp: number) =>
+    format.dateTime(new Date(unixTimestamp * 1000), {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  const { data, error, isLoading, fetchStatus } = usePortfolioHistory(range, portfolioId, displayCurrency);
   // ADR-0014: dividend-aware Total Return (price + income) over the whole
   // portfolio. Null on pre-ADR-0014 backends or an empty portfolio, in which
   // case the price-only "All-time Profit" card is shown instead.
-  const totalReturn = useTotalReturn();
+  const totalReturn = useTotalReturn(displayCurrency);
   // A query can retry into fetchStatus "paused" (e.g. offline, or the tab is
   // backgrounded mid-retry) without ever settling into `error` — treat that
   // as its own failure state so it never silently falls through to the
@@ -81,7 +113,7 @@ export function HoldingsChart({
 
   const totalValue = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.currentValue), 0), [entries]);
   // ADR-0010: entries + history arrive already in the backend's display currency.
-  const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
+  // `displayCurrency` is declared above (it also keys the history/summary caches).
   const [nowSeconds, setNowSeconds] = useState(0);
   useEffect(() => {
     setNowSeconds(Math.floor(Date.now() / 1000));
@@ -94,21 +126,28 @@ export function HoldingsChart({
     }
     return raw;
   }, [data?.series, range, totalValue, nowSeconds]);
-  const allTimeProfit = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalProfitLoss), 0), [entries]);
-  const costBasis = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalInvested), 0), [entries]);
-  // Color based on all-time profit/loss from entries (cost basis vs current value),
+  // Σ entry.totalProfitLoss is UNREALIZED gain only (current value − open cost); it
+  // is not the backend's allTimeProfit (realized + unrealized). See PRD FTS §7.1.
+  const unrealizedProfit = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalProfitLoss), 0), [entries]);
+  const openCostBasis = useMemo(() => entries.reduce((acc, entry) => acc + Number(entry.totalInvested), 0), [entries]);
+  // Color based on unrealized profit/loss from entries (open cost vs current value),
   // not on the historical series comparison which can be misleading when the
   // first non-zero point is a small early position.
-  const profitPercent = costBasis > 0 ? (allTimeProfit / costBasis) * 100 : 0;
+  const profitPercent = openCostBasis > 0 ? (unrealizedProfit / openCostBasis) * 100 : 0;
   // ADR-0014: when the backend Total Return (realized + unrealized) is available,
   // the headline shows it instead of the entries-only unrealized figure — so the
   // header matches the Total Return card and includes realized gains from sells.
-  const headlineProfit = totalReturn ? totalReturn.totalReturn : allTimeProfit;
+  const headlineProfit = totalReturn ? totalReturn.totalReturn : unrealizedProfit;
   const headlineProfitPercent = totalReturn ? totalReturn.totalReturnPercent : profitPercent;
-  const headlineLabel = totalReturn ? "Rendimiento total" : "Ganancia histórica";
-  // Cost basis that the headline % reconciles against: the summary's total invested
-  // (incl. sold positions) when Total Return is shown, else the entries' remaining cost.
-  const headlineCostBasis = totalReturn ? totalReturn.costBasis : costBasis;
+  const headlinePercentLabel = `${headlineProfitPercent >= 0 ? "+" : ""}${headlineProfitPercent.toFixed(2)}%`;
+  // The amount the headline % reconciles against, labelled by what it really is:
+  // the summary's cumulative buys (incl. sold positions) when Total Return is shown,
+  // else the entries' open-position cost. Two concepts → two labels.
+  const headlineCostBasis = totalReturn ? totalReturn.costBasis : openCostBasis;
+  const headlineCostLabel = (totalReturn ? terms.label("fin.invested.cumulative") : terms.label("fin.costBasis.open")) ?? "—";
+  const headlineCostHint = totalReturn
+    ? t("totalInvestedHint")
+    : t("methodHint", { method: inSentence(terms.label("fin.method.averageCost")) ?? "—" });
   const isProfit = headlineProfit >= 0;
   const lineColor = isProfit ? POSITIVE_COLOR : NEGATIVE_COLOR;
   const profitBreakdown = useMemo(() => {
@@ -165,7 +204,7 @@ export function HoldingsChart({
         },
         rightPriceScale: {
           borderVisible: false,
-          scaleMargins: { top: 0.1, bottom: 0 },
+          scaleMargins: { top: 0.12, bottom: 0.08 },
           autoScale: true,
           mode: scaleMode === "log" ? charts.PriceScaleMode.Logarithmic : charts.PriceScaleMode.Normal,
         },
@@ -343,15 +382,15 @@ export function HoldingsChart({
         <div className="flex flex-col gap-4 max-sm:gap-2 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#71819b] max-sm:hidden">
-              Historial de Holdings
+              {tHistory("eyebrow")}
             </p>
             {collapsibleOnMobile ? (
               <div className="hidden max-sm:flex max-sm:items-end max-sm:justify-between max-sm:gap-3">
                 <div className="min-w-0">
-                  <p className="text-[0.75rem] font-normal leading-[1.4] text-[#B0B6C3]">Saldo total</p>
+                  <p className="text-[0.75rem] font-normal leading-[1.4] text-[#B0B6C3]">{tHistory("totalBalance")}</p>
                   <p className="mt-1 text-[1.375rem] font-semibold leading-[1.2] text-white">{formatDisplayMoney(totalValue, displayCurrency)}</p>
                   <p className={`mt-1 text-[0.875rem] font-medium leading-[1.3] ${headlineProfit >= 0 ? "text-[#16C784]" : "text-[#EA3943]"}`}>
-                    {formatSignedDisplayMoney(headlineProfit, displayCurrency)} ({headlineProfitPercent >= 0 ? "+" : ""}{headlineProfitPercent.toFixed(2)}%)
+                    {formatSignedDisplayMoney(headlineProfit, displayCurrency)} ({headlinePercentLabel})
                   </p>
                 </div>
 
@@ -365,26 +404,18 @@ export function HoldingsChart({
                 </div>
               </div>
             ) : null}
-            <div className="mt-3 flex flex-col gap-1 text-[0.9rem] text-[#8fa0b8] max-sm:hidden sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
-              <span>
-                {headlineLabel}:{" "}
-                <strong className={headlineProfit >= 0 ? "text-fintech-positive" : "text-fintech-negative"}>
-                  {formatSignedDisplayMoney(headlineProfit, displayCurrency)}{" "}
-                  <span className="font-medium">
-                    ({headlineProfitPercent >= 0 ? "+" : ""}
-                    {headlineProfitPercent.toFixed(2)}%)
-                  </span>
-                </strong>
-              </span>
-              <span>
-                Costo base: <strong className="text-white">{formatDisplayMoney(headlineCostBasis, displayCurrency)}</strong>
-              </span>
-              {data?.meta.partial ? (
+            {/* The inline Return/Invested figures duplicated the right-column
+                Rendimiento total / Total invertido cards (which carry the
+                breakdown and cost hint), so they were dropped on every desktop
+                view; only the partial-data warning remains here. The mobile
+                summary (collapsibleOnMobile) still carries the headline. */}
+            {data?.meta.partial ? (
+              <div className="mt-3 flex flex-col gap-1 text-[0.9rem] text-[#8fa0b8] max-sm:hidden sm:flex-row sm:flex-wrap sm:items-center sm:gap-5">
                 <span className="text-[0.82rem] font-medium text-[#e9b872]">
-                  Datos parciales — sin precio: {(data.meta.unavailableSymbols ?? []).join(", ")}
+                  {tHistory("partial", { symbols: (data.meta.unavailableSymbols ?? []).join(", ") })}
                 </span>
-              ) : null}
-            </div>
+              </div>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-2 max-sm:hidden">
@@ -402,7 +433,7 @@ export function HoldingsChart({
                     onClick={() => setRange(item.value)}
                     type="button"
                   >
-                    {item.label}
+                    {tCharts(`range.${item.value}`)}
                   </button>
                 );
               })}
@@ -415,10 +446,10 @@ export function HoldingsChart({
                   : "text-fintech-muted hover:bg-white/[0.04] hover:text-white"
               }`}
               onClick={() => setScaleMode((m) => (m === "linear" ? "log" : "linear"))}
-              title={scaleMode === "log" ? "Cambiar a escala lineal" : "Cambiar a escala logarítmica"}
+              title={scaleMode === "log" ? tCharts("toLinear") : tCharts("toLog")}
               type="button"
             >
-              Log
+              {tCharts("log")}
             </button>
           </div>
         </div>
@@ -440,9 +471,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-negative" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">No fue posible cargar la serie</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("loadErrorTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      {error instanceof Error ? error.message : "Ocurrió un error al obtener el historial de holdings."}
+                      {tHistory("loadErrorBody")}
                     </p>
                   </div>
                 ) : isPaused ? (
@@ -450,9 +481,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-negative" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">Sin conexión</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("offlineTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      No fue posible actualizar el historial. Verifica tu conexión e intenta de nuevo.
+                      {tHistory("offlineBody")}
                     </p>
                   </div>
                 ) : !hasLoadedData ? (
@@ -460,9 +491,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-negative" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">No fue posible cargar la serie</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("loadErrorTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      No pudimos confirmar el historial para este rango. Intenta de nuevo en unos segundos.
+                      {tHistory("unconfirmedBody")}
                     </p>
                   </div>
                 ) : series.length === 0 ? (
@@ -470,9 +501,9 @@ export function HoldingsChart({
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#15181e] shadow-[0_16px_34px_rgba(0,0,0,0.16)]">
                       <ChartLineIcon className="h-8 w-8 text-fintech-muted" />
                     </div>
-                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">Aún no hay historial suficiente</h3>
+                    <h3 className="mt-5 text-[1.2rem] font-semibold text-white">{tHistory("emptyTitle")}</h3>
                     <p className="mt-2 max-w-[34rem] text-[0.9rem] leading-7 text-fintech-muted">
-                      Registra transacciones para construir la evolución real del valor de tu portafolio.
+                      {tHistory("emptyBody")}
                     </p>
                   </div>
                 ) : (
@@ -482,7 +513,7 @@ export function HoldingsChart({
                         className="h-2.5 w-2.5 rounded-full"
                         style={{ backgroundColor: lineColor }}
                       />
-                      <span className="font-medium text-white">Total portfolio value</span>
+                      <span className="font-medium text-white">{tHistory("seriesLegend")}</span>
                     </div>
 
                     <div
@@ -514,7 +545,7 @@ export function HoldingsChart({
                                           {formatTooltipDate(d.time / 1000)}
                                         </p>
                                         <p className="mt-1 text-[0.75rem] font-semibold leading-[1.25] text-white">
-                                          Total Value: {formatDisplayMoney(d.value, displayCurrency)}
+                                          {tHistory("tooltipValue", { value: formatDisplayMoney(d.value, displayCurrency) })}
                                         </p>
                                       </div>
                                     );
@@ -544,7 +575,7 @@ export function HoldingsChart({
                                 {formatTooltipDate(tooltip.point.time)}
                               </p>
                               <p className="mt-2 text-[0.98rem] font-semibold text-white">
-                                Total Value: {formatDisplayMoney(tooltip.value, displayCurrency)}
+                                {tHistory("tooltipValue", { value: formatDisplayMoney(tooltip.value, displayCurrency) })}
                               </p>
                             </div>
                           ) : null}
@@ -571,7 +602,7 @@ export function HoldingsChart({
                       onClick={() => setRange(item.value)}
                       type="button"
                     >
-                      {item.label}
+                      {tCharts(`range.${item.value}`)}
                     </button>
                   );
                 })}
@@ -583,7 +614,7 @@ export function HoldingsChart({
         <div className="mt-3 flex justify-center sm:hidden">
           <button
             aria-expanded={isChartExpanded}
-            aria-label={isChartExpanded ? "Reducir grafica" : "Expandir grafica"}
+            aria-label={isChartExpanded ? tHistory("collapse") : tHistory("expand")}
             className="flex h-12 w-12 items-center justify-center rounded-full border border-[#222936] bg-[#14181f] text-[#d3dbe8] shadow-[0_18px_34px_rgba(0,0,0,0.32)] transition hover:bg-[#1a2029] hover:text-white"
             onClick={toggleChart}
             type="button"
@@ -597,20 +628,26 @@ export function HoldingsChart({
         </div>
       </article>
 
-      <div className="grid gap-4 max-sm:hidden">
+      {/* flex-col (not grid): keeps each side card at its natural height so a
+          short column — e.g. a single holding, where the invested card and the
+          best/worst block are hidden — doesn't get its cards stretched to fill
+          the tall chart. Leftover space stays as column background. */}
+      <div className="flex flex-col gap-4 max-sm:hidden">
         {totalReturn ? (
-          <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={allTimeProfit} />
+          <TotalReturnCard breakdown={totalReturn} fallbackUnrealized={unrealizedProfit} compact={compact} />
         ) : (
           <StatCard
-            label="All-time Profit"
-            tone={allTimeProfit >= 0 ? "emerald" : "rose"}
-            value={formatSignedDisplayMoney(allTimeProfit, displayCurrency)}
+            label={terms.label("fin.pnl.unrealized") ?? "—"}
+            tone={unrealizedProfit >= 0 ? "emerald" : "rose"}
+            value={formatSignedDisplayMoney(unrealizedProfit, displayCurrency)}
             subvalue={`${profitPercent >= 0 ? "+" : ""}${profitPercent.toFixed(2)}%`}
           />
         )}
-        <StatCard label="Cost Basis" tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue="Average cost method" />
+        {!compact ? (
+          <StatCard label={headlineCostLabel} tone="neutral" value={formatDisplayMoney(headlineCostBasis, displayCurrency)} subvalue={headlineCostHint} />
+        ) : null}
         <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
-          <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">Activos en ganancia</p>
+          <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">{t("assetsInProfit")}</p>
           <div className="mt-3 flex items-end gap-2">
             <p className="text-[1.7rem] font-semibold tracking-[-0.05em] text-white">
               {profitBreakdown.profitable}
@@ -621,19 +658,19 @@ export function HoldingsChart({
             </span>
           </div>
           <p className="mt-2 text-[0.82rem] leading-6 text-fintech-muted">
-            {profitBreakdown.losing} {profitBreakdown.losing === 1 ? "activo en perdida" : "activos en perdida"}
-            {profitBreakdown.flat > 0 ? ` · ${profitBreakdown.flat} sin cambio` : ""}.
+            {tHistory("losing", { count: profitBreakdown.losing })}
+            {profitBreakdown.flat > 0 ? tHistory("flat", { count: String(profitBreakdown.flat) }) : null}
           </p>
         </article>
 
-        {bestPerformer || worstPerformer ? (
+        {/* Best/worst only make sense when there are at least two positions to
+            rank against each other. With a single holding "best performer" is
+            just that holding — and reads as nonsense when it is at a loss — so
+            the block is hidden until a second asset exists. */}
+        {bestPerformer && worstPerformer ? (
           <div className="grid grid-cols-2 gap-4">
-            {bestPerformer ? (
-              <PerformerCard label="Best Performer" performer={bestPerformer} />
-            ) : null}
-            {worstPerformer ? (
-              <PerformerCard label="Worst Performer" performer={worstPerformer} />
-            ) : null}
+            <PerformerCard label={tHistory("best")} performer={bestPerformer} />
+            <PerformerCard label={tHistory("worst")} performer={worstPerformer} />
           </div>
         ) : null}
       </div>
@@ -720,17 +757,9 @@ function roundCurrency(value: number) {
   return Number(value.toFixed(2));
 }
 
-function formatTooltipDate(unixTimestamp: number) {
-  return new Date(unixTimestamp * 1000).toLocaleString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
-function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number }) {
+function TotalReturnCard({ breakdown, fallbackUnrealized, compact = false }: { breakdown: TotalReturnBreakdown; fallbackUnrealized: number; compact?: boolean }) {
+  const terms = useTerms("portfolio");
+  const t = useTranslations("holdings");
   const { price, income, totalReturn, totalReturnPercent, currency } = breakdown;
   // Prefer the backend split (realizedPnl/unrealizedPnl, shipped since ADR-0014);
   // derive only as a fallback when a field is absent so the three lines still
@@ -740,21 +769,28 @@ function TotalReturnCard({ breakdown, fallbackUnrealized }: { breakdown: TotalRe
   const realized = breakdown.realized ?? price - unrealized;
   const positive = totalReturn >= 0;
   const valueClass = positive ? "text-fintech-positive" : "text-fintech-negative";
+  // On the dashboard (compact) the executive stat row already headlines the
+  // Rendimiento total value + %, so this card drops the duplicate headline and
+  // stands as the "Desglose" (unrealized / realized / dividends) only.
   return (
     <article className="rounded-[1.3rem] bg-[#111317] p-5 shadow-[0_30px_84px_rgba(0,0,0,0.24)]">
-      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">Rendimiento total</p>
-      <div className="mt-3 flex items-baseline gap-2">
-        <p className={`text-[1.35rem] font-semibold tracking-[-0.04em] tabular-nums ${valueClass}`}>
-          {formatSignedDisplayMoney(totalReturn, currency)}
-        </p>
-        <span className={`text-[0.82rem] font-semibold tabular-nums ${valueClass}`}>
-          {positive ? "+" : ""}{totalReturnPercent.toFixed(2)}%
-        </span>
-      </div>
-      <div className="mt-3 space-y-1.5 border-t border-[#1b1f27] pt-3">
-        <TotalReturnRow label="No realizada" value={formatSignedDisplayMoney(unrealized, currency)} />
-        <TotalReturnRow label="Realizada" value={formatSignedDisplayMoney(realized, currency)} />
-        <TotalReturnRow label="Dividendos" value={formatSignedDisplayMoney(income, currency)} />
+      <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">
+        {compact ? t("breakdownTitle") : (terms.label("fin.return.total") ?? "—")}
+      </p>
+      {!compact ? (
+        <div className="mt-3 flex items-baseline gap-2">
+          <p className={`text-[1.35rem] font-semibold tracking-[-0.04em] tabular-nums ${valueClass}`}>
+            {formatSignedDisplayMoney(totalReturn, currency)}
+          </p>
+          <span className={`text-[0.82rem] font-semibold tabular-nums ${valueClass}`}>
+            {positive ? "+" : ""}{totalReturnPercent.toFixed(2)}%
+          </span>
+        </div>
+      ) : null}
+      <div className={`mt-3 space-y-1.5 ${compact ? "" : "border-t border-[#1b1f27] pt-3"}`}>
+        <TotalReturnRow label={terms.short("fin.pnl.unrealized") ?? "—"} value={formatSignedDisplayMoney(unrealized, currency)} />
+        <TotalReturnRow label={terms.short("fin.pnl.realized") ?? "—"} value={formatSignedDisplayMoney(realized, currency)} />
+        <TotalReturnRow label={terms.label("fin.income.dividendsNet") ?? "—"} value={formatSignedDisplayMoney(income, currency)} />
       </div>
     </article>
   );

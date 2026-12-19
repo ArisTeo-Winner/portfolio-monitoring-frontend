@@ -10,3 +10,6 @@
 *.gif binary
 *.ico binary
 *.svg text eol=lf
+
+# ADR-0051 S2: vendored contract is checksummed over LF bytes; never convert.
+contracts/** text eol=lf

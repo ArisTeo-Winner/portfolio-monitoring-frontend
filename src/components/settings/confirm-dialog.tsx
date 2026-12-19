@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 
@@ -25,6 +26,8 @@ export function ConfirmDialog({
   pending = false,
   title,
 }: ConfirmDialogProps) {
+  const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
   if (!isOpen) {
     return null;
   }
@@ -42,10 +45,10 @@ export function ConfirmDialog({
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Button disabled={pending} onClick={onClose} type="button" variant="secondary">
-            Cancelar
+            {tCommon("cancel")}
           </Button>
           <Button disabled={pending} onClick={onConfirm} type="button" variant={confirmVariant}>
-            {pending ? "Procesando" : confirmLabel}
+            {pending ? t("processing") : confirmLabel}
           </Button>
         </div>
       </div>

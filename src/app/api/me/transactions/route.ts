@@ -21,6 +21,8 @@ type BackendTransaction = {
   [key: string]: unknown;
 };
 
+const PORTFOLIO_ID = /^(overview|[A-Za-z0-9-]{1,64})$/;
+
 function isCrypto(assetType: unknown): boolean {
   return typeof assetType === "string" && assetType.trim().toUpperCase() === "CRYPTO";
 }
@@ -32,6 +34,10 @@ export async function GET(request: NextRequest) {
     const value = incoming.searchParams.get(key);
     if (value) backendUrl.searchParams.set(key, value);
   }
+  // ADR-0052 F3: the portfolio scope. Only a uuid-like id or "overview" passes;
+  // anything else is dropped so the backend never sees arbitrary input here.
+  const portfolioId = incoming.searchParams.get("portfolioId");
+  if (portfolioId && PORTFOLIO_ID.test(portfolioId)) backendUrl.searchParams.set("portfolioId", portfolioId);
 
   // Forward the caller's bearer token; the transactions endpoint authorizes on
   // it. (Cookies are intentionally not forwarded — they belong to this origin,
@@ -64,7 +70,11 @@ export async function GET(request: NextRequest) {
     return new NextResponse(raw, { status: 200 });
   }
 
-  if (!Array.isArray(data)) return NextResponse.json(data);
+  // Pass the backend's scope echo through (FDRS §2.2).
+  const scopeHeader = backendResponse.headers.get("x-portfolio-scope");
+  const echo = scopeHeader ? { headers: { "x-portfolio-scope": scopeHeader } } : undefined;
+
+  if (!Array.isArray(data)) return NextResponse.json(data, echo);
 
   const transactions = data as BackendTransaction[];
   const cryptoSymbols = Array.from(
@@ -85,5 +95,5 @@ export async function GET(request: NextRequest) {
     return transaction;
   });
 
-  return NextResponse.json(enriched);
+  return NextResponse.json(enriched, echo);
 }

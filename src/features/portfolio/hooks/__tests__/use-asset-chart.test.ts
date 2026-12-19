@@ -222,4 +222,52 @@ describe("useAssetChart", () => {
     expect(result.current.error).toBe("500 Server Error");
     expect(result.current.history).toBeNull();
   });
+
+  // ── ADR-0044 F3: wrapped v2 response ─────────────────────────────────────
+  it("parses the v2 wrapper: series → history and meta.currency → currency", async () => {
+    mockedApiRequest.mockImplementation(async (url: string) => {
+      if (String(url).includes("/markers")) return MARKERS;
+      return {
+        meta: { symbol: "BIMBOA", range: "6M", currency: "USD", valueKind: "POSITION_VALUE", points: 2 },
+        series: [
+          { time: 1787947200, value: 48.0 },
+          { time: 1796342400, value: 57.32 },
+        ],
+        markers: [],
+      };
+    });
+
+    const { result } = renderHook(() => useAssetChart("BIMBOA", "6M"));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.currency).toBe("USD");
+    expect(result.current.history).toEqual([
+      { time: 1787947200, value: 48.0 },
+      { time: 1796342400, value: 57.32 },
+    ]);
+  });
+
+  it("leaves currency null on the legacy array response (back-compat)", async () => {
+    mockSuccess();
+    const { result } = renderHook(() => useAssetChart("HYPE", "ALL"));
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.currency).toBeNull();
+    expect(result.current.history).toEqual(HISTORY);
+  });
+
+  it("requests the history with the v2 Accept header", async () => {
+    mockSuccess();
+    renderHook(() => useAssetChart("HYPE", "ALL"));
+
+    await waitFor(() => expect(mockedApiRequest).toHaveBeenCalled());
+
+    const historyCall = mockedApiRequest.mock.calls.find((c) => String(c[0]).includes("/history"));
+    expect(historyCall?.[1]).toEqual(
+      expect.objectContaining({
+        headers: expect.objectContaining({ Accept: "application/vnd.portfolio.v2+json" }),
+      }),
+    );
+  });
 });

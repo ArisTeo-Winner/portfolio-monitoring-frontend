@@ -26,32 +26,35 @@ export function resolveDividendStatus(
   }
 }
 
+// The badge text lives in the catalog under `dividends.status.<status>`.
 export type DividendStatusBadge = {
-  label: string;
   tone: "positive" | "neutral" | "pending";
 };
 
 export function dividendStatusBadge(status: DisplayDividendStatus): DividendStatusBadge {
   switch (status) {
     case "pays":
-      return { label: "Paga dividendos", tone: "positive" };
+      return { tone: "positive" };
     case "none":
-      return { label: "No reparte dividendos", tone: "neutral" };
+      return { tone: "neutral" };
     case "verifying":
-      return { label: "Verificando…", tone: "pending" };
+      return { tone: "pending" };
   }
 }
 
-export function frequencyLabel(frequency: number | null | undefined): string | null {
+export type DividendFrequency = "annual" | "semiannual" | "quarterly" | "monthly";
+
+/** Payments per year → catalog key under `dividends.frequency`, or null if unknown. */
+export function frequencyKey(frequency: number | null | undefined): DividendFrequency | null {
   switch (frequency) {
     case 1:
-      return "anual";
+      return "annual";
     case 2:
-      return "semestral";
+      return "semiannual";
     case 4:
-      return "trimestral";
+      return "quarterly";
     case 12:
-      return "mensual";
+      return "monthly";
     default:
       return null;
   }
@@ -59,11 +62,11 @@ export function frequencyLabel(frequency: number | null | undefined): string | n
 
 // yyyy-MM-dd → "24 mar 2026" without any timezone shift (parse as a local date,
 // not via Date(iso) which treats a bare date as UTC midnight).
-export function formatDividendDate(iso: string | null | undefined): string | null {
+export function formatDividendDate(iso: string | null | undefined, locale = "es"): string | null {
   if (!iso) return null;
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return null;
-  return new Date(y, m - 1, d).toLocaleDateString("es-MX", {
+  return new Date(y, m - 1, d).toLocaleDateString(locale, {
     day: "2-digit",
     month: "short",
     year: "numeric",

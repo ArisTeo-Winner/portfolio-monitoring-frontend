@@ -3,9 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { getBanxicoCetesCurveCached } from "@/features/marketdata/api/get-banxico-cetes-curve";
 import type { BanxicoCetesCurve } from "@/features/marketdata/api/get-banxico-cetes-curve";
-import { ApiError } from "@/lib/api/problem-details";
+import { useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 
 export function CetesCurveWidget() {
+  const t = useTranslations("cetes.curve");
+  const tc = useTranslations("common");
+  const errorMessages = useErrorMessages();
   const [curve, setCurve] = useState<BanxicoCetesCurve | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -17,10 +21,10 @@ export function CetesCurveWidget() {
     getBanxicoCetesCurveCached()
       .then(setCurve)
       .catch((err) => {
-        setError(err instanceof ApiError ? err.message : "No fue posible cargar las tasas CETES.");
+        setError(errorMessages.api(err, t("loadError")));
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [errorMessages, t]);
 
   useEffect(() => {
     load();
@@ -32,7 +36,7 @@ export function CetesCurveWidget() {
     <section className="overflow-hidden rounded-[1.35rem] bg-[#111317] shadow-[0_24px_60px_rgba(0,0,0,0.28)]">
       <div className="border-b border-[#1a1f29] px-5 py-4">
         <p className="text-[0.72rem] font-medium uppercase tracking-[0.22em] text-[#17c784]">
-          Tasas CETES vigentes (Banxico)
+          {t("title")}
         </p>
       </div>
 
@@ -52,7 +56,7 @@ export function CetesCurveWidget() {
             onClick={load}
             type="button"
           >
-            Reintentar
+            {tc("retry")}
           </button>
         </div>
       ) : null}
@@ -61,14 +65,14 @@ export function CetesCurveWidget() {
         <table className="w-full text-left text-[0.86rem]">
           <thead>
             <tr className="text-[0.68rem] font-semibold uppercase tracking-[0.16em] text-[#71819b]">
-              <th className="px-5 py-3">Plazo</th>
-              <th className="px-5 py-3 text-right">Tasa</th>
+              <th className="px-5 py-3">{t("term")}</th>
+              <th className="px-5 py-3 text-right">{t("rate")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#1a1f29]">
             {plazos.map((plazo) => (
               <tr key={plazo}>
-                <td className="px-5 py-3 font-medium text-white">{plazo} dias</td>
+                <td className="px-5 py-3 font-medium text-white">{t("days", { count: String(plazo) })}</td>
                 <td className="px-5 py-3 text-right font-semibold text-[#17c784]">{curve[plazo].toFixed(2)}%</td>
               </tr>
             ))}

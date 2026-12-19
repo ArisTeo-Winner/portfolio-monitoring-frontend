@@ -3,6 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,29 +13,29 @@ import { SettingsSelect } from "@/components/settings/settings-controls";
 import { SettingsActions, SettingsCard, SettingsField, SettingsHeader } from "@/components/settings/settings-layout";
 import { getAccountSettings, updateAccountSettings } from "@/features/settings/api/settings";
 
-const accountSchema = z.object({
-  firstName: z.string().max(60, "Máximo 60 caracteres.").optional(),
-  lastName: z.string().max(60, "Máximo 60 caracteres.").optional(),
-  phoneNumber: z.string().max(30, "Máximo 30 caracteres.").optional(),
-  address: z.string().max(120, "Máximo 120 caracteres.").optional(),
-  city: z.string().max(80, "Máximo 80 caracteres.").optional(),
-  state: z.string().max(80, "Máximo 80 caracteres.").optional(),
-  postalCode: z.string().max(20, "Máximo 20 caracteres.").optional(),
-  country: z.string().max(80, "Máximo 80 caracteres.").optional(),
-  dateOfBirth: z.date({ error: "Fecha inválida." }).nullable().optional(),
-  preferredCurrency: z.enum(["USD", "EUR", "MXN"]),
-  timezone: z.string().min(1, "Selecciona una zona horaria."),
-});
+type AccountMessages = {
+  max: (count: number) => string;
+  dateInvalid: string;
+  timezoneRequired: string;
+};
 
-type AccountFormValues = z.infer<typeof accountSchema>;
+function buildAccountSchema(m: AccountMessages) {
+  return z.object({
+    firstName: z.string().max(60, m.max(60)).optional(),
+    lastName: z.string().max(60, m.max(60)).optional(),
+    phoneNumber: z.string().max(30, m.max(30)).optional(),
+    address: z.string().max(120, m.max(120)).optional(),
+    city: z.string().max(80, m.max(80)).optional(),
+    state: z.string().max(80, m.max(80)).optional(),
+    postalCode: z.string().max(20, m.max(20)).optional(),
+    country: z.string().max(80, m.max(80)).optional(),
+    dateOfBirth: z.date({ error: m.dateInvalid }).nullable().optional(),
+    preferredCurrency: z.enum(["USD", "EUR", "MXN"]),
+    timezone: z.string().min(1, m.timezoneRequired),
+  });
+}
 
-const currencyOptions = [
-  { label: "USD - US Dollar", value: "USD" },
-  // EUR is not supported by the presentation-currency layer yet (no USD/EUR FX
-  // pair in v1 — the backend falls back to USD). Disabled until it lands.
-  { label: "EUR - Euro (no disponible)", value: "EUR", disabled: true },
-  { label: "MXN - Mexican Peso", value: "MXN" },
-];
+type AccountFormValues = z.infer<ReturnType<typeof buildAccountSchema>>;
 
 const fallbackTimezones = ["America/Mexico_City", "America/New_York", "America/Los_Angeles", "UTC"];
 
@@ -41,7 +43,27 @@ export function AccountSettingsForm() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  const t = useTranslations("settings");
+  const tCommon = useTranslations("common");
+  const tValidation = useTranslations("validation");
+  const errorMessages = useErrorMessages();
   const timezoneOptions = useMemo(() => getTimezoneOptions(), []);
+  const accountSchema = useMemo(
+    () =>
+      buildAccountSchema({
+        max: (count) => tValidation("maxChars", { count: String(count) }),
+        dateInvalid: t("account.dateInvalid"),
+        timezoneRequired: t("account.timezoneRequired"),
+      }),
+    [t, tValidation],
+  );
+  const currencyOptions = [
+    { label: t("account.currencies.USD"), value: "USD" },
+    // EUR is not supported by the presentation-currency layer yet (no USD/EUR FX
+    // pair in v1 — the backend falls back to USD). Disabled until it lands.
+    { label: t("account.currencies.EUR"), value: "EUR", disabled: true },
+    { label: t("account.currencies.MXN"), value: "MXN" },
+  ];
 
   const {
     formState: { errors, isDirty, isSubmitting },
@@ -86,7 +108,7 @@ export function AccountSettingsForm() {
         });
       })
       .catch((requestError) =>
-        setError(requestError instanceof Error ? requestError.message : "No se pudo cargar la cuenta."),
+        setError(errorMessages.api(requestError, t("account.loadFailed"))),
       )
       .finally(() => {
         if (active) setLoading(false);
@@ -95,7 +117,7 @@ export function AccountSettingsForm() {
     return () => {
       active = false;
     };
-  }, [reset]);
+  }, [reset, errorMessages, t]);
 
   async function onSubmit(values: AccountFormValues) {
     setError(null);
@@ -123,7 +145,7 @@ export function AccountSettingsForm() {
       });
       setSaved(true);
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "No se pudo guardar la cuenta.");
+      setError(errorMessages.api(requestError, t("account.saveFailed")));
     }
   }
 
@@ -133,8 +155,8 @@ export function AccountSettingsForm() {
     <div className="space-y-4">
       <SettingsCard data-testid="settings-card-account">
         <SettingsHeader
-          title="Perfil"
-          description="Información personal y datos regionales de tu cuenta."
+          title={t("account.title")}
+          description={t("account.description")}
         />
 
         {(error || saved) ? (
@@ -142,7 +164,7 @@ export function AccountSettingsForm() {
             {error ? <ProblemAlert message={error} /> : null}
             {saved ? (
               <p className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-400">
-                Perfil actualizado correctamente.
+                {t("account.saved")}
               </p>
             ) : null}
           </div>
@@ -151,15 +173,15 @@ export function AccountSettingsForm() {
         <form data-testid="account-settings-form" onSubmit={handleSubmit(onSubmit)}>
           <div className="divide-y divide-neutral-800">
 
-            <SettingsField label="Nombre">
+            <SettingsField label={t("account.name")}>
               <div className="grid grid-cols-2 gap-2">
                 <Input
                   data-testid="first-name-input"
                   disabled={loading}
                   error={errors.firstName?.message}
                   hideLabel
-                  label="Nombre"
-                  placeholder="Aristeo"
+                  label={t("account.firstName")}
+                  placeholder={t("account.placeholders.firstName")}
                   wrapperClassName={inputClass}
                   {...register("firstName")}
                 />
@@ -168,21 +190,21 @@ export function AccountSettingsForm() {
                   disabled={loading}
                   error={errors.lastName?.message}
                   hideLabel
-                  label="Apellido"
-                  placeholder="Ortiz"
+                  label={t("account.lastName")}
+                  placeholder={t("account.placeholders.lastName")}
                   wrapperClassName={inputClass}
                   {...register("lastName")}
                 />
               </div>
             </SettingsField>
 
-            <SettingsField label="Teléfono">
+            <SettingsField label={t("account.phone")}>
               <Input
                 data-testid="phone-input"
                 disabled={loading}
                 error={errors.phoneNumber?.message}
                 hideLabel
-                label="Teléfono"
+                label={t("account.phone")}
                 placeholder="+52 55 1234 5678"
                 type="tel"
                 wrapperClassName={inputClass}
@@ -190,28 +212,28 @@ export function AccountSettingsForm() {
               />
             </SettingsField>
 
-            <SettingsField label="Dirección">
+            <SettingsField label={t("account.address")}>
               <Input
                 data-testid="address-input"
                 disabled={loading}
                 error={errors.address?.message}
                 hideLabel
-                label="Dirección"
-                placeholder="Av. Vallarta 1234"
+                label={t("account.address")}
+                placeholder={t("account.placeholders.address")}
                 wrapperClassName={inputClass}
                 {...register("address")}
               />
             </SettingsField>
 
-            <SettingsField label="Ciudad / Estado">
+            <SettingsField label={t("account.cityState")}>
               <div className="grid grid-cols-2 gap-2">
                 <Input
                   data-testid="city-input"
                   disabled={loading}
                   error={errors.city?.message}
                   hideLabel
-                  label="Ciudad"
-                  placeholder="Ciudad de México"
+                  label={t("account.city")}
+                  placeholder={t("account.placeholders.city")}
                   wrapperClassName={inputClass}
                   {...register("city")}
                 />
@@ -220,23 +242,23 @@ export function AccountSettingsForm() {
                   disabled={loading}
                   error={errors.state?.message}
                   hideLabel
-                  label="Estado"
-                  placeholder="Jalisco"
+                  label={t("account.state")}
+                  placeholder={t("account.placeholders.state")}
                   wrapperClassName={inputClass}
                   {...register("state")}
                 />
               </div>
             </SettingsField>
 
-            <SettingsField label="Código postal / País">
+            <SettingsField label={t("account.postalCountry")}>
               <div className="grid grid-cols-2 gap-2">
                 <Input
                   data-testid="postal-code-input"
                   disabled={loading}
                   error={errors.postalCode?.message}
                   hideLabel
-                  label="Código postal"
-                  placeholder="44100"
+                  label={t("account.postalCode")}
+                  placeholder={t("account.placeholders.postalCode")}
                   wrapperClassName={inputClass}
                   {...register("postalCode")}
                 />
@@ -245,22 +267,22 @@ export function AccountSettingsForm() {
                   disabled={loading}
                   error={errors.country?.message}
                   hideLabel
-                  label="País"
-                  placeholder="México"
+                  label={t("account.country")}
+                  placeholder={t("account.placeholders.country")}
                   wrapperClassName={inputClass}
                   {...register("country")}
                 />
               </div>
             </SettingsField>
 
-            <SettingsField label="Fecha de nacimiento">
+            <SettingsField label={t("account.dateOfBirth")}>
               <Input
                 data-testid="date-of-birth-input"
                 disabled={loading}
                 error={errors.dateOfBirth?.message}
                 hideLabel
                 inputClassName="[color-scheme:dark]"
-                label="Fecha de nacimiento"
+                label={t("account.dateOfBirth")}
                 max={new Date().toISOString().split("T")[0]}
                 type="date"
                 wrapperClassName={inputClass}
@@ -268,25 +290,25 @@ export function AccountSettingsForm() {
               />
             </SettingsField>
 
-            <SettingsField label="Moneda base">
+            <SettingsField label={t("account.currency")}>
               <SettingsSelect
                 data-testid="base-currency-select"
                 disabled={loading}
                 error={errors.preferredCurrency?.message}
                 hideLabel
-                label="Moneda base"
+                label={t("account.currency")}
                 options={currencyOptions}
                 {...register("preferredCurrency")}
               />
             </SettingsField>
 
-            <SettingsField label="Zona horaria">
+            <SettingsField label={t("account.timezone")}>
               <SettingsSelect
                 data-testid="timezone-select"
                 disabled={loading}
                 error={errors.timezone?.message}
                 hideLabel
-                label="Zona horaria"
+                label={t("account.timezone")}
                 options={timezoneOptions}
                 {...register("timezone")}
               />
@@ -303,7 +325,7 @@ export function AccountSettingsForm() {
               type="button"
               variant="secondary"
             >
-              Cancelar
+              {tCommon("cancel")}
             </Button>
             <Button
               className="h-12 rounded-2xl font-semibold"
@@ -311,7 +333,7 @@ export function AccountSettingsForm() {
               disabled={loading || isSubmitting || !isDirty}
               type="submit"
             >
-              {isSubmitting ? "Guardando..." : "Guardar cambios"}
+              {isSubmitting ? t("saving") : t("account.save")}
             </Button>
           </SettingsActions>
         </form>

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://docs.tolgee.io/cli-schema.json",
+  "projectId": 37062,
+  "format": "JSON_ICU",
+  "push": {
+    "files": [
+      { "path": "./messages/es.json", "language": "es" },
+      { "path": "./messages/en.json", "language": "en" }
+    ],
+    "forceMode": "KEEP"
+  },
+  "pull": {
+    "path": "./messages",
+    "languages": ["en"],
+    "fileStructureTemplate": "/{languageTag}.json"
+  }
+}

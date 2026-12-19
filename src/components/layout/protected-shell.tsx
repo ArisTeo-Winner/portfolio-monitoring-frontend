@@ -2,18 +2,22 @@
 
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Messages } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { routing } from "@/i18n/routing";
 import {
-  ArrowUpRight,
   ArrowLeftRight,
   Bell,
   Briefcase,
   ChevronDown,
+  Coins,
   FileText,
   Globe,
   Home,
   Key,
+  Languages,
   LineChart,
   LogOut,
   Menu,
@@ -30,6 +34,9 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { AddTransactionModal } from "@/components/transactions/add-transaction-modal";
+import { NotificationBadge } from "@/features/notifications/components/NotificationBell";
+import { NotificationPanel } from "@/features/notifications/components/NotificationPanel";
+import { EmailVerificationBanner } from "@/features/auth/components/EmailVerificationBanner";
 import { MarketStatusChip } from "@/features/market/components/MarketStatusChip";
 import { AddTransactionModalProvider, type OpenAddTransactionModalOptions } from "@/components/layout/add-transaction-modal-context";
 import { logout } from "@/features/auth/api/logout";
@@ -43,44 +50,52 @@ import { getMe } from "@/features/users/api/get-me";
 import type { UserResponse } from "@/features/users/types/user.types";
 import { isMercadosNavEnabled } from "@/lib/navigation/nav-features";
 import { getPortfolioNavBadge } from "@/lib/navigation/release-badges";
-import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
+import { computePortfolioTotals, formatDisplayMoney, formatSignedDisplayMoney, normalizeBaseCurrency, resolveDisplayCurrency, type BaseCurrency } from "@/lib/utils/currency";
+
+type NavMessageKey = keyof Messages["nav"];
 
 type NavItem = {
   href: string;
-  label: string;
-  mobileLabel: string;
-  description: string;
+  // i18n keys into the "nav" namespace (ADR-0048), resolved with `tNav` at render.
+  labelKey: NavMessageKey;
+  mobileLabelKey: NavMessageKey;
   icon: LucideIcon;
   badge?: string;
   comingSoon?: boolean;
 };
 
 type ActiveDropdown =
-  | "locale"
+  | "language"
+  | "currency"
   | "notifications"
   | "settings"
   | "profile"
   | "search-mobile"
   | null;
 
-type BaseCurrency = "USD" | "EUR" | "MXN";
+type AppLocale = (typeof routing.locales)[number];
 
-const BASE_CURRENCY_OPTIONS: { code: BaseCurrency; label: string; available: boolean }[] = [
-  { code: "USD", label: "USD - Dólar", available: true },
+// Labels live in `preferencesMenu.currency.<code>` (ADR-0048).
+const BASE_CURRENCY_OPTIONS: { code: BaseCurrency; available: boolean }[] = [
+  { code: "USD", available: true },
   // EUR is not supported by the presentation-currency layer yet (no USD/EUR FX
   // pair in v1), mirroring the disabled option in account settings.
-  { code: "EUR", label: "EUR - Euro", available: false },
-  { code: "MXN", label: "MXN - Peso Mex", available: true },
+  { code: "EUR", available: false },
+  { code: "MXN", available: true },
 ];
 
-function normalizeBaseCurrency(value?: string | null): BaseCurrency {
-  const code = value?.trim().toUpperCase();
-  return code === "MXN" || code === "EUR" ? code : "USD";
-}
-
 export function ProtectedShell({ children }: { children: ReactNode }) {
+  // ADR-0048: locale-aware navigation primitives from @/i18n/navigation strip
+  // the /[locale] prefix in `pathname` and preserve the active locale on push/replace.
   const router = useRouter();
   const pathname = usePathname();
+  const queryClient = useQueryClient();
+  const tNav = useTranslations("nav");
+  const tLang = useTranslations("languageSwitcher");
+  const tPrefs = useTranslations("preferencesMenu");
+  const t = useTranslations("shell");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
   const navRef = useRef<HTMLElement | null>(null);
   const marketsEnabled = isMercadosNavEnabled();
 
@@ -104,6 +119,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     changePercent: string;
     positive: boolean;
   } | null>(null);
+  // Onboarding: while the portfolio is empty, the dashboard/portfolio pages show
+  // a single prominent "add / import" call to action, so the header's duplicate
+  // add buttons are hidden until the user has at least one asset. `null` = not
+  // loaded yet (button stays visible to avoid hiding it for existing users).
+  const [hasAssets, setHasAssets] = useState<boolean | null>(null);
+  const showHeaderAddButton = hasAssets !== false;
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -190,6 +211,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     };
   }, [isMobileMenuOpen]);
 
+  // ADR-0010: active base/display currency (source of truth = users.preferred_currency).
+  // Declared before refreshPortfolioTotal so it can be the display-currency fallback
+  // for an empty portfolio (no presentation envelope), keeping the nav balance in the
+  // selected currency instead of defaulting to USD.
+  const baseCurrency = normalizeBaseCurrency(user?.preferredCurrency);
+
   const refreshPortfolioTotal = useCallback(async (force = false) => {
     try {
       const [entries, usdMxnRate, summary] = await Promise.all([
@@ -200,7 +227,10 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         getPortfolioSummary().catch(() => null),
       ]);
       const totals = computePortfolioTotals(entries, usdMxnRate);
-      const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
+      // With holdings the backend envelope carries the display currency; when the
+      // portfolio is empty there is no envelope, so fall back to the active base
+      // currency instead of resolveDisplayCurrency's hardcoded USD default.
+      const displayCurrency = entries[0]?.presentation ? resolveDisplayCurrency(entries[0].presentation) : baseCurrency;
       const invested = entries.reduce((acc, entry) => acc + Number(entry.totalInvested), 0);
       const unrealized = entries.reduce((acc, entry) => acc + Number(entry.totalProfitLoss), 0);
       // ADR-0014: the nav delta shows the complete Rendimiento total (realized +
@@ -209,6 +239,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
       const change = summary?.totalReturn ?? unrealized;
       const percent = summary?.totalReturnPercent ?? (invested > 0 ? (unrealized / invested) * 100 : 0);
 
+      setHasAssets(entries.length > 0);
       setPortfolioSummary({
         total: formatDisplayMoney(totals.totalUsd, displayCurrency),
         changeValue: formatSignedDisplayMoney(change, displayCurrency),
@@ -218,7 +249,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     } catch {
       setPortfolioSummary(null);
     }
-  }, []);
+  }, [baseCurrency]);
 
   useEffect(() => {
     if (!sessionReady) return;
@@ -250,14 +281,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
   };
 
   // The base currency can also be changed in Settings > Cuenta, so re-read the
-  // profile whenever the selector opens to mark the currently saved option.
+  // profile whenever the currency selector opens to mark the currently saved option.
   useEffect(() => {
-    if (activeDropdown !== "locale") return;
+    if (activeDropdown !== "currency") return;
     setCurrencyError(null);
     getMe().then(setUser).catch(() => {});
   }, [activeDropdown]);
-
-  const baseCurrency = normalizeBaseCurrency(user?.preferredCurrency);
 
   // Source of truth is users.preferred_currency (ADR-0010): persist it with the
   // same full-profile PUT the account form sends, then refetch valuations so the
@@ -284,15 +313,33 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
       });
       setUser({ ...user, preferredCurrency: normalizeBaseCurrency(updated?.preferredCurrency ?? currency) });
       invalidatePortfolioCache();
+      // ADR-0044 F2: the history series and summary are now denominated in the base
+      // currency (value, cost and TWR/MWR all differ between USD and MXN), so drop
+      // their caches on a currency switch instead of letting the previous currency's
+      // figures linger for up to `staleTime`. Prefix match covers the currency suffix.
+      await queryClient.invalidateQueries({ queryKey: ["portfolio-history"] });
+      await queryClient.invalidateQueries({ queryKey: ["portfolio-summary"] });
       window.dispatchEvent(new Event("portfolio:refresh"));
       router.refresh();
       setActiveDropdown(null);
     } catch {
-      setCurrencyError("No se pudo cambiar la moneda base. Intenta de nuevo.");
+      setCurrencyError(tPrefs("currencyError"));
     } finally {
       setSavingCurrency(null);
     }
   }
+
+  // ADR-0048: same page, only the locale segment changes (desktop popover + mobile menu).
+  const handleLocaleChange = useCallback(
+    (next: AppLocale) => {
+      setActiveDropdown(null);
+      setIsMobileMenuOpen(false);
+      if (next !== locale) {
+        router.replace(pathname, { locale: next });
+      }
+    },
+    [locale, pathname, router],
+  );
 
   const handleMobileNavigation = useCallback(
     (href: string) => {
@@ -311,6 +358,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     },
     [pathname, router],
   );
+
+  // Re-read the profile after email verification so the banner clears once the
+  // backend reports emailVerified = true.
+  const refreshUser = useCallback(() => {
+    getMe().then(setUser).catch(() => {});
+  }, []);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -333,9 +386,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
     user?.firstName?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "U";
   const displayName = user?.firstName
     ? `${user.firstName} ${user.lastName || ""}`.trim()
-    : user?.username || "Usuario";
-  const displayUsername = user?.username || user?.email?.split("@")[0] || "inv_user";
-  const displayEmail = user?.email || "usuario@correo.com";
+    : user?.username || t("defaultUserName");
+  const displayUsername = user?.username || user?.email?.split("@")[0] || "";
+  const displayEmail = user?.email || "";
   const navItems = buildPrimaryNav(marketsEnabled);
   const mobileBottomNav = buildMobileBottomNav(marketsEnabled);
   if (!sessionReady) {
@@ -368,23 +421,26 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 <path d="M12 2L2 22H22L12 2Z" fill="#09090b" />
               </svg>
             </div>
-            <span className="text-[1rem] font-bold tracking-tight text-zinc-50 md:text-lg">TRACKER</span>
+            <span className="text-[1rem] font-bold tracking-tight text-zinc-50 md:text-lg">{tCommon("appName")}</span>
           </Link>
 
-          <nav className="hidden min-w-0 flex-1 items-center gap-1 lg:flex xl:gap-2">
+          {/* min-w-0 + hide-scrollbar let the row scroll in the tight lg→xl band
+              instead of letting items shrink until their whitespace-nowrap labels
+              overflow and overlap each other (and the balance cluster). */}
+          <nav className="hidden min-w-0 flex-1 items-center gap-1 overflow-x-auto hide-scrollbar lg:flex xl:gap-2">
             {navItems.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
 
               if (item.comingSoon) {
                 return (
                   <span
-                    className="inline-flex min-w-0 cursor-default items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium opacity-45 xl:px-3"
-                    key={item.label}
-                    title="Próximamente"
+                    className="inline-flex shrink-0 cursor-default items-center gap-2 rounded-full px-2.5 py-2 text-sm font-medium opacity-45 xl:px-3"
+                    key={item.href}
+                    title={tNav("soon")}
                   >
-                    <span className="whitespace-nowrap text-zinc-400">{item.label}</span>
+                    <span className="whitespace-nowrap text-zinc-400">{tNav(item.labelKey)}</span>
                     <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#7f8aa3]">
-                      Soon
+                      {tNav("soon")}
                     </span>
                   </span>
                 );
@@ -392,16 +448,16 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 
               return (
                 <Link
-                  className={`inline-flex min-w-0 items-center gap-2 rounded-full px-2.5 py-2 text-sm transition xl:px-3 ${
+                  className={`inline-flex shrink-0 items-center gap-2 rounded-full px-2.5 py-2 text-sm transition xl:px-3 ${
                     active
                       ? "bg-[#11161a] font-semibold text-white"
                       : "font-medium text-zinc-400 hover:bg-[#111317] hover:text-white"
                   }`}
                   href={item.href}
-                  key={item.label}
+                  key={item.href}
                 >
-                  <span className="whitespace-nowrap">{item.label}</span>
-                  {item.badge ? <NavBadge>{item.badge}</NavBadge> : null}
+                  <span className="whitespace-nowrap">{tNav(item.labelKey)}</span>
+                  {item.badge ? <NavBadge>{tNav("newBadge")}</NavBadge> : null}
                 </Link>
               );
             })}
@@ -410,6 +466,8 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
           <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2">
             <DesktopBalanceSummary
               onAddAsset={() => openAddTransactionModal()}
+              showAddButton={showHeaderAddButton}
+              showBalance={pathname !== "/dashboard" && !pathname.startsWith("/portfolio")}
               summary={portfolioSummary}
             />
 
@@ -417,31 +475,83 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 between "+ Activo" and the Globe icon. Mobile keeps its own search. */}
             <MarketStatusChip className="hidden xl:flex" />
 
+            {/* Language selector (ADR-0048): the globe signals language only.
+                Currency moved to its own control to the right. */}
             <div className="relative">
-              <DesktopIconButton
-                active={activeDropdown === "locale"}
-                ariaLabel="Idioma y moneda"
-                onClick={() => toggleDropdown("locale")}
+              <button
+                aria-expanded={activeDropdown === "language"}
+                aria-haspopup="menu"
+                aria-label={tLang("label")}
+                className={`relative inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[0.8125rem] font-semibold transition ${
+                  activeDropdown === "language"
+                    ? "bg-zinc-800 text-zinc-50"
+                    : "text-zinc-300 hover:bg-zinc-900/80 hover:text-zinc-50"
+                }`}
+                onClick={() => toggleDropdown("language")}
+                type="button"
               >
-                <Globe className="h-5 w-5" />
-              </DesktopIconButton>
-              {activeDropdown === "locale" ? (
+                <Globe className="h-[18px] w-[18px] text-zinc-400" />
+                <span className="uppercase">{locale}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
+                    activeDropdown === "language" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {activeDropdown === "language" ? (
                 <DesktopPopover align="right">
-                  <PopoverSectionTitle>Idioma</PopoverSectionTitle>
-                  <PopoverAction active>ES Español</PopoverAction>
-                  <PopoverAction disabled hint="Próximamente">US English</PopoverAction>
-                  <div className="my-2 border-t border-zinc-800/60" />
-                  <PopoverSectionTitle>Moneda Base</PopoverSectionTitle>
+                  <PopoverSectionTitle>{tLang("label")}</PopoverSectionTitle>
+                  {routing.locales.map((code) => (
+                    <PopoverAction
+                      active={locale === code}
+                      key={code}
+                      onClick={() => handleLocaleChange(code)}
+                      testId={`locale-option-${code}`}
+                    >
+                      {/* Language names are endonyms (same in every locale). */}
+                      {code.toUpperCase()} {tLang(code)}
+                    </PopoverAction>
+                  ))}
+                </DesktopPopover>
+              ) : null}
+            </div>
+
+            {/* Currency selector: the coins icon signals the display/base currency,
+                distinct from the language globe. The active code is always visible. */}
+            <div className="relative">
+              <button
+                aria-expanded={activeDropdown === "currency"}
+                aria-haspopup="menu"
+                aria-label={tPrefs("trigger")}
+                className={`relative inline-flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[0.8125rem] font-semibold transition ${
+                  activeDropdown === "currency"
+                    ? "bg-zinc-800 text-zinc-50"
+                    : "text-zinc-300 hover:bg-zinc-900/80 hover:text-zinc-50"
+                }`}
+                onClick={() => toggleDropdown("currency")}
+                type="button"
+              >
+                <Coins className="h-[18px] w-[18px] text-zinc-400" />
+                <span className="tabular-nums">{baseCurrency}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${
+                    activeDropdown === "currency" ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+              {activeDropdown === "currency" ? (
+                <DesktopPopover align="right">
+                  <PopoverSectionTitle>{tPrefs("baseCurrency")}</PopoverSectionTitle>
                   {BASE_CURRENCY_OPTIONS.map((option) => (
                     <PopoverAction
                       active={option.code === baseCurrency}
                       disabled={!option.available || !user || savingCurrency !== null}
-                      hint={!option.available ? "No disponible" : savingCurrency === option.code ? "Guardando..." : undefined}
+                      hint={!option.available ? tPrefs("unavailable") : savingCurrency === option.code ? tPrefs("saving") : undefined}
                       key={option.code}
                       onClick={() => void handleBaseCurrencyChange(option.code)}
                       testId={`base-currency-${option.code.toLowerCase()}`}
                     >
-                      {option.label}
+                      {tPrefs(`currency.${option.code}`)}
                     </PopoverAction>
                   ))}
                   {currencyError ? (
@@ -454,28 +564,18 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <div className="relative">
               <DesktopIconButton
                 active={activeDropdown === "notifications"}
-                ariaLabel="Notificaciones"
+                ariaLabel={t("notifications")}
                 onClick={() => toggleDropdown("notifications")}
               >
                 <Bell className="h-5 w-5" />
-                <span className="absolute right-2 top-2 h-2 w-2 rounded-full border border-[#09090b] bg-emerald-500" />
+                <NotificationBadge />
               </DesktopIconButton>
               {activeDropdown === "notifications" ? (
                 <DesktopPopover align="right" wide>
-                  <div className="flex items-center justify-between border-b border-zinc-800/60 px-4 py-3">
-                    <h4 className="text-sm font-bold text-zinc-50">Notificaciones</h4>
-                    <button className="text-xs font-medium text-emerald-500 hover:text-emerald-400" type="button">
-                      Marcar leídas
-                    </button>
-                  </div>
-                  <div className="px-4 py-3">
-                    <NotificationItem />
-                  </div>
-                  <div className="border-t border-zinc-800/60 px-4 py-2 text-center">
-                    <button className="text-xs font-medium text-zinc-400 hover:text-zinc-50" type="button">
-                      Ver todas las notificaciones
-                    </button>
-                  </div>
+                  <NotificationPanel
+                    open={activeDropdown === "notifications"}
+                    onNavigate={() => setActiveDropdown(null)}
+                  />
                 </DesktopPopover>
               ) : null}
             </div>
@@ -483,16 +583,16 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             <div className="relative">
               <DesktopIconButton
                 active={activeDropdown === "settings"}
-                ariaLabel="Configuración"
+                ariaLabel={t("settings")}
                 onClick={() => toggleDropdown("settings")}
               >
                 <Settings className="h-5 w-5" />
               </DesktopIconButton>
               {activeDropdown === "settings" ? (
                 <DesktopPopover align="right">
-                  <PopoverSectionTitle>Preferencias</PopoverSectionTitle>
+                  <PopoverSectionTitle>{t("preferences")}</PopoverSectionTitle>
                   <div className="flex items-center justify-between px-4 py-2">
-                    <span className="text-sm text-zinc-300">Tema visual</span>
+                    <span className="text-sm text-zinc-300">{t("visualTheme")}</span>
                     <div className="flex items-center rounded-lg border border-zinc-800 bg-zinc-900 p-0.5">
                       <button className="rounded-md p-1 text-zinc-500 hover:text-zinc-300" type="button">
                         <Sun className="h-3.5 w-3.5" />
@@ -506,14 +606,14 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                     </div>
                   </div>
                   <div className="my-2 border-t border-zinc-800/60" />
-                  <PopoverSectionTitle>Gestion</PopoverSectionTitle>
+                  <PopoverSectionTitle>{t("management")}</PopoverSectionTitle>
                   <PopoverLink href="/settings/preferences">
                     <Monitor className="h-4 w-4 text-zinc-400" />
-                    Preferencias
+                    {t("preferences")}
                   </PopoverLink>
                   <PopoverLink href="/settings/security">
                     <ShieldCheck className="h-4 w-4 text-zinc-400" />
-                    Seguridad (2FA, Tokens)
+                    {t("securityTokens")}
                   </PopoverLink>
                 </DesktopPopover>
               ) : null}
@@ -550,19 +650,19 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   </div>
                   <PopoverLink href="/settings/account">
                     <User className="h-4 w-4 text-zinc-400" />
-                    Resumen de Cuenta
+                    {t("accountSummary")}
                   </PopoverLink>
                   <PopoverLink href="#">
                     <Wallet className="h-4 w-4 text-zinc-400" />
-                    Mis Carteras
+                    {t("myPortfolios")}
                   </PopoverLink>
                   <PopoverLink href="#">
                     <FileText className="h-4 w-4 text-zinc-400" />
-                    Importar CSV
+                    {t("importCsv")}
                   </PopoverLink>
                   <PopoverLink href="/settings/preferences">
                     <Key className="h-4 w-4 text-zinc-400" />
-                    Preferencias
+                    {t("preferences")}
                   </PopoverLink>
                   <div className="my-2 border-t border-zinc-800/60" />
                   <button
@@ -575,7 +675,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                     type="button"
                   >
                     <LogOut className="h-4 w-4" />
-                    {loggingOut ? "Cerrando..." : "Cerrar sesión"}
+                    {loggingOut ? t("loggingOut") : t("logout")}
                   </button>
                 </DesktopPopover>
               ) : null}
@@ -583,17 +683,19 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#0e7a4f] px-3 text-[0.875rem] font-medium text-white transition active:brightness-110 md:h-10 md:px-4 md:text-sm md:font-semibold md:hover:bg-[#11945f]"
-              onClick={() => openAddTransactionModal()}
-              type="button"
-            >
-              <Plus className="h-4 w-4" />
-              Activo
-            </button>
+            {showHeaderAddButton ? (
+              <button
+                className="inline-flex h-9 items-center justify-center gap-2 rounded-xl bg-[#0e7a4f] px-3 text-[0.875rem] font-medium text-white transition active:brightness-110 md:h-10 md:px-4 md:text-sm md:font-semibold md:hover:bg-[#11945f]"
+                onClick={() => openAddTransactionModal()}
+                type="button"
+              >
+                <Plus className="h-4 w-4" />
+                {t("addAsset")}
+              </button>
+            ) : null}
 
             <MobileIconButton
-              ariaLabel="Buscar"
+              ariaLabel={t("search")}
               onClick={() => {
                 setIsMobileMenuOpen(false);
                 toggleDropdown("search-mobile");
@@ -603,19 +705,19 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             </MobileIconButton>
 
             <MobileIconButton
-              ariaLabel="Notificaciones"
+              ariaLabel={t("notifications")}
               onClick={() => {
                 setIsMobileMenuOpen(false);
                 toggleDropdown("notifications");
               }}
             >
               <Bell className="h-5 w-5" />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full border border-[#09090b] bg-emerald-500" />
+              <NotificationBadge />
             </MobileIconButton>
 
             <MobileIconButton
               active={isMobileMenuOpen}
-              ariaLabel={isMobileMenuOpen ? "Cerrar menu" : "Abrir menu"}
+              ariaLabel={isMobileMenuOpen ? t("closeMenu") : t("openMenu")}
               onClick={() => {
                 setActiveDropdown(null);
                 setIsMobileMenuOpen((current) => !current);
@@ -636,7 +738,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   autoFocus
                   className="h-11 w-full rounded-xl border border-zinc-700 bg-[#121214] pl-10 pr-4 text-sm text-zinc-50 placeholder:text-zinc-500 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
                   onChange={(event) => setSearchValue(event.target.value)}
-                  placeholder="Buscar activos, transacciones..."
+                  placeholder={t("searchPlaceholder")}
                   type="text"
                   value={searchValue}
                 />
@@ -646,20 +748,23 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {activeDropdown === "notifications" ? (
-          <div className="border-b border-zinc-800 bg-[#09090b] px-4 py-4 lg:hidden">
+          <div className="border-b border-zinc-800 bg-[#09090b] py-2 lg:hidden">
             <div className="mx-auto max-w-[1440px]">
-              <h4 className="mb-3 text-sm font-bold text-zinc-50">Notificaciones</h4>
-              <NotificationItem />
+              <NotificationPanel open onNavigate={() => setActiveDropdown(null)} />
             </div>
           </div>
         ) : null}
 
       </header>
 
+      {user?.emailVerified === false ? (
+        <EmailVerificationBanner email={user.email} onVerified={refreshUser} />
+      ) : null}
+
       {isMobileMenuOpen ? (
         <>
           <button
-            aria-label="Cerrar menu"
+            aria-label={t("closeMenu")}
             className="fixed inset-0 z-[59] bg-black/70 backdrop-blur-[2px] lg:hidden"
             onClick={() => setIsMobileMenuOpen(false)}
             type="button"
@@ -675,7 +780,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   <p className="mt-0.5 truncate text-[0.75rem] text-zinc-500">{displayEmail}</p>
                 </div>
                 <button
-                  aria-label="Cerrar perfil"
+                  aria-label={t("closeProfile")}
                   className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-zinc-500 transition active:bg-zinc-800 active:text-white"
                   onClick={() => setIsMobileMenuOpen(false)}
                   type="button"
@@ -684,49 +789,56 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
 
-              <ProfileSectionLabel>Preferencias</ProfileSectionLabel>
+              <ProfileSectionLabel>{t("preferences")}</ProfileSectionLabel>
               <div>
+                <ProfileLanguageRow
+                  activeLocale={locale}
+                  icon={<Languages className="h-[18px] w-[18px]" />}
+                  label={tLang("label")}
+                  onSelect={handleLocaleChange}
+                  optionLabel={(code) => tLang(code)}
+                />
                 <ProfileRow
-                  icon={<Globe className="h-[18px] w-[18px]" />}
-                  label="Moneda base"
+                  icon={<Coins className="h-[18px] w-[18px]" />}
+                  label={tPrefs("baseCurrency")}
                   onClick={() => handleMobileNavigation("/settings/account")}
-                  value={BASE_CURRENCY_OPTIONS.find((option) => option.code === baseCurrency)?.label}
+                  value={tPrefs(`currency.${baseCurrency}`)}
                 />
                 <ProfileRow
                   icon={<Moon className="h-[18px] w-[18px]" />}
-                  label="Tema"
+                  label={t("theme")}
                   onClick={() => handleMobileNavigation("/settings/preferences")}
-                  value="Oscuro"
+                  value={t("themeDark")}
                 />
               </div>
 
-              <ProfileSectionLabel>Cuenta</ProfileSectionLabel>
+              <ProfileSectionLabel>{t("account")}</ProfileSectionLabel>
               <div>
                 <ProfileRow
                   icon={<User className="h-[18px] w-[18px]" />}
-                  label="Email"
+                  label={t("email")}
                   onClick={() => handleMobileNavigation("/settings/account")}
                   value={displayEmail}
                 />
                 <ProfileRow
                   icon={<Key className="h-[18px] w-[18px]" />}
-                  label="Cambiar contraseña"
+                  label={t("changePassword")}
                   onClick={() => handleMobileNavigation("/settings/security")}
-                  value="Password"
+                  value={t("password")}
                 />
                 <ProfileRow
                   icon={<ShieldCheck className="h-[18px] w-[18px]" />}
-                  label="Seguridad / 2FA"
+                  label={t("securityShort")}
                   onClick={() => handleMobileNavigation("/settings/security")}
-                  value="Configurar"
+                  value={t("configure")}
                 />
               </div>
 
-              <ProfileSectionLabel>Soporte</ProfileSectionLabel>
+              <ProfileSectionLabel>{t("support")}</ProfileSectionLabel>
               <div>
-                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label="FAQ" />
-                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label="Terminos" />
-                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label="Politica" />
+                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label={t("faq")} />
+                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label={t("terms")} />
+                <ProfileRow icon={<FileText className="h-[18px] w-[18px]" />} label={t("policy")} />
               </div>
 
               <div className="mt-4">
@@ -741,7 +853,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   type="button"
                 >
                   <LogOut className="h-[18px] w-[18px] shrink-0" />
-                  <span>{loggingOut ? "Cerrando..." : "Salir"}</span>
+                  <span>{loggingOut ? t("loggingOut") : t("logoutShort")}</span>
                 </button>
               </div>
             </div>
@@ -766,7 +878,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                   key={item.href}
                 >
                   <ItemIcon className="h-5 w-5 text-[#7D8596]" />
-                  <span className="text-[0.6875rem] font-medium text-[#7D8596]">{item.mobileLabel}</span>
+                  <span className="text-[0.6875rem] font-medium text-[#7D8596]">{tNav(item.mobileLabelKey)}</span>
                 </div>
               );
             }
@@ -785,7 +897,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
                 type="button"
               >
                 <ItemIcon className={`h-5 w-5 ${active ? "text-[#2ee59d]" : ""}`} />
-                <span className="text-[0.6875rem] font-medium">{item.mobileLabel}</span>
+                <span className="text-[0.6875rem] font-medium">{tNav(item.mobileLabelKey)}</span>
               </button>
             );
           })}
@@ -802,7 +914,9 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         }}
         portfolioAssetType={addModalConfig.portfolioAssetType}
         portfolioName={addModalConfig.portfolioName}
+        targetPortfolio={addModalConfig.targetPortfolio}
         requireAssetTypeSelection={addModalConfig.requireAssetTypeSelection ?? true}
+        skipSourceChooser={addModalConfig.skipSourceChooser ?? false}
         suggestedAssets={addModalConfig.suggestedAssets}
       />
     </div>
@@ -813,6 +927,8 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 function DesktopBalanceSummary({
   summary,
   onAddAsset,
+  showAddButton,
+  showBalance,
 }: {
   summary: {
     total: string;
@@ -821,27 +937,40 @@ function DesktopBalanceSummary({
     positive: boolean;
   } | null;
   onAddAsset: () => void;
+  showAddButton: boolean;
+  showBalance: boolean;
 }) {
+  const t = useTranslations("shell");
   return (
-    <div className="mr-1 hidden h-10 items-center rounded-xl border border-zinc-800 bg-[#121214] p-1 lg:flex">
-      <div className="px-2">
-        <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-          Balance total
-        </p>
-        <div className="mt-0.5 flex items-center gap-1.5">
-          <span className="tabular-nums text-sm font-medium text-zinc-50">
-            {summary?.total ?? "$0.00"}
-          </span>
-          <SummaryPill summary={summary} />
+    <div className={`mr-1 hidden h-10 items-center rounded-xl p-1 lg:flex ${showBalance ? "xl:border xl:border-zinc-800 xl:bg-[#121214]" : ""}`}>
+      {/* The balance cluster is the widest item in the right group and, in the
+          tight lg band, it squeezed the nav until "Portafolio"/"Transacciones"
+          clipped. It is redundant there with the dashboard's BALANCE NETO card,
+          so it shows only from xl; "+ Activo" stays available at lg. On the
+          dashboard and portfolio routes it is hidden outright (showBalance=false):
+          those pages already headline Balance / Rendimiento total / Total
+          invertido, and dropping it here frees the width the nav tabs need so
+          they stop being clipped. */}
+      {showBalance ? (
+        <div className="hidden px-2 xl:block">
+          <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-500">{t("balanceTotal")}</p>
+          <div className="mt-0.5 flex items-center gap-1.5">
+            <span className="tabular-nums text-sm font-medium text-zinc-50">
+              {summary?.total ?? "$0.00"}
+            </span>
+            <SummaryPill summary={summary} />
+          </div>
         </div>
-      </div>
-      <button
-        className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-500 px-2.5 text-xs font-medium leading-none text-zinc-950 transition hover:bg-emerald-400"
-        onClick={onAddAsset}
-        type="button"
-      >
-        + Activo
-      </button>
+      ) : null}
+      {showAddButton ? (
+        <button
+          className="inline-flex h-8 items-center justify-center whitespace-nowrap rounded-lg bg-emerald-500 px-2.5 text-xs font-medium leading-none text-zinc-950 transition hover:bg-emerald-400"
+          onClick={onAddAsset}
+          type="button"
+        >
+          {t("addAssetButton")}
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -1004,21 +1133,6 @@ function PopoverLink({
   );
 }
 
-function NotificationItem() {
-  return (
-    <div className="flex gap-3 rounded-xl border border-zinc-800/40 bg-[#121214] px-4 py-3">
-      <div className="mt-0.5 h-fit rounded-full border border-zinc-800 bg-zinc-900 p-1.5">
-        <ArrowUpRight className="h-4 w-4 text-emerald-500" />
-      </div>
-      <div>
-        <p className="text-sm font-medium text-zinc-50">Sincronización Exitosa</p>
-        <p className="mt-0.5 text-xs text-zinc-400">Tus transacciones están al día.</p>
-        <p className="mt-1 text-[11px] text-zinc-500">Hace 2 min</p>
-      </div>
-    </div>
-  );
-}
-
 function ProfileSectionLabel({ children }: { children: ReactNode }) {
   return (
     <p className="mt-4 text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-zinc-600">
@@ -1052,6 +1166,54 @@ function ProfileRow({
   );
 }
 
+function ProfileLanguageRow({
+  activeLocale,
+  icon,
+  label,
+  onSelect,
+  optionLabel,
+}: {
+  activeLocale: string;
+  icon: ReactNode;
+  label: string;
+  onSelect: (locale: AppLocale) => void;
+  optionLabel: (locale: AppLocale) => string;
+}) {
+  return (
+    <div className="flex min-h-12 w-full items-center gap-3 border-b border-zinc-800/60 py-2.5">
+      <span className="shrink-0 text-zinc-500">{icon}</span>
+      <span className="min-w-0 flex-1 truncate text-[0.875rem] font-medium text-zinc-100" id="mobile-language-label">
+        {label}
+      </span>
+      <div
+        aria-labelledby="mobile-language-label"
+        className="inline-flex shrink-0 items-center rounded-lg border border-zinc-800 bg-zinc-950 p-0.5"
+        data-testid="mobile-language-switcher"
+        role="group"
+      >
+        {routing.locales.map((code) => {
+          const active = code === activeLocale;
+          return (
+            <button
+              aria-label={optionLabel(code)}
+              aria-pressed={active}
+              className={`min-h-8 rounded-md px-3 text-xs font-semibold uppercase tracking-[0.08em] transition ${
+                active ? "bg-emerald-500 text-[#04120c]" : "text-zinc-400 active:bg-zinc-800 active:text-white"
+              }`}
+              data-testid={`mobile-locale-option-${code}`}
+              key={code}
+              onClick={() => onSelect(code)}
+              type="button"
+            >
+              {code}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function NavBadge({ children }: { children: ReactNode }) {
   return (
     <span className="rounded-full bg-white/[0.07] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#c4cede]">
@@ -1065,32 +1227,28 @@ function buildPrimaryNav(_marketsEnabled: boolean): NavItem[] {
   return [
     {
       href: "/dashboard",
-      label: "Dashboard",
-      mobileLabel: "Inicio",
-      description: "Resumen general de tu patrimonio",
+      labelKey: "dashboard",
+      mobileLabelKey: "dashboardShort",
       icon: Home,
     },
     {
       href: "/mercados",
-      label: "Mercados",
-      mobileLabel: "Mercados",
-      description: "Radar de precios, tendencias y watchlist",
+      labelKey: "markets",
+      mobileLabelKey: "markets",
       icon: LineChart,
       comingSoon: true,
     },
     {
       href: "/portfolio",
-      label: "Portfolio",
-      mobileLabel: "Portafolio",
-      description: "Holdings, rendimiento y distribución",
+      labelKey: "portfolio",
+      mobileLabelKey: "portfolio",
       icon: Briefcase,
       badge: getPortfolioNavBadge(),
     },
     {
       href: "/transactions",
-      label: "Transacciones",
-      mobileLabel: "Movimientos",
-      description: "Compras, ventas y actividad reciente",
+      labelKey: "transactions",
+      mobileLabelKey: "transactionsShort",
       icon: ArrowLeftRight,
     },
   ];

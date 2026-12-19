@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useTerms } from "@/features/terminology";
 import { PortfolioHoldingsOverview } from "@/components/portfolio/portfolio-holdings-overview";
 import { TransactionsTable } from "@/components/transactions/transactions-table";
 import { DividendsPanel } from "@/components/portfolio/dividends-panel";
@@ -9,23 +11,28 @@ import { readAssetLogoRegistry, resolveAssetName, type AssetLogoRegistry } from 
 import { prefetchAssetLogos } from "@/features/assets/lib/logo-prefetcher";
 import { useAssetLogos } from "@/features/assets/hooks/use-asset-logos";
 import { startHoldingDetailTrace } from "@/features/portfolio/lib/holding-detail-performance";
+import { withScope } from "@/features/portfolios/model/portfolio.rules";
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
 import { formatQuantity } from "@/lib/utils/format";
 import { formatDisplayMoney, formatSignedDisplayMoney, resolveDisplayCurrency } from "@/lib/utils/currency";
 import { AssetAvatar } from "@/components/shared/AssetAvatar";
+import { positionKey } from "@/features/portfolio/lib/position-key";
 
 export type WorkspaceTab = "assets" | "dividends" | "history";
 
 export function PortfolioSummary({
   portfolioId,
   entries,
+  baseCurrency,
 }: {
   portfolioId: string;
   entries: PortfolioEntry[];
+  /** Active display currency, used when the portfolio is empty (no envelope). */
+  baseCurrency?: string;
 }) {
   return (
     <section className="space-y-5 max-sm:space-y-0">
-      <PortfolioHoldingsOverview collapsibleOnMobile entries={entries} portfolioId={portfolioId} />
+      <PortfolioHoldingsOverview baseCurrency={baseCurrency} collapsibleOnMobile entries={entries} portfolioId={portfolioId} />
     </section>
   );
 }
@@ -37,6 +44,7 @@ export function PortfolioTable({
   onTabChange = () => {},
   assetType,
   onHistoryChanged,
+  baseCurrency,
 }: {
   entries: PortfolioEntry[];
   onAddTransaction: () => void;
@@ -44,8 +52,15 @@ export function PortfolioTable({
   onTabChange?: (tab: WorkspaceTab) => void;
   assetType?: string;
   onHistoryChanged?: () => void | Promise<void>;
+  /** Active display currency, used when the portfolio is empty (no envelope). */
+  baseCurrency?: string;
 }) {
   const router = useRouter();
+  const t = useTranslations("portfolio");
+  // ADR-0051: each figure is named by the concept it really is (FT-03). The
+  // entries' sums are open-position cost and unrealized gain, not "invested"
+  // or "return".
+  const terms = useTerms("portfolio");
   const [search, setSearch] = useState("");
   const [logoRegistry, setLogoRegistry] = useState<AssetLogoRegistry>({});
 
@@ -79,7 +94,9 @@ export function PortfolioTable({
   }, [onHistoryChanged]);
 
   // ADR-0010: entries arrive already converted into the backend display currency.
-  const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation);
+  // When the portfolio is empty there is no envelope, so fall back to the active
+  // base currency instead of a hardcoded USD.
+  const displayCurrency = resolveDisplayCurrency(entries[0]?.presentation, baseCurrency);
 
   const visibleEntries = useMemo(() => {
     return [...entries]
@@ -95,7 +112,40 @@ export function PortfolioTable({
 
   function openHoldingDetail(symbol: string) {
     startHoldingDetailTrace(symbol);
-    router.push(`/portfolio/${symbol}`);
+    // ADR-0052: the holding opens inside the active portfolio, so the panel keeps it selected.
+    router.push(withScope(`/portfolio/${symbol}`, window.location.search));
+  }
+
+  // A brand-new portfolio has nothing to tab through, search or filter: the
+  // tabs, the search box and the summary pills only add clutter around an empty
+  // list, so collapse the whole workspace to the single guided empty state.
+  const isEmpty = entries.length === 0;
+
+  const emptyState = (
+    <div className="rounded-[1.35rem] bg-[#0d0f13] px-6 py-16 text-center shadow-[0_20px_42px_rgba(0,0,0,0.18)]">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#12151a] shadow-[0_18px_34px_rgba(0,0,0,0.16)]">
+        <EmptyPortfolioIcon className="h-9 w-9 text-[#7f8aa3]" />
+      </div>
+      <h2 className="mt-6 text-[1.65rem] font-semibold tracking-[-0.04em] text-white">{t("empty.title")}</h2>
+      <p className="mx-auto mt-3 max-w-[36rem] text-[0.94rem] leading-7 text-[#7f8aa3]">
+        {t("empty.body")}
+      </p>
+      <button
+        className="mt-7 rounded-[1rem] bg-[#0e7a4f] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_16px_34px_rgba(14,122,79,0.25)] transition hover:bg-[#11945f]"
+        onClick={onAddTransaction}
+        type="button"
+      >
+        {t("empty.cta")}
+      </button>
+    </div>
+  );
+
+  if (isEmpty) {
+    return (
+      <section className="overflow-hidden rounded-[1.65rem] bg-[#111317] shadow-[0_30px_84px_rgba(0,0,0,0.32)] max-sm:rounded-none max-sm:bg-[#0F1116] max-sm:shadow-none" data-testid="portfolio-empty">
+        <div className="px-6 py-6 max-sm:px-3 max-sm:py-2">{emptyState}</div>
+      </section>
+    );
   }
 
   return (
@@ -103,9 +153,9 @@ export function PortfolioTable({
       <div className={activeTab === "history" ? "px-6 pb-0 pt-5 max-sm:px-3 max-sm:pt-3" : "px-6 py-5 max-sm:px-3 max-sm:py-3"}>
           <div className={`flex items-center justify-between border-b border-zinc-800/60 bg-[#121214] px-6 max-sm:border-[#262D3D] max-sm:bg-[#0F1116] max-sm:px-0 max-sm:pb-2 ${activeTab === "history" ? "pb-0" : ""}`}>
             <div className="flex items-center gap-6 max-sm:gap-4">
-            <TabButton active={activeTab === "assets"} label="Activos" onClick={() => onTabChange("assets")} />
-            <TabButton active={activeTab === "dividends"} label="Dividendos" onClick={() => onTabChange("dividends")} />
-            <TabButton active={activeTab === "history"} label="Transacciones" onClick={() => onTabChange("history")} />
+            <TabButton active={activeTab === "assets"} label={t("tabs.assets")} onClick={() => onTabChange("assets")} />
+            <TabButton active={activeTab === "dividends"} label={t("tabs.dividends")} onClick={() => onTabChange("dividends")} />
+            <TabButton active={activeTab === "history"} label={t("tabs.history")} onClick={() => onTabChange("history")} />
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -115,7 +165,7 @@ export function PortfolioTable({
                 <input
                   className="w-full rounded-[0.95rem] bg-[#0f1217] py-3 pl-10 pr-4 text-[0.9rem] text-white shadow-[0_16px_34px_rgba(0,0,0,0.18)] outline-none transition placeholder:text-[#6f7b90] focus:bg-[#13161b] focus:shadow-[0_18px_38px_rgba(0,0,0,0.24),0_0_0_6px_rgba(23,199,132,0.05)] sm:w-[18rem]"
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Buscar activo o ticker..."
+                  placeholder={t("searchPlaceholder")}
                   value={search}
                 />
               </label>
@@ -123,7 +173,7 @@ export function PortfolioTable({
 
             {activeTab !== "dividends" ? (
               <div className="flex items-center gap-3 rounded-[0.95rem] bg-[#0f1217] px-4 py-3 text-[0.84rem] shadow-[0_16px_34px_rgba(0,0,0,0.16)] max-sm:hidden">
-                <span className="text-[#7f8aa3]">{activeTab === "assets" ? "Activos" : "Pnl"}</span>
+                <span className="text-[#7f8aa3]">{activeTab === "assets" ? t("tabs.assets") : (terms.label("fin.pnl.unrealized") ?? "—")}</span>
                 <span className="font-semibold text-white">
                   {activeTab === "assets" ? visibleEntries.length : formatSignedDisplayMoney(totalProfitLoss, displayCurrency)}
                 </span>
@@ -134,11 +184,11 @@ export function PortfolioTable({
 
         {activeTab === "assets" ? (
           <div className="mt-4 flex flex-wrap items-center gap-3 text-[0.82rem] text-[#7f8aa3] max-sm:hidden">
-            <span className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
-              Invertido: <strong className="ml-1 text-white">{formatDisplayMoney(totalInvested, displayCurrency)}</strong>
+            <span data-testid="portfolio-open-cost-pill" className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
+              {terms.short("fin.costBasis.open") ?? "—"}: <strong className="ml-1 text-white">{formatDisplayMoney(totalInvested, displayCurrency)}</strong>
             </span>
-            <span className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
-              Rendimiento: <strong className={totalProfitLoss >= 0 ? "ml-1 text-[#17c784]" : "ml-1 text-[#ff6b6b]"}>{formatSignedDisplayMoney(totalProfitLoss, displayCurrency)}</strong>
+            <span data-testid="portfolio-unrealized-pill" className="rounded-full bg-[#0f1217] px-3 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.14)]">
+              {terms.label("fin.pnl.unrealized") ?? "—"}: <strong className={totalProfitLoss >= 0 ? "ml-1 text-[#17c784]" : "ml-1 text-[#ff6b6b]"}>{formatSignedDisplayMoney(totalProfitLoss, displayCurrency)}</strong>
             </span>
           </div>
         ) : null}
@@ -160,7 +210,7 @@ export function PortfolioTable({
               return (
                 <button
                   className="flex h-14 w-full items-center justify-between gap-3 rounded-[0.75rem] px-3 py-2 text-left active:bg-[#151922]"
-                  key={entry.portfolioEntryId}
+                  key={positionKey(entry)}
                   onClick={() => openHoldingDetail(entry.assetSymbol)}
                   type="button"
                 >
@@ -186,11 +236,11 @@ export function PortfolioTable({
             <table className="w-full min-w-[880px] border-collapse">
               <thead>
                 <tr className="text-left text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b] [box-shadow:inset_0_-1px_0_#13161c]">
-                  <th className="pb-4 pr-4">Activo</th>
-                  <th className="px-4 pb-4 text-right">Saldo</th>
-                  <th className="px-4 pb-4 text-right">Precio actual</th>
-                  <th className="px-4 pb-4 text-right">Valor</th>
-                  <th className="pb-4 pl-4 text-right">Acciones</th>
+                  <th className="pb-4 pr-4">{t("table.asset")}</th>
+                  <th className="px-4 pb-4 text-right">{t("table.balance")}</th>
+                  <th className="px-4 pb-4 text-right">{t("table.currentPrice")}</th>
+                  <th className="px-4 pb-4 text-right">{t("table.value")}</th>
+                  <th className="pb-4 pl-4 text-right">{t("table.actions")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -203,7 +253,7 @@ export function PortfolioTable({
                   const changePercent = totalInvestedEntry > 0 ? (profitLoss / totalInvestedEntry) * 100 : 0;
 
                   return (
-                    <tr className="group transition hover:bg-white/[0.02] [box-shadow:inset_0_-1px_0_#13161c]" key={entry.portfolioEntryId}>
+                    <tr className="group transition hover:bg-white/[0.02] [box-shadow:inset_0_-1px_0_#13161c]" key={positionKey(entry)}>
                       <td className="py-3.5 pr-4">
                         <button className="flex w-full items-center gap-4 text-left" onClick={() => openHoldingDetail(entry.assetSymbol)} type="button">
                           <AssetAvatar assetType={entry.assetType} logoUrl={resolveLogo(entry.assetSymbol, entry.assetType)} symbol={entry.assetSymbol} size="lg" />
@@ -230,7 +280,7 @@ export function PortfolioTable({
                       </td>
                       <td className="px-4 py-3.5 text-right">
                         <p className="text-[1.02rem] font-semibold text-white">{formatDisplayMoney(entry.currentValue, displayCurrency)}</p>
-                        <p className="mt-1 text-[0.82rem] font-medium text-[#7f8aa3]">Base: {formatDisplayMoney(entry.totalInvested, displayCurrency)}</p>
+                        <p className="mt-1 text-[0.82rem] font-medium text-[#7f8aa3]">{t("table.costBase", { value: formatDisplayMoney(entry.totalInvested, displayCurrency) })}</p>
                       </td>
                       <td className="py-3.5 pl-4 text-right">
                         <button
@@ -238,7 +288,7 @@ export function PortfolioTable({
                           onClick={() => openHoldingDetail(entry.assetSymbol)}
                           type="button"
                         >
-                          Abrir
+                          {t("table.open")}
                           <ArrowUpRightIcon className="h-4 w-4" />
                         </button>
                       </td>
@@ -250,22 +300,7 @@ export function PortfolioTable({
           </div>
           </div>
         ) : (
-          <div className="rounded-[1.35rem] bg-[#0d0f13] px-6 py-16 text-center shadow-[0_20px_42px_rgba(0,0,0,0.18)]">
-            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-[#12151a] shadow-[0_18px_34px_rgba(0,0,0,0.16)]">
-              <EmptyPortfolioIcon className="h-9 w-9 text-[#7f8aa3]" />
-            </div>
-            <h2 className="mt-6 text-[1.65rem] font-semibold tracking-[-0.04em] text-white">No tienes activos registrados</h2>
-            <p className="mx-auto mt-3 max-w-[36rem] text-[0.94rem] leading-7 text-[#7f8aa3]">
-              Tu base de datos esta limpia. Comienza a rastrear tu portfolio registrando tu primera compra de criptomonedas, acciones o ETFs.
-            </p>
-            <button
-              className="mt-7 rounded-[1rem] bg-[#0e7a4f] px-5 py-3 text-[0.9rem] font-semibold text-white shadow-[0_16px_34px_rgba(14,122,79,0.25)] transition hover:bg-[#11945f]"
-              onClick={onAddTransaction}
-              type="button"
-            >
-              + Registrar primera transacción
-            </button>
-          </div>
+          emptyState
         )}
       </div>
     </section>
@@ -273,6 +308,9 @@ export function PortfolioTable({
 }
 
 export function PortfolioDetailCard({ entry }: { entry: PortfolioEntry }) {
+  const t = useTranslations("portfolio.detail");
+  // ADR-0051: entry.totalInvested is the open position's cost (fin.costBasis.open).
+  const terms = useTerms("portfolio");
   const [logoRegistry, setLogoRegistry] = useState<AssetLogoRegistry>({});
   const pnl = Number(entry.totalProfitLoss);
   const quantity = Number(entry.totalQuantity);
@@ -294,7 +332,7 @@ export function PortfolioDetailCard({ entry }: { entry: PortfolioEntry }) {
     <section className="overflow-hidden rounded-[1.65rem] bg-[#111317] p-6 shadow-[0_30px_84px_rgba(0,0,0,0.32)]">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
         <div>
-          <p className="text-[0.72rem] font-medium uppercase tracking-[0.24em] text-[#17c784]">Holding detail</p>
+          <p className="text-[0.72rem] font-medium uppercase tracking-[0.24em] text-[#17c784]">{t("eyebrow")}</p>
           <div className="mt-4 flex items-center gap-4">
             <AssetAvatar assetType={entry.assetType} logoUrl={resolveLogo(entry.assetSymbol, entry.assetType)} symbol={entry.assetSymbol} size="lg" />
             <div>
@@ -312,10 +350,10 @@ export function PortfolioDetailCard({ entry }: { entry: PortfolioEntry }) {
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard label="Current value" value={formatDisplayMoney(entry.currentValue, displayCurrency)} />
-        <MetricCard label="Total invested" value={formatDisplayMoney(entry.totalInvested, displayCurrency)} />
-        <MetricCard label="Total quantity" value={formatQuantity(entry.totalQuantity)} />
-        <MetricCard label="Current price" value={formatDisplayMoney(currentPrice, displayCurrency)} />
+        <MetricCard label={t("currentValue")} value={formatDisplayMoney(entry.currentValue, displayCurrency)} />
+        <MetricCard label={terms.short("fin.costBasis.open") ?? "—"} value={formatDisplayMoney(entry.totalInvested, displayCurrency)} />
+        <MetricCard label={t("totalQuantity")} value={formatQuantity(entry.totalQuantity)} />
+        <MetricCard label={t("currentPrice")} value={formatDisplayMoney(currentPrice, displayCurrency)} />
       </div>
     </section>
   );

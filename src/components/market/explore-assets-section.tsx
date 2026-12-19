@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CetesCurveWidget } from "@/components/cetes/CetesCurveWidget";
 import { AssetAvatar } from "@/components/shared/AssetAvatar";
 import { getAssetsByType } from "@/features/assets/api/get-assets-by-type";
@@ -8,17 +9,27 @@ import type { AssetOption } from "@/features/assets/types/asset.types";
 import { ApiError } from "@/lib/api/problem-details";
 
 const EXPLORE_CATEGORIES = [
-  { type: "STOCK", label: "Acciones" },
-  { type: "ETF", label: "ETFs" },
-  { type: "CRYPTO", label: "Cripto" },
-  { type: "GOVERNMENT_BOND", label: "Bonos Gobierno" },
+  { type: "STOCK", labelKey: "stocks" },
+  { type: "ETF", labelKey: "etfs" },
+  { type: "CRYPTO", labelKey: "cryptos" },
+  { type: "GOVERNMENT_BOND", labelKey: "bonds" },
 ] as const;
+
+const ASSET_TYPE_KEYS: Record<string, "stock" | "etf" | "crypto" | "bond" | "index"> = {
+  STOCK: "stock",
+  ETF: "etf",
+  CRYPTO: "crypto",
+  GOVERNMENT_BOND: "bond",
+  INDEX: "index",
+};
 
 type ExploreCategory = (typeof EXPLORE_CATEGORIES)[number]["type"];
 
 // Full catalog per type (not just the top N in /popular) — lets users browse
 // every tradeable asset in a category, including query-only INDEX entries.
 export function ExploreAssetsSection({ onSelectAsset }: { onSelectAsset: (asset: AssetOption) => void }) {
+  const t = useTranslations("explore");
+  const tAdd = useTranslations("addTransaction");
   const [category, setCategory] = useState<ExploreCategory>("STOCK");
   const [assets, setAssets] = useState<AssetOption[]>([]);
   const [loading, setLoading] = useState(true);
@@ -34,7 +45,7 @@ export function ExploreAssetsSection({ onSelectAsset }: { onSelectAsset: (asset:
         if (active) setAssets(data);
       })
       .catch((err) => {
-        if (active) setError(err instanceof ApiError ? err.message : "No fue posible cargar los activos.");
+        if (active) setError(err instanceof ApiError && err.problem?.detail?.trim() ? err.problem.detail.trim() : t("loadError"));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,7 +54,7 @@ export function ExploreAssetsSection({ onSelectAsset }: { onSelectAsset: (asset:
     return () => {
       active = false;
     };
-  }, [category]);
+  }, [category, t]);
 
   return (
     <div className="space-y-5">
@@ -62,15 +73,15 @@ export function ExploreAssetsSection({ onSelectAsset }: { onSelectAsset: (asset:
               onClick={() => setCategory(cat.type)}
               type="button"
             >
-              {cat.label}
+              {tAdd(`selector.groups.${cat.labelKey}`)}
             </button>
           ))}
         </div>
 
-        {loading ? <div className="px-5 py-12 text-center text-[#7c8799]">Cargando activos...</div> : null}
+        {loading ? <div className="px-5 py-12 text-center text-[#7c8799]">{t("loading")}</div> : null}
         {!loading && error ? <div className="px-5 py-12 text-center text-[#ff7e8a]">{error}</div> : null}
         {!loading && !error && !assets.length ? (
-          <div className="px-5 py-12 text-center text-[#7c8799]">No hay activos disponibles en esta categoría.</div>
+          <div className="px-5 py-12 text-center text-[#7c8799]">{t("empty")}</div>
         ) : null}
 
         {!loading && !error && assets.length ? (
@@ -85,7 +96,7 @@ export function ExploreAssetsSection({ onSelectAsset }: { onSelectAsset: (asset:
                   disabled={disabled}
                   key={`${asset.assetType}-${asset.symbol}`}
                   onClick={() => onSelectAsset(asset)}
-                  title={disabled ? "Solo consulta, no transaccionable" : undefined}
+                  title={disabled ? tAdd("selector.viewOnly") : undefined}
                   type="button"
                 >
                   <div className="flex min-w-0 items-center gap-4">
@@ -98,12 +109,12 @@ export function ExploreAssetsSection({ onSelectAsset }: { onSelectAsset: (asset:
                         </span>
                       </div>
                       {disabled ? (
-                        <p className="mt-0.5 text-[0.76rem] text-[#6f7a8f]">Solo consulta, no transaccionable</p>
+                        <p className="mt-0.5 text-[0.76rem] text-[#6f7a8f]">{tAdd("selector.viewOnly")}</p>
                       ) : null}
                     </div>
                   </div>
                   <span className="shrink-0 rounded-[0.45rem] bg-[#171b22] px-2.5 py-1 text-[0.68rem] font-semibold uppercase tracking-[0.1em] text-[#9daccc]">
-                    {asset.assetType}
+                    {ASSET_TYPE_KEYS[asset.assetType] ? tAdd(`filter.${ASSET_TYPE_KEYS[asset.assetType]}`) : asset.assetType}
                   </span>
                 </button>
               );

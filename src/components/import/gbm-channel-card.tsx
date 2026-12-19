@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 
@@ -73,8 +74,9 @@ export function GbmChannelCard({
   onFiles,
   testid,
   disabled = false,
-  disabledNote = "Este canal está temporalmente deshabilitado.",
+  disabledNote,
 }: Props) {
+  const t = useTranslations("import.channel");
   const styles = ACCENT[accent];
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -126,7 +128,7 @@ export function GbmChannelCard({
             className="ml-auto rounded-full border border-neutral-700 bg-neutral-800/70 px-2 py-0.5 text-[0.58rem] font-semibold uppercase tracking-wide text-neutral-400"
             data-testid={`${testid}-disabled-badge`}
           >
-            No disponible
+            {t("unavailable")}
           </span>
         ) : null}
       </div>
@@ -158,8 +160,8 @@ export function GbmChannelCard({
           data-disabled="true"
         >
           <LockIcon className="text-neutral-500" />
-          <span className="text-xs font-medium text-neutral-400">No disponible por ahora</span>
-          <span className="text-[0.68rem] text-neutral-600">{disabledNote}</span>
+          <span className="text-xs font-medium text-neutral-400">{t("unavailableNow")}</span>
+          <span className="text-[0.68rem] text-neutral-600">{disabledNote ?? t("disabledNote")}</span>
         </div>
       ) : (
         <>
@@ -186,14 +188,14 @@ export function GbmChannelCard({
                   aria-hidden
                   className={`h-5 w-5 animate-spin rounded-full border-2 ${styles.spinner}`}
                 />
-                <span className="text-xs font-medium text-[#e6eaf1]">Subiendo…</span>
+                <span className="text-xs font-medium text-[#e6eaf1]">{t("uploading")}</span>
               </>
             ) : (
               <>
                 <UploadIcon className={styles.accentText} />
                 <span className="text-xs font-medium text-[#e6eaf1]">{dropHint}</span>
                 <span className="text-[0.68rem] text-neutral-500">
-                  Arrastra {multiple ? "o suéltalos aquí" : "o suéltalo aquí"} · solo .pdf
+                  {multiple ? t("dragMultiple") : t("dragSingle")}
                 </span>
               </>
             )}

@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
@@ -15,26 +17,60 @@ import { SettingsActions, SettingsCard, SettingsField, SettingsHeader } from "@/
 import { changePassword, getAccountSettings } from "@/features/settings/api/settings";
 import type { AccountSettings } from "@/features/settings/types/settings.types";
 
-const passwordSchema = z
-  .object({
-    confirmPassword: z.string().min(1, "Confirma la contraseña."),
-    currentPassword: z.string().min(1, "Ingresa tu contraseña actual."),
-    newPassword: z
-      .string()
-      .min(8, "Mínimo 8 caracteres.")
-      .regex(/[A-Z]/, "Incluye una mayúscula.")
-      .regex(/[a-z]/, "Incluye una minúscula.")
-      .regex(/[0-9]/, "Incluye un número.")
-      .regex(/[^A-Za-z0-9]/, "Incluye un símbolo."),
-  })
-  .refine((values) => values.newPassword === values.confirmPassword, {
-    message: "Las contraseñas no coinciden.",
-    path: ["confirmPassword"],
-  });
+type PasswordMessages = {
+  confirmRequired: string;
+  currentRequired: string;
+  min8: string;
+  needsUppercase: string;
+  needsLowercase: string;
+  needsNumber: string;
+  needsSymbol: string;
+  mismatch: string;
+};
 
-type PasswordFormValues = z.infer<typeof passwordSchema>;
+function buildPasswordSchema(m: PasswordMessages) {
+  return z
+    .object({
+      confirmPassword: z.string().min(1, m.confirmRequired),
+      currentPassword: z.string().min(1, m.currentRequired),
+      newPassword: z
+        .string()
+        .min(8, m.min8)
+        .regex(/[A-Z]/, m.needsUppercase)
+        .regex(/[a-z]/, m.needsLowercase)
+        .regex(/[0-9]/, m.needsNumber)
+        .regex(/[^A-Za-z0-9]/, m.needsSymbol),
+    })
+    .refine((values) => values.newPassword === values.confirmPassword, {
+      message: m.mismatch,
+      path: ["confirmPassword"],
+    });
+}
+
+type PasswordFormValues = z.infer<ReturnType<typeof buildPasswordSchema>>;
 
 export function SecuritySettingsForm() {
+  const t = useTranslations("settings.security");
+  const tSettings = useTranslations("settings");
+  const tValidation = useTranslations("validation");
+  const errorMessages = useErrorMessages();
+  const format = useFormatter();
+  const passwordSchema = useMemo(
+    () =>
+      buildPasswordSchema({
+        confirmRequired: t("confirmRequired"),
+        currentRequired: t("currentRequired"),
+        min8: tValidation("minChars", { count: "8" }),
+        needsUppercase: tValidation("needsUppercase"),
+        needsLowercase: tValidation("needsLowercase"),
+        needsNumber: tValidation("needsNumber"),
+        needsSymbol: tValidation("needsSymbol"),
+        mismatch: t("mismatch"),
+      }),
+    [t, tValidation],
+  );
+  const formatDate = (value?: string | null) =>
+    value ? format.dateTime(new Date(value), { dateStyle: "medium", timeStyle: "short" }) : null;
   const [account, setAccount] = useState<AccountSettings | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [successOpen, setSuccessOpen] = useState(false);
@@ -81,7 +117,7 @@ export function SecuritySettingsForm() {
       setSuccessOpen(true);
     } catch (requestError) {
       setConfirmOpen(false);
-      setError(requestError instanceof Error ? requestError.message : "No se pudo cambiar la contraseña.");
+      setError(errorMessages.api(requestError, t("changeFailed")));
     }
   }
 
@@ -90,12 +126,12 @@ export function SecuritySettingsForm() {
       {/* Status: password last updated */}
       <SettingsCard data-testid="password-status-card">
         <SettingsHeader
-          title="Contraseña"
-          description="Control de acceso para tu portfolio tracker."
+          title={t("passwordTitle")}
+          description={t("passwordDescription")}
         />
         <div className="divide-y divide-neutral-800">
-          <StatusRow label="Última actualización" value={formatDate(account?.passwordLastUpdatedAt) ?? "Not available"}>
-            <Badge tone={account?.passwordLastUpdatedAt ? "success" : "default"}>Tracked</Badge>
+          <StatusRow label={t("lastUpdated")} value={formatDate(account?.passwordLastUpdatedAt) ?? tSettings("notAvailable")}>
+            <Badge tone={account?.passwordLastUpdatedAt ? "success" : "default"}>{t("tracked")}</Badge>
           </StatusRow>
         </div>
       </SettingsCard>
@@ -103,19 +139,19 @@ export function SecuritySettingsForm() {
       {/* Status: 2FA */}
       <SettingsCard data-testid="twofa-status-card">
         <SettingsHeader
-          title="Autenticación de dos factores"
-          description="Estado reportado por el backend si la capacidad está disponible."
+          title={t("twoFactorTitle")}
+          description={t("twoFactorDescription")}
         />
         <div className="divide-y divide-neutral-800">
           {typeof account?.twoFactorEnabled === "boolean" ? (
-            <StatusRow label="Autenticador" value={account.twoFactorEnabled ? "Enabled" : "Disabled"}>
+            <StatusRow label={t("authenticator")} value={account.twoFactorEnabled ? t("enabled") : t("disabled")}>
               <Badge tone={account.twoFactorEnabled ? "success" : "danger"}>
-                {account.twoFactorEnabled ? "Enabled" : "Disabled"}
+                {account.twoFactorEnabled ? t("enabled") : t("disabled")}
               </Badge>
             </StatusRow>
           ) : (
-            <StatusRow label="Autenticador" value="Backend capability not reported">
-              <Badge>Unavailable</Badge>
+            <StatusRow label={t("authenticator")} value={t("notReported")}>
+              <Badge>{t("unavailable")}</Badge>
             </StatusRow>
           )}
         </div>
@@ -124,8 +160,8 @@ export function SecuritySettingsForm() {
       {/* Form: change password */}
       <SettingsCard data-testid="settings-card-security">
         <SettingsHeader
-          title="Change Password"
-          description="Confirm sensitive changes before submitting."
+          title={t("changeTitle")}
+          description={t("changeDescription")}
           icon={<ShieldCheck className="text-blue-400" size={20} />}
         />
 
@@ -137,40 +173,40 @@ export function SecuritySettingsForm() {
 
         <form data-testid="security-settings-form" onSubmit={handleSubmit(requestConfirmation)}>
           <div className="divide-y divide-neutral-800">
-            <SettingsField label="Contraseña actual">
+            <SettingsField label={t("current")}>
               <Input
                 autoComplete="current-password"
                 data-testid="current-password-input"
                 error={errors.currentPassword?.message}
                 hideLabel
                 icon={<LockKeyhole size={20} />}
-                label="Current Password"
+                label={t("current")}
                 type="password"
                 wrapperClassName="bg-neutral-950"
                 {...register("currentPassword")}
               />
             </SettingsField>
-            <SettingsField label="Nueva contraseña">
+            <SettingsField label={t("new")}>
               <Input
                 autoComplete="new-password"
                 data-testid="new-password-input"
                 error={errors.newPassword?.message}
                 hideLabel
                 icon={<LockKeyhole size={20} />}
-                label="New Password"
+                label={t("new")}
                 type="password"
                 wrapperClassName="bg-neutral-950"
                 {...register("newPassword")}
               />
             </SettingsField>
-            <SettingsField label="Confirmar contraseña">
+            <SettingsField label={t("confirm")}>
               <Input
                 autoComplete="new-password"
                 data-testid="confirm-password-input"
                 error={errors.confirmPassword?.message}
                 hideLabel
                 icon={<LockKeyhole size={20} />}
-                label="Confirm Password"
+                label={t("confirm")}
                 type="password"
                 wrapperClassName="bg-neutral-950"
                 {...register("confirmPassword")}
@@ -185,29 +221,29 @@ export function SecuritySettingsForm() {
               disabled={isSubmitting}
               type="submit"
             >
-              {isSubmitting ? "Actualizando..." : "Update password"}
+              {isSubmitting ? t("updating") : t("update")}
             </Button>
           </SettingsActions>
         </form>
       </SettingsCard>
 
       <ConfirmDialog
-        body="This will update the password used for JWT authentication. Existing sessions may remain active depending on backend policy."
-        confirmLabel="Update"
+        body={t("confirmBody")}
+        confirmLabel={t("confirmLabel")}
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={submitConfirmedPasswordChange}
         pending={isSubmitting}
-        title="Confirm password change"
+        title={t("confirmTitle")}
       />
 
       <ConfirmDialog
-        body="Your password has been updated successfully."
-        confirmLabel="Done"
+        body={t("successBody")}
+        confirmLabel={t("done")}
         isOpen={successOpen}
         onClose={() => setSuccessOpen(false)}
         onConfirm={() => setSuccessOpen(false)}
-        title="Password updated"
+        title={t("successTitle")}
       />
     </div>
   );
@@ -226,10 +262,4 @@ function StatusRow({ children, label, value }: { children: ReactNode; label: str
   );
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return null;
-  return new Intl.DateTimeFormat("en", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(new Date(value));
-}
+

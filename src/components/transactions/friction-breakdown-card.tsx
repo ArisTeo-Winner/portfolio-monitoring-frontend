@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { formatCurrencyByCode, type CurrencyCode } from "@/lib/utils/currency";
 import type { FrictionBreakdown } from "@/features/transactions/types/transaction.types";
 
@@ -40,6 +41,7 @@ export function FrictionBreakdownCard({
   feeCurrency,
   executionUnitPrice,
 }: Props) {
+  const t = useTranslations("friction");
   const currency = toCurrencyCode(feeCurrency);
   const money = (value: number) => formatCurrencyByCode(value, currency);
 
@@ -55,13 +57,13 @@ export function FrictionBreakdownCard({
   // On a BUY this net line IS the true cost basis (principal + friction), so we
   // name it accordingly — the standard definition includes fees. On a SELL it is
   // the net proceeds actually received.
-  const netLabel = isSell ? "Neto recibido real" : "Costo base (neto real)";
+  const netLabel = isSell ? t("netSell") : t("netBuy");
   // Direction-aware label for the friction-adjusted unit price. On a BUY this is
   // the all-in break-even (what each unit must reach to recover cost + friction);
   // on a SELL it is the net price actually received per unit. Keep the "/u"
   // suffix — this card renders for stocks, ETFs and crypto alike, so "por acción"
   // would be wrong for crypto units.
-  const adjustedLabel = isSell ? "Precio neto/u" : "Precio de equilibrio/u";
+  const adjustedLabel = isSell ? t("adjustedSell") : t("adjustedBuy");
   const showExecution = executionUnitPrice != null;
   // Backend-provided friction per unit (totalFrictionCost / quantity). Renders
   // the "+ fricción/u" bridge between execution and adjusted price. Guarded so
@@ -72,11 +74,11 @@ export function FrictionBreakdownCard({
     <section
       className="mt-5 overflow-hidden rounded-[1.1rem] bg-[#0d0f13] p-4 shadow-[0_18px_36px_rgba(0,0,0,0.16)]"
       data-testid="friction-breakdown-card"
-      aria-label="Desglose de fricción de corretaje"
+      aria-label={t("ariaLabel")}
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-[0.72rem] font-medium uppercase tracking-[0.18em] text-[#71819b]">
-          Desglose de fricción
+          {t("title")}
         </p>
         {needsReview ? (
           <span
@@ -84,32 +86,32 @@ export function FrictionBreakdownCard({
             data-testid="friction-review-badge"
           >
             <WarningDot />
-            Requiere revisión
+            {t("needsReview")}
           </span>
         ) : null}
       </div>
 
       <dl className="mt-4 space-y-0">
-        <LedgerRow label="Monto bruto" value={money(breakdown.grossAmount)} />
+        <LedgerRow label={t("gross")} value={money(breakdown.grossAmount)} />
 
         {showFine ? (
           <>
             <LedgerRow
-              label="Comisión del broker"
+              label={t("commission")}
               sign={sign}
               value={money(breakdown.brokerCommission ?? 0)}
               muted
               testId="friction-commission"
             />
             <LedgerRow
-              label="IVA"
+              label={t("iva")}
               sign={sign}
               value={money(breakdown.brokerIva ?? 0)}
               muted
               testId="friction-iva"
             />
             <LedgerRow
-              label="Otros cargos"
+              label={t("otherFees")}
               sign={sign}
               value={money(breakdown.otherFees ?? 0)}
               muted
@@ -119,7 +121,7 @@ export function FrictionBreakdownCard({
         ) : null}
 
         <LedgerRow
-          label="Costo de fricción total"
+          label={t("total")}
           sign={sign}
           value={money(breakdown.totalFrictionCost)}
           testId="friction-total"
@@ -138,7 +140,7 @@ export function FrictionBreakdownCard({
               data-testid="friction-execution-unit-price"
             >
               <span className="text-[0.72rem] font-medium uppercase tracking-[0.14em] text-[#71819b]">
-                Precio de ejecución/u
+                {t("execution")}
               </span>
               <span className="text-[0.85rem] font-semibold text-[#9aa5b8]">
                 {money(executionUnitPrice as number)}
@@ -152,7 +154,7 @@ export function FrictionBreakdownCard({
             >
               <span className="text-[0.72rem] font-medium text-[#7f8aa3]">
                 <span className="mr-1 text-[#71819b]">{sign}</span>
-                fricción/u
+                {t("perUnit")}
               </span>
               <span className="text-[0.82rem] font-semibold text-[#9aa5b8]">
                 {money(breakdown.perUnitFriction as number)}

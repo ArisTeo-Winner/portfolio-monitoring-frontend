@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
+import { renderWithIntl as render } from "@/test/intl";
 import { describe, it, expect } from "vitest";
 import { FrictionBreakdownCard } from "@/components/transactions/friction-breakdown-card";
 import type { FrictionBreakdown } from "@/features/transactions/types/transaction.types";

@@ -545,9 +545,11 @@ Full quality gate spec: `docs/quality/frontend-quality-gate.md`
 A pull request must not be merged unless all of the following pass:
 
 ```bash
-npm run lint
+npm run lint -- --max-warnings=0
+npm run i18n:check
 npm run typecheck
 npm run test
+npm run test:integration
 npm run build:isolated
 npm audit --audit-level=high
 npx playwright test --project=xs-mobile
@@ -557,7 +559,7 @@ npx playwright test tests/e2e/settings-responsive-density.spec.ts
 Convenience aliases:
 
 ```bash
-npm run quality        # lint + typecheck + test + build:isolated
+npm run quality        # lint + i18n:check + typecheck + test + build:isolated
 npm run security:deps  # npm audit --audit-level=high
 ```
 

@@ -33,6 +33,18 @@ export async function POST(request: NextRequest) {
   }
 
   if (!backendResponse.ok) {
+    // ADR-0060 D7: a refresh while the account is in the deletion grace window
+    // returns 403 ACCOUNT_DELETION_PENDING (the backend has already revoked the
+    // refresh token). Surface that errorCode so the client can show the
+    // "deletion pending" notice instead of the generic session-expired path.
+    // Every other failure collapses to 401. In both cases the cookie is dropped.
+    const errorCode = await readDeletionPendingCode(backendResponse);
+    if (backendResponse.status === 403 && errorCode === "ACCOUNT_DELETION_PENDING") {
+      const response = NextResponse.json({ errorCode }, { status: 403 });
+      response.cookies.delete(REFRESH_TOKEN_COOKIE);
+      return response;
+    }
+
     const response = NextResponse.json({ detail: "Session expired" }, { status: 401 });
     response.cookies.delete(REFRESH_TOKEN_COOKIE);
     return response;
@@ -56,6 +68,20 @@ export async function POST(request: NextRequest) {
   response.cookies.set(REFRESH_TOKEN_COOKIE, rotatedRefreshToken, refreshCookieOptions);
 
   return response;
+}
+
+async function readDeletionPendingCode(response: Response): Promise<string | null> {
+  try {
+    const raw = await response.text();
+    const payload = tryParseJson(raw);
+    if (typeof payload === "object" && payload !== null) {
+      const code = (payload as Record<string, unknown>).errorCode;
+      return typeof code === "string" ? code : null;
+    }
+  } catch {
+    // Non-JSON error body (e.g. an HTML container page): treat as no code.
+  }
+  return null;
 }
 
 function readAccessToken(payload: unknown): string | null {

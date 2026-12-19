@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { AddTransactionModal } from "@/components/transactions/add-transaction-modal";
 import { ExploreAssetsSection } from "@/components/market/explore-assets-section";
 import { Modal } from "@/components/ui/modal";
@@ -49,7 +50,10 @@ type TrendingPreview = {
   price: number | null;
 };
 
+type MarketsTranslator = ReturnType<typeof useTranslations<"markets">>;
+
 type TableBodyArgs = {
+  t: MarketsTranslator;
   rows: MarketRow[];
   isTableLoading: boolean;
   tableError: string | null;
@@ -69,6 +73,7 @@ declare global {
   }
 }
 
+const RANK_HEADER = "#";
 const WATCHLIST_STORAGE_KEY = "tracker-market-watchlist";
 const MARKET_CARD_CLASS =
   "rounded-[1.35rem] bg-[#111317] shadow-[0_24px_60px_rgba(0,0,0,0.28)] ring-1 ring-[#191d24]/90";
@@ -113,6 +118,7 @@ let tradingViewScriptPromise: Promise<void> | null = null;
 const EMPTY_MARKET_ROWS: MarketRow[] = [];
 
 export function MarketsPage() {
+  const t = useTranslations("markets");
   const [activeTab, setActiveTab] = useState<MarketTab>("CRYPTO");
   const [selectedChartAsset, setSelectedChartAsset] = useState<MarketRow | null>(null);
   const [addAsset, setAddAsset] = useState<AssetOption | null>(null);
@@ -248,11 +254,8 @@ export function MarketsPage() {
     stockQuery.isPending ||
     etfQuery.isPending;
 
-  const tableError =
-    (cryptoQuery.error as Error | null)?.message ??
-    (stockQuery.error as Error | null)?.message ??
-    (etfQuery.error as Error | null)?.message ??
-    null;
+  // Never surface raw query errors (they may carry implementation details).
+  const tableError = cryptoQuery.error || stockQuery.error || etfQuery.error ? t("loadError") : null;
 
   function handleToggleWatchlist(rowId: string) {
     setWatchlist((current) => {
@@ -265,25 +268,25 @@ export function MarketsPage() {
   return (
     <main className="space-y-6">
       <section className="flex flex-wrap items-center gap-3 border-b border-[#181b21] pb-4 text-xs font-medium text-[#7c8799]">
-        <MarketMetricBadge active label="Global Market:" />
+        <MarketMetricBadge active label={t("globalMarket")} />
         <MarketStatChip
           change={globalQuery.data?.marketCapChangePercentage24hUsd ?? null}
-          label="Market Cap"
+          label={t("marketCap")}
           value={formatCompactUsd(globalQuery.data?.marketCapUsd)}
         />
         <MarketStatChip
           change={globalQuery.data?.volume24hChangePercentage ?? null}
-          label="Volumen (24h)"
+          label={t("volume24h")}
           value={formatCompactUsd(globalQuery.data?.volume24hUsd)}
         />
         <MarketStatChip
-          label="Dominancia BTC"
+          label={t("btcDominance")}
           value={formatPercentValue(globalQuery.data?.btcDominance, 1)}
         />
       </section>
 
       <section className="grid gap-5 xl:grid-cols-3">
-        <MarketInfoCard icon={<TrendUpMiniIcon className="h-4 w-4 text-[#17c784]" />} title="Mayores Ganancias (24h)">
+        <MarketInfoCard icon={<TrendUpMiniIcon className="h-4 w-4 text-[#17c784]" />} title={t("gainers")}>
           {gainers24h.length ? (
             gainers24h.map((asset, index) => (
               <CardRow
@@ -295,11 +298,11 @@ export function MarketsPage() {
               />
             ))
           ) : (
-            <EmptyCardMessage message="Sin datos de variación 24h disponibles." />
+            <EmptyCardMessage message={t("noGainers")} />
           )}
         </MarketInfoCard>
 
-        <MarketInfoCard icon={<FlameMiniIcon className="h-4 w-4 text-[#f97316]" />} title="Tendencia en Busqueda">
+        <MarketInfoCard icon={<FlameMiniIcon className="h-4 w-4 text-[#f97316]" />} title={t("trending")}>
           {trendingRows.length ? (
             trendingRows.map((asset, index) => (
               <CardRow
@@ -311,11 +314,11 @@ export function MarketsPage() {
               />
             ))
           ) : (
-            <EmptyCardMessage message="No se pudo construir la tendencia de busqueda." />
+            <EmptyCardMessage message={t("noTrending")} />
           )}
         </MarketInfoCard>
 
-        <MarketInfoCard icon={<ClockMiniIcon className="h-4 w-4 text-[#60a5fa]" />} title="Anadidos Recientemente">
+        <MarketInfoCard icon={<ClockMiniIcon className="h-4 w-4 text-[#60a5fa]" />} title={t("recent")}>
           {recentAssets.length ? (
             recentAssets.map((asset) => (
               <CardRow
@@ -325,28 +328,28 @@ export function MarketsPage() {
                 title={asset.name}
                 trailing={
                   <span className="rounded-[0.45rem] bg-[#171b22] px-2 py-1 text-[0.72rem] font-medium text-[#9aa8bf]">
-                    {asset.when}
+                    {formatTimeAgo(asset.when, t)}
                   </span>
                 }
               />
             ))
           ) : (
-            <EmptyCardMessage message="Tus activos recientes aparecerán aquí." />
+            <EmptyCardMessage message={t("noRecent")} />
           )}
         </MarketInfoCard>
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2 rounded-[0.95rem] bg-[#0d1015] p-1 shadow-[inset_0_0_0_1px_rgba(255,255,255,0.04)]">
-          <MarketTabButton active={activeTab === "CRYPTO"} label="Criptomonedas" onClick={() => setActiveTab("CRYPTO")} />
-          <MarketTabButton active={activeTab === "STOCK"} label="Acciones" onClick={() => setActiveTab("STOCK")} />
-          <MarketTabButton active={activeTab === "ETF"} label="ETFs" onClick={() => setActiveTab("ETF")} />
+          <MarketTabButton active={activeTab === "CRYPTO"} label={t("tabs.crypto")} onClick={() => setActiveTab("CRYPTO")} />
+          <MarketTabButton active={activeTab === "STOCK"} label={t("tabs.stock")} onClick={() => setActiveTab("STOCK")} />
+          <MarketTabButton active={activeTab === "ETF"} label={t("tabs.etf")} onClick={() => setActiveTab("ETF")} />
           <MarketTabButton
             active={activeTab === "WATCHLIST"}
-            label={`Watchlist${watchlist.length ? ` (${watchlist.length})` : ""}`}
+            label={watchlist.length ? t("tabs.watchlistCount", { count: String(watchlist.length) }) : t("tabs.watchlist")}
             onClick={() => setActiveTab("WATCHLIST")}
           />
-          <MarketTabButton active={activeTab === "EXPLORE"} label="Explorar" onClick={() => setActiveTab("EXPLORE")} />
+          <MarketTabButton active={activeTab === "EXPLORE"} label={t("tabs.explore")} onClick={() => setActiveTab("EXPLORE")} />
         </div>
 
         {activeTab !== "EXPLORE" ? (
@@ -356,13 +359,13 @@ export function MarketsPage() {
               type="button"
             >
               <FilterMiniIcon className="h-3.5 w-3.5" />
-              Filtros
+              {t("filters")}
             </button>
             <button
               className="inline-flex items-center gap-2 rounded-[0.8rem] bg-[#11151b] px-3.5 py-2 text-[0.8rem] font-semibold text-[#d8e0ec] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] transition hover:bg-[#161b23]"
               type="button"
             >
-              Personalizar
+              {t("customize")}
               <ChevronDownMiniIcon className="h-3.5 w-3.5" />
             </button>
           </div>
@@ -377,20 +380,21 @@ export function MarketsPage() {
             <table className="min-w-[1180px] w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#181b21] text-[0.74rem] font-semibold uppercase tracking-[0.08em] text-[#6f7a8f]">
-                  <th className="w-14 px-5 py-4 text-center">#</th>
-                  <th className="px-5 py-4">Nombre</th>
-                  <th className="px-5 py-4 text-right">Precio</th>
-                  <th className="px-5 py-4 text-right">1h %</th>
-                  <th className="px-5 py-4 text-right">24h %</th>
-                  <th className="px-5 py-4 text-right">7d %</th>
-                  <th className="px-5 py-4 text-right">Market Cap</th>
-                  <th className="px-5 py-4 text-right">Volumen (24h)</th>
-                  <th className="px-5 py-4 text-center">Últimos 7 días</th>
-                  <th className="w-28 px-5 py-4 text-center">Acciones</th>
+                  <th className="w-14 px-5 py-4 text-center">{RANK_HEADER}</th>
+                  <th className="px-5 py-4">{t("columns.name")}</th>
+                  <th className="px-5 py-4 text-right">{t("columns.price")}</th>
+                  <th className="px-5 py-4 text-right">{t("columns.h1")}</th>
+                  <th className="px-5 py-4 text-right">{t("columns.h24")}</th>
+                  <th className="px-5 py-4 text-right">{t("columns.d7")}</th>
+                  <th className="px-5 py-4 text-right">{t("marketCap")}</th>
+                  <th className="px-5 py-4 text-right">{t("volume24h")}</th>
+                  <th className="px-5 py-4 text-center">{t("columns.last7")}</th>
+                  <th className="w-28 px-5 py-4 text-center">{t("columns.actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#181b21]">
                 {renderTableBody({
+                  t,
                   rows: visibleRows,
                   isTableLoading,
                   tableError,
@@ -407,15 +411,15 @@ export function MarketsPage() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#181b21] px-5 py-4 text-xs text-[#7c8799]">
             <span>
-              Mostrando 1 - {visibleRows.length} de {visibleRows.length} activos
+              {t("showing", { count: String(visibleRows.length) })}
             </span>
             <div className="flex items-center gap-2">
               <button className="px-2 py-1 transition hover:text-white" type="button">
-                Ant
+                {t("prev")}
               </button>
-              <span className="rounded-[0.45rem] bg-[#171b22] px-2.5 py-1 text-white">1</span>
+              <span className="rounded-[0.45rem] bg-[#171b22] px-2.5 py-1 text-white">{1}</span>
               <button className="px-2 py-1 transition hover:text-white" type="button">
-                Sig
+                {t("next")}
               </button>
             </div>
           </div>
@@ -445,6 +449,7 @@ export function MarketsPage() {
 }
 
 function renderTableBody({
+  t,
   rows,
   isTableLoading,
   tableError,
@@ -459,7 +464,7 @@ function renderTableBody({
     return (
       <tr>
         <td className="px-5 py-12 text-center text-[#7c8799]" colSpan={10}>
-          Cargando mercados...
+          {t("loading")}
         </td>
       </tr>
     );
@@ -479,7 +484,7 @@ function renderTableBody({
     return (
       <tr>
         <td className="px-5 py-12 text-center text-[#7c8799]" colSpan={10}>
-          No hay activos disponibles para esta vista.
+          {t("empty")}
         </td>
       </tr>
     );
@@ -494,7 +499,7 @@ function renderTableBody({
           <div className="flex flex-col items-center gap-2">
             <span className="text-[0.92rem] font-medium text-[#9aa8bf]">{row.rank ?? index + 1}</span>
             <button
-              aria-label={watchlisted ? "Remove from watchlist" : "Add to watchlist"}
+              aria-label={watchlisted ? t("removeWatchlist") : t("addWatchlist")}
               className={`transition ${watchlisted ? "text-[#f59e0b]" : "text-[#4b5565] hover:text-white"}`}
               onClick={() => onToggleWatchlist(row.id)}
               type="button"
@@ -526,7 +531,7 @@ function renderTableBody({
         <td className="px-5 py-5 align-middle">
           <div className="flex items-center justify-center gap-2">
             <button
-              aria-label={`Open ${row.symbol} chart`}
+              aria-label={t("openChart", { symbol: row.symbol })}
               className="rounded-[0.72rem] bg-[#11151b] p-2.5 text-[#aab4c3] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)] transition hover:bg-[#171c24] hover:text-white"
               onClick={() => onOpenChart(row)}
               type="button"
@@ -660,6 +665,7 @@ function AssetBadge({
   logoRegistry: AssetLogoRegistry;
   cryptoLogoMap: Record<string, string>;
 }) {
+  const t = useTranslations("markets");
   const logoUrl =
     row.logoUrl ??
     (row.assetType === "CRYPTO" ? cryptoLogoMap[row.symbol] ?? null : getAssetLogoFromRegistry(logoRegistry, row.symbol, row.assetType));
@@ -691,7 +697,7 @@ function AssetBadge({
           <span className="truncate text-[1rem] font-semibold text-[#f4f7fb]">{row.name}</span>
           {row.assetType === "STOCK" ? (
             <span className="rounded-[0.45rem] bg-[#171b22] px-2 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#b2bdd1]">
-              STOCK
+              {t("stockBadge")}
             </span>
           ) : null}
           <span className="rounded-[0.45rem] bg-[#171b22] px-2 py-0.5 text-[0.68rem] font-semibold uppercase tracking-[0.08em] text-[#8d9ab0]">
@@ -736,6 +742,7 @@ function Sparkline({ data, change7d }: { data: number[]; change7d: number | null
 }
 
 function TradingViewModal({ asset, onClose }: { asset: MarketRow | null; onClose: () => void }) {
+  const t = useTranslations("markets");
   if (!asset) return null;
 
   return (
@@ -747,13 +754,13 @@ function TradingViewModal({ asset, onClose }: { asset: MarketRow | null; onClose
     >
       <div className="flex items-center justify-between border-b border-[#181d24] px-5 py-4">
         <div>
-          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-[#7c8799]">Mercados</p>
+          <p className="text-[0.72rem] font-semibold uppercase tracking-[0.22em] text-[#7c8799]">{t("title")}</p>
           <h3 className="mt-1 text-[1.15rem] font-semibold text-[#f4f7fb]">
             {asset.name} <span className="text-[#7c8799]">{asset.symbol}</span>
           </h3>
         </div>
         <button
-          aria-label="Close TradingView modal"
+          aria-label={t("closeChart")}
           className="rounded-full p-2 text-[#8d9ab0] transition hover:bg-white/[0.04] hover:text-white"
           onClick={onClose}
           type="button"
@@ -770,6 +777,7 @@ function TradingViewModal({ asset, onClose }: { asset: MarketRow | null; onClose
 }
 
 function TradingViewWidget({ asset }: { asset: MarketRow }) {
+  const t = useTranslations("markets");
   const widgetHostRef = useRef<HTMLDivElement | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -825,7 +833,7 @@ function TradingViewWidget({ asset }: { asset: MarketRow }) {
   if (failed) {
     return (
       <div className="flex h-full items-center justify-center px-6 text-center text-sm text-[#8d9ab0]">
-        No se pudo cargar el widget avanzado de TradingView para {asset.symbol}.
+        {t("widgetFailed", { symbol: asset.symbol })}
       </div>
     );
   }
@@ -907,7 +915,7 @@ function buildRecentAssets(transactions: TransactionResponse[], rowsBySymbol: Ma
       id: key,
       name: row?.name ?? KNOWN_ASSET_NAMES[symbol] ?? symbol,
       symbol,
-      when: formatTimeAgo(transaction.transactionDate),
+      when: transaction.transactionDate,
     });
   });
 
@@ -988,20 +996,20 @@ function formatPercentValue(value: number | null | undefined, digits = 2) {
   return `${value >= 0 ? "" : "-"}${Math.abs(value).toFixed(digits)}%`;
 }
 
-function formatTimeAgo(isoDate: string) {
+function formatTimeAgo(isoDate: string, t: MarketsTranslator) {
   const diffMs = Date.now() - new Date(isoDate).getTime();
   const diffHours = Math.max(1, Math.floor(diffMs / (1000 * 60 * 60)));
 
   if (diffHours < 24) {
-    return `Hace ${diffHours}h`;
+    return t("hoursAgo", { count: String(diffHours) });
   }
 
   const diffDays = Math.floor(diffHours / 24);
   if (diffDays === 1) {
-    return "Ayer";
+    return t("yesterday");
   }
 
-  return `Hace ${diffDays}d`;
+  return t("daysAgo", { count: String(diffDays) });
 }
 
 function pickPalette(symbol: string) {

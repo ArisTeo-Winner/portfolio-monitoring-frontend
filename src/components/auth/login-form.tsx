@@ -3,13 +3,17 @@
 import type { FormEvent } from "react";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { login } from "@/features/auth/api/login";
+import { ApiError } from "@/lib/api/problem-details";
 import { persistSession } from "@/features/auth/lib/session";
+import { useSlowConnectionHint } from "@/features/auth/hooks/use-slow-connection-hint";
 import { loginSchema } from "@/core/validation/schemas/auth.schemas";
-import { mapApiError, mapZodError } from "@/core/validation/error-mapper";
+import { useErrorMessages } from "@/core/i18n/use-error-messages";
 
 type Props = {
   initialEmail?: string;
@@ -17,11 +21,14 @@ type Props = {
 
 export function LoginForm({ initialEmail = "" }: Props) {
   const router = useRouter();
+  const t = useTranslations("auth");
+  const errors = useErrorMessages();
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const showSlowHint = useSlowConnectionHint(pending);
 
   const disabled = useMemo(() => !email.trim() || !password.trim() || pending, [email, password, pending]);
 
@@ -31,7 +38,7 @@ export function LoginForm({ initialEmail = "" }: Props) {
 
     const parsed = loginSchema.safeParse({ email: email.trim(), password });
     if (!parsed.success) {
-      setError(mapZodError(parsed.error));
+      setError(errors.zod(parsed.error));
       return;
     }
 
@@ -43,7 +50,14 @@ export function LoginForm({ initialEmail = "" }: Props) {
       router.push("/portfolio");
       router.refresh();
     } catch (err) {
-      setError(mapApiError(err, "No fue posible iniciar sesión."));
+      // ADR-0060 D7: a login attempt on an account in the deletion grace window
+      // returns 403 ACCOUNT_DELETION_PENDING — show the "revisa tu correo para
+      // cancelar" notice rather than the generic permission error.
+      if (err instanceof ApiError && err.status === 403 && err.problem?.errorCode === "ACCOUNT_DELETION_PENDING") {
+        setError(t("deletionPending.message"));
+      } else {
+        setError(errors.api(err, t("login.error")));
+      }
     } finally {
       setPending(false);
     }
@@ -61,9 +75,9 @@ export function LoginForm({ initialEmail = "" }: Props) {
         hideLabel
         icon={<MailIcon />}
         inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-        label="Correo"
+        label={t("fields.email")}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="tucorreo@ejemplo.com"
+        placeholder={t("fields.emailPlaceholder")}
         type="email"
         value={email}
         wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
@@ -74,21 +88,28 @@ export function LoginForm({ initialEmail = "" }: Props) {
         hideLabel
         icon={<LockIcon />}
         inputClassName="text-[0.875rem] text-white placeholder:text-[#636c7a] md:text-[1.02rem]"
-        label="Contraseña"
+        label={t("fields.password")}
         onChange={(event) => setPassword(event.target.value)}
         placeholder=".............."
         type={showPassword ? "text" : "password"}
         value={password}
         wrapperClassName="h-12 rounded-xl border border-[#2a2f37] bg-[#0f1116] px-3 py-0 shadow-none transition focus-within:border-[#246f54] focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.18)] md:h-auto md:rounded-[1rem] md:px-4 md:py-[1.02rem] md:shadow-[inset_0_1px_0_rgba(255,255,255,0.02)] md:focus-within:shadow-[0_0_0_1px_rgba(25,195,125,0.24)]"
       />
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          className="text-[0.75rem] font-medium text-[#8896a8] transition hover:text-[#19c37d]"
+          data-testid="forgot-password-link"
+          href="/forgot-password"
+        >
+          {t("login.forgotPassword")}
+        </Link>
         <button
           className="text-[0.75rem] font-medium text-[#8896a8] transition hover:text-[#19c37d]"
           onClick={() => setShowPassword((value) => !value)}
           suppressHydrationWarning
           type="button"
         >
-          {showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+          {showPassword ? t("fields.hidePassword") : t("fields.showPassword")}
         </button>
       </div>
       <Button
@@ -99,8 +120,14 @@ export function LoginForm({ initialEmail = "" }: Props) {
         icon={<ArrowRightIcon />}
         type="submit"
       >
-        {pending ? "Accediendo..." : "Acceder"}
+        {pending ? t("login.submitting") : t("login.submit")}
       </Button>
+      {showSlowHint ? (
+        <p className="flex items-center justify-center gap-2 text-center text-[0.75rem] font-medium text-[#8896a8]" role="status">
+          <SpinnerIcon />
+          {t("slowConnection")}
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -146,6 +173,15 @@ function ArrowRightIcon() {
         strokeLinejoin="round"
         strokeWidth="2"
       />
+    </svg>
+  );
+}
+
+function SpinnerIcon() {
+  return (
+    <svg aria-hidden="true" className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
+      <path d="M21 12a9 9 0 0 0-9-9" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="3" />
     </svg>
   );
 }

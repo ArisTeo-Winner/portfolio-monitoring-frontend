@@ -4,7 +4,6 @@ import { server } from "../../mocks/server";
 import { getPortfolio, invalidatePortfolioCache } from "@/features/portfolio/api/get-portfolio";
 import { portfolioFixtures } from "../../mocks/fixtures/portfolio";
 import { useSessionStore } from "@/state/session.store";
-import { ApiError } from "@/lib/api/problem-details";
 
 // ── Setup ─────────────────────────────────────────────────────────────────────
 

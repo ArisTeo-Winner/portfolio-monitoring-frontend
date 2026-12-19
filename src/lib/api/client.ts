@@ -1,7 +1,7 @@
 import { env, ensureClientRuntimeConfig } from "@/lib/config/env";
 import { ApiError, localizedErrorMessage, type ProblemDetails } from "@/lib/api/problem-details";
 import { endpoints } from "@/lib/api/endpoints";
-import { expireSession, persistSession, readSession } from "@/features/auth/lib/session";
+import { expireSession, markDeletionPending, persistSession, readSession } from "@/features/auth/lib/session";
 
 // body accepts FormData too — doApiRequest below branches on `instanceof FormData`
 // to skip JSON.stringify/Content-Type for uploads.
@@ -84,7 +84,8 @@ async function doApiRequest<T>(
     cache: "no-store",
     // Required: sends the HttpOnly refresh-token cookie on every backend request.
     // Without this the browser silently omits the cookie and silent refresh fails.
-    credentials: "include",
+    // Public routes may opt out explicitly (e.g. terminology, ADR-0051 S3).
+    credentials: options.credentials ?? "include",
   });
 
   const raw = await response.text();
@@ -133,7 +134,7 @@ function isRefreshExcludedPath(path: string) {
  * Concurrent callers: only one refresh request is issued at a time.
  * All others wait in the queue and are resolved once the first call settles.
  */
-async function tryRefreshSession(): Promise<boolean> {
+export async function tryRefreshSession(): Promise<boolean> {
   // If a refresh is already in flight, wait for it instead of starting another.
   if (_isRefreshing) {
     return enqueueRefresh();
@@ -150,6 +151,12 @@ async function tryRefreshSession(): Promise<boolean> {
     });
 
     if (!response.ok) {
+      // ADR-0060 D7: the BFF turns a backend 403 ACCOUNT_DELETION_PENDING into a
+      // 403 with that errorCode (cookie already dropped). Flag it so the ensuing
+      // expireSession routes to the deletion-pending notice, not session-expired.
+      if (response.status === 403 && (await isDeletionPending(response))) {
+        markDeletionPending();
+      }
       flushRefreshQueue(false);
       return false;
     }
@@ -168,6 +175,15 @@ async function tryRefreshSession(): Promise<boolean> {
     return false;
   } finally {
     _isRefreshing = false;
+  }
+}
+
+async function isDeletionPending(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.clone().json()) as Record<string, unknown>;
+    return body?.errorCode === "ACCOUNT_DELETION_PENDING";
+  } catch {
+    return false;
   }
 }
 

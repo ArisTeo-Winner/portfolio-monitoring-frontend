@@ -181,12 +181,28 @@ test.describe("Performance básica — loading states", () => {
     // Wait 3s to detect any polling/retry loop
     await page.waitForTimeout(3_000);
 
-    // Max 3 calls: initial fetch + possible retry on 401 refresh + one re-fetch.
-    // More than 5 suggests an infinite loop.
-    expect(
-      requests.length,
-      `portfolio API called ${requests.length} times — possible infinite loop`,
-    ).toBeLessThanOrEqual(5);
+    // A loop hammers the SAME endpoint repeatedly, so assert per-endpoint (path
+    // without query), not on the total. The portfolio page legitimately fans out
+    // across several distinct endpoints under ADR-0052 portfolio workspaces:
+    // the protected shell's global total-balance summary (unscoped
+    // /me/portfolio + /me/portfolio/summary) plus the page's workspace-scoped
+    // consolidated view (/me/portfolio, /me/portfolio/summary and
+    // /me/portfolio/history, each ?portfolioId=overview). A fixed total ceiling
+    // would need bumping every time a widget is added; this does not.
+    //
+    // Budget per endpoint = 3: initial fetch + possible retry on 401 refresh +
+    // one re-fetch. More than that for a single endpoint suggests a loop.
+    const perEndpoint = new Map<string, number>();
+    for (const url of requests) {
+      const path = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
+      perEndpoint.set(path, (perEndpoint.get(path) ?? 0) + 1);
+    }
+    for (const [path, count] of perEndpoint) {
+      expect(
+        count,
+        `${path} called ${count} times — possible infinite loop (all: ${requests.length})`,
+      ).toBeLessThanOrEqual(3);
+    }
   });
 
   test("anonymous redirect: no loop entre /portfolio y /login", async ({ page }) => {

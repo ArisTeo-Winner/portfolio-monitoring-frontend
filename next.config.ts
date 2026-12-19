@@ -1,4 +1,14 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// ADR-0048: wires the per-request i18n config (locale + message catalog) and
+// generates strict message type declarations for ICU arguments.
+const withNextIntl = createNextIntlPlugin({
+  requestConfig: "./src/i18n/request.ts",
+  experimental: {
+    createMessagesDeclaration: "./messages/es.json",
+  },
+});
 
 const distDir = process.env.NEXT_OUTPUT_DIR?.trim() || ".next";
 
@@ -51,4 +61,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

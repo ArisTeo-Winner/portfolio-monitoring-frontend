@@ -49,3 +49,30 @@ export type BackendMarker = {
   readonly total?: number;
   readonly label?: string;
 };
+
+// ADR-0044 F3: opt-in wrapper for the per-asset history, requested with
+// `Accept: application/vnd.portfolio.v2+json`. `series[].value` is already in
+// the user's presentation currency (converted with each day's FX, same rule as
+// /me/portfolio/history), and `meta.currency` is the real currency of the
+// series — read it to label the axis, never assume it. This mirrors the
+// backend contract; it is NOT a frontend-inferred field.
+export type AssetHistoryMeta = {
+  readonly symbol: string;
+  readonly range: ChartRange;
+  readonly currency: string;
+  readonly valueKind: "POSITION_VALUE" | (string & {});
+  readonly points: number;
+  readonly presentation?: {
+    readonly baseCurrency: string;
+    readonly displayCurrency: string;
+    readonly fxRate: number;
+    readonly rateProvider: string | null;
+    readonly rateAsOf: string | null;
+  };
+};
+
+export type AssetHistoryV2Response = {
+  readonly meta: AssetHistoryMeta;
+  readonly series: readonly TimeValuePoint[];
+  readonly markers?: readonly BackendMarker[];
+};

@@ -1,0 +1,138 @@
+{
+  "version": "1.1.0",
+  "context": {
+    "locale": "en",
+    "region": "MX",
+    "domain": "reporting",
+    "assetClass": null,
+    "level": "default"
+  },
+  "terms": {
+    "fin.costBasis.open": {
+      "label": "Cost of open positions",
+      "short": "Open cost",
+      "definition": "What you paid for the units you still hold, using weighted average cost and including fees.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.income.dividendsNet": {
+      "label": "Net dividends",
+      "short": "Dividends",
+      "definition": "Dividends received after tax withholding.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.invested.cumulative": {
+      "label": "Total invested",
+      "short": "Invested",
+      "definition": "Sum of what you paid across all your purchases, fees included, even for positions you have since sold. Not adjusted for inflation.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.method.averageCost": {
+      "label": "Average cost",
+      "short": "Avg. cost",
+      "definition": "Method that spreads the cost of your purchases evenly, weighted across all units. Names the method, not a figure.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.pnl.allTime": {
+      "label": "All-time profit",
+      "short": "All-time",
+      "definition": "Realized plus unrealized gain. Excludes dividends.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.pnl.realized": {
+      "label": "Realized gain",
+      "short": "Realized",
+      "definition": "Gain or loss you locked in by selling, calculated with average cost.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.pnl.unrealized": {
+      "label": "Unrealized gain",
+      "short": "Unrealized",
+      "definition": "Difference between the current value of what you hold and what you paid for it. Can be negative.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.portfolio": {
+      "label": "Portfolio",
+      "short": "Portfolio",
+      "definition": "All the investments you track in the app: crypto, stocks, ETFs and fixed income.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    },
+    "fin.return.total": {
+      "label": "Total return",
+      "short": "Return",
+      "definition": "All-time profit plus net dividends, relative to total invested.",
+      "conceptVersion": "1.0.0",
+      "status": "approved",
+      "replacedBy": null,
+      "resolvedFrom": {
+        "locale": "en",
+        "region": null,
+        "assetClass": null,
+        "level": null
+      }
+    }
+  }
+}

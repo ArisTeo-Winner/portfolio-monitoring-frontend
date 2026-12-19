@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { E2E_BASE_URL, e2eWebServer } from "./playwright.web-server";
 
 /**
  * Fintech Density viewport standard — mobile-first at 375×812.
@@ -59,8 +60,9 @@ export default defineConfig({
 
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  // Local runs use 2 workers against a single `next dev`, so the first hit to a
-  // route pays an on-demand compile under CPU contention — enough to make timing
+  // Tests run against a production build (playwright.web-server.ts), so routes
+  // no longer pay an on-demand compile. Historically, against `next dev`, the
+  // first hit to a route paid that compile under CPU contention — enough to make timing
   // / "visible within Ns" smoke tests flake once. One local retry absorbs that
   // cold-compile outlier (CI already uses 2); a genuine failure still fails every
   // attempt, so this hides no real regression.
@@ -74,7 +76,7 @@ export default defineConfig({
   ],
 
   use: {
-    baseURL: process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000",
+    baseURL: E2E_BASE_URL,
     viewport: MOBILE_VIEWPORT,
     screenshot: "only-on-failure",
     video: "retain-on-failure",
@@ -128,13 +130,6 @@ export default defineConfig({
     },
   ],
 
-  webServer:
-    process.env.PLAYWRIGHT_BASE_URL
-      ? undefined
-      : {
-          command: "npm run dev",
-          url: "http://localhost:3000",
-          reuseExistingServer: !process.env.CI,
-          timeout: 120_000,
-        },
+  // Production build on :3100 — see playwright.web-server.ts.
+  webServer: e2eWebServer,
 });

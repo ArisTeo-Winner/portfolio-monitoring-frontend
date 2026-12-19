@@ -1,19 +1,16 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useDividendGrowth } from "@/features/market/hooks/use-dividend-growth";
 
-const HORIZONS = [
-  { key: "cagr1y", label: "1A" },
-  { key: "cagr3y", label: "3A" },
-  { key: "cagr5y", label: "5A" },
-  { key: "cagr10y", label: "10A" },
-] as const;
+const HORIZONS = [{ key: "cagr1y" }, { key: "cagr3y" }, { key: "cagr5y" }, { key: "cagr10y" }] as const;
 
 // Dividend-growth panel for a single holding. CAGR values arrive as FRACTIONS
 // (0.0734 = 7.34%). The whole section self-hides for assets with no dividend
 // history, so it never shows an empty card on non-dividend holdings.
 export function DividendGrowthCard({ symbol }: { symbol: string }) {
+  const t = useTranslations("dividendGrowth");
   const { data } = useDividendGrowth(symbol);
 
   const recent = useMemo(() => {
@@ -32,15 +29,15 @@ export function DividendGrowthCard({ symbol }: { symbol: string }) {
     <section className="border-t border-[#1a1f29]">
       <div className="flex items-center justify-between border-b border-[#1a1f29] px-6 py-3">
         <span className="text-[0.75rem] font-semibold uppercase tracking-[0.18em] text-[#74829a]">
-          Crecimiento de dividendos
+          {t("title")}
         </span>
-        <span className="text-[0.72rem] text-fintech-muted">CAGR del dividendo por acción (DPS)</span>
+        <span className="text-[0.72rem] text-fintech-muted">{t("subtitle")}</span>
       </div>
 
       <div className="px-6 py-5">
         <div className="grid grid-cols-4 gap-2.5">
           {HORIZONS.map((horizon) => (
-            <CagrChip key={horizon.key} label={horizon.label} fraction={data[horizon.key]} />
+            <CagrChip key={horizon.key} label={t(`horizon.${horizon.key}`)} fraction={data[horizon.key]} />
           ))}
         </div>
 
@@ -54,16 +51,16 @@ export function DividendGrowthCard({ symbol }: { symbol: string }) {
                     <span
                       className="w-full rounded-t-[0.3rem] bg-gradient-to-t from-[#0f9e67] to-[#1fd38b]"
                       style={{ height: `${height}%` }}
-                      title={`${point.year}: ${point.totalDps} DPS`}
+                      title={t("barTitle", { year: String(point.year), value: String(point.totalDps) })}
                     />
-                    <span className="text-[0.62rem] tabular-nums text-fintech-dim">{`'${String(point.year).slice(-2)}`}</span>
+                    <span className="text-[0.62rem] tabular-nums text-fintech-dim">{shortYear(point.year)}</span>
                   </div>
                 );
               })}
             </div>
             {latest ? (
               <p className="mt-3 text-[0.74rem] text-fintech-muted">
-                DPS {latest.year}:{" "}
+                {t("latest", { year: String(latest.year) })}{" "}
                 <span className="font-semibold tabular-nums text-white">
                   {latest.totalDps}
                   {data.currency ? ` ${data.currency}` : ""}
@@ -75,6 +72,11 @@ export function DividendGrowthCard({ symbol }: { symbol: string }) {
       </div>
     </section>
   );
+}
+
+// '24-style two-digit year label for the DPS bars.
+function shortYear(year: number): string {
+  return `'${String(year).slice(-2)}`;
 }
 
 function CagrChip({ label, fraction }: { label: string; fraction: number | null }) {

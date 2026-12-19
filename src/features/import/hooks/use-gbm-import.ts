@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ApiError, getProblemMessage } from "@/lib/api/problem-details";
 import {
   getImportJob,
@@ -22,6 +23,8 @@ export const POLL_TIMEOUT_MS = 120_000;
 type Options = {
   pollIntervalMs?: number;
   pollTimeoutMs?: number;
+  /** ADR-0052 FDR-14: portfolio the imported rows land in; omitted = the default. */
+  portfolioId?: string;
 };
 
 function isPdfFile(file: File) {
@@ -37,7 +40,8 @@ function messageFromError(error: unknown, fallback: string): string {
   if (error instanceof ApiError) {
     return error.problem?.detail?.trim() || getProblemMessage(error);
   }
-  return error instanceof Error ? error.message : fallback;
+  // Non-problem errors (network, thrown bugs) never surface their raw message.
+  return fallback;
 }
 
 function sortByNewest(a: ImportJob, b: ImportJob) {
@@ -45,8 +49,10 @@ function sortByNewest(a: ImportJob, b: ImportJob) {
 }
 
 export function useGbmImport(options: Options = {}) {
+  const t = useTranslations("import.errors");
   const pollIntervalMs = options.pollIntervalMs ?? POLL_INTERVAL_MS;
   const pollTimeoutMs = options.pollTimeoutMs ?? POLL_TIMEOUT_MS;
+  const portfolioId = options.portfolioId;
 
   const [jobsById, setJobsById] = useState<Record<string, ImportJob>>({});
   const [order, setOrder] = useState<string[]>([]);
@@ -113,7 +119,7 @@ export function useGbmImport(options: Options = {}) {
       if (files.length === 0) return;
 
       if (files.some((file) => !isPdfFile(file))) {
-        setUploadError((prev) => ({ ...prev, [channel]: "Solo se permiten archivos PDF." }));
+        setUploadError((prev) => ({ ...prev, [channel]: t("pdfOnly") }));
         return;
       }
 
@@ -126,26 +132,26 @@ export function useGbmImport(options: Options = {}) {
       } catch (error) {
         setUploadError((prev) => ({
           ...prev,
-          [channel]: messageFromError(error, "No se pudieron subir los archivos."),
+          [channel]: messageFromError(error, t("uploadFailed")),
         }));
       } finally {
         setUploading((prev) => ({ ...prev, [channel]: false }));
       }
     },
-    [mergeJobs],
+    [mergeJobs, t],
   );
 
   // Channel 1 — GBM monthly statement (MXN). One file per month; the endpoint
   // returns a single job, normalized to an array for the shared pipeline.
   const uploadStatement = useCallback(
-    (file: File) => runUpload("statement", [file], async () => [await uploadMonthlyStatement(file)]),
-    [runUpload],
+    (file: File) => runUpload("statement", [file], async () => [await uploadMonthlyStatement(file, portfolioId)]),
+    [runUpload, portfolioId],
   );
 
   // Channel 2 — DriveWealth confirmations (USD). One or more files per upload.
   const uploadConfirmations = useCallback(
-    (files: File[]) => runUpload("confirmations", files, () => uploadDriveWealthConfirmations(files)),
-    [runUpload],
+    (files: File[]) => runUpload("confirmations", files, () => uploadDriveWealthConfirmations(files, portfolioId)),
+    [runUpload, portfolioId],
   );
 
   const retry = useCallback(async (jobId: string) => {
@@ -162,10 +168,10 @@ export function useGbmImport(options: Options = {}) {
     } catch (error) {
       setRetryErrors((prev) => ({
         ...prev,
-        [jobId]: messageFromError(error, "No se pudo reintentar la carga."),
+        [jobId]: messageFromError(error, t("retryFailed")),
       }));
     }
-  }, [mergeJobs]);
+  }, [mergeJobs, t]);
 
   // Manual re-poll after the safety timeout stopped polling.
   const refresh = useCallback(() => {

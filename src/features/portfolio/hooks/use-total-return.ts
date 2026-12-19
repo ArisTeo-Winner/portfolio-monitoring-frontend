@@ -19,15 +19,16 @@ export type TotalReturnBreakdown = {
   price: number; // plusvalía — allTimeProfit (realized + unrealized)
   income: number; // Σ net dividends
   totalReturn: number; // price + income
-  totalReturnPercent: number; // percent (e.g. 45.00 = 45%), currency-invariant
+  totalReturnPercent: number; // percent (e.g. 45.00 = 45%); ADR-0044 F2: this now
+  // differs between USD and MXN because it includes FX gain/loss (not currency-invariant)
   costBasis: number; // total invested incl. already-sold positions
   realized: number | null; // from realizedPnl, else null → caller derives
   unrealized: number | null; // from unrealizedPnl, else null → caller derives
   currency: DisplayCurrency;
 };
 
-export function useTotalReturn(): TotalReturnBreakdown | null {
-  const { data } = usePortfolioSummary();
+export function useTotalReturn(currency?: string): TotalReturnBreakdown | null {
+  const { data } = usePortfolioSummary(currency);
 
   if (!data || data.dividendIncome == null || data.totalReturn == null) return null;
 

@@ -1,43 +1,55 @@
 import { apiRequest } from "@/lib/api/client";
 import { endpoints } from "@/lib/api/endpoints";
 import type { PortfolioEntry } from "@/features/portfolio/types/portfolio.types";
+import { scopedPath, scopeKey } from "@/features/portfolios/model/portfolio.rules";
+import type { PortfolioScope } from "@/features/portfolios/model/portfolio.types";
 
 const PORTFOLIO_CACHE_TTL_MS = 1500;
 
-let portfolioCache: PortfolioEntry[] | null = null;
-let portfolioCacheAt = 0;
-let portfolioInFlight: Promise<PortfolioEntry[]> | null = null;
+type CacheSlot = { data: PortfolioEntry[] | null; at: number; inFlight: Promise<PortfolioEntry[]> | null };
 
-export async function getPortfolio(options: { force?: boolean } = {}) {
-  const { force = false } = options;
+// One slot per scope (ADR-0052 F3): switching portfolio must never serve the
+// previous portfolio's positions from this short dedupe cache.
+const slots = new Map<string, CacheSlot>();
+
+function slotFor(key: string) {
+  let slot = slots.get(key);
+  if (!slot) {
+    slot = { data: null, at: 0, inFlight: null };
+    slots.set(key, slot);
+  }
+  return slot;
+}
+
+/**
+ * `GET /me/portfolio`. With `scope` the positions of that portfolio (or the
+ * aggregated Overview); without it the backend answers for Overview, which is
+ * what pages outside the workspace manager want.
+ */
+export async function getPortfolio(options: { force?: boolean; scope?: PortfolioScope } = {}) {
+  const { force = false, scope } = options;
+  const slot = slotFor(scope ? scopeKey(scope) : "unscoped");
   const now = Date.now();
 
   if (!force) {
-    if (portfolioCache && now - portfolioCacheAt < PORTFOLIO_CACHE_TTL_MS) {
-      return portfolioCache;
-    }
-
-    if (portfolioInFlight) {
-      return portfolioInFlight;
-    }
+    if (slot.data && now - slot.at < PORTFOLIO_CACHE_TTL_MS) return slot.data;
+    if (slot.inFlight) return slot.inFlight;
   }
 
-  const request = apiRequest<PortfolioEntry[]>(endpoints.portfolio.me, { auth: true, method: "GET" })
+  const request = apiRequest<PortfolioEntry[]>(scopedPath(endpoints.portfolio.me, scope), { auth: true, method: "GET" })
     .then((data) => {
-      portfolioCache = data;
-      portfolioCacheAt = Date.now();
+      slot.data = data;
+      slot.at = Date.now();
       return data;
     })
     .finally(() => {
-      portfolioInFlight = null;
+      slot.inFlight = null;
     });
 
-  portfolioInFlight = request;
+  slot.inFlight = request;
   return request;
 }
 
 export function invalidatePortfolioCache() {
-  portfolioCache = null;
-  portfolioCacheAt = 0;
-  portfolioInFlight = null;
+  slots.clear();
 }

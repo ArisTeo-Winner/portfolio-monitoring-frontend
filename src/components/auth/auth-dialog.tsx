@@ -6,7 +6,6 @@ import { LoginForm } from "@/components/auth/login-form";
 import { RegisterForm } from "@/components/auth/register-form";
 import { Modal } from "@/components/ui/modal";
 import { ProblemAlert } from "@/components/ui/problem-alert";
-import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 type Mode = "login" | "register";
 
@@ -52,11 +51,10 @@ export function AuthDialog({
               {mode === "login" ? t("loginSubtitle") : t("registerSubtitle")}
             </p>
           </div>
-          {/* Language selector lives inside the dialog: the landing header's
-              switcher sits behind the modal overlay, so a signed-out user could
-              not change language from the login/register screen otherwise. */}
+          {/* The language switcher lives only on the landing header (one place
+              for the whole app); the user picks the language before opening this
+              dialog. */}
           <div className="flex shrink-0 items-center gap-2">
-            <LanguageSwitcher />
             <button
               aria-label={t("close")}
               className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#20232a] text-[#8f98a7] transition hover:bg-[#252932] hover:text-white md:h-10 md:w-10 md:rounded-[0.95rem]"

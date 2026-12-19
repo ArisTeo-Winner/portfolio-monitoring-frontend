@@ -23,7 +23,14 @@ const EMPTY_MARKET_ROWS: MarketRow[] = [];
 const EMPTY_TRENDING_ASSETS: TrendingMarketAsset[] = [];
 
 // Backend OAuth error codes with their own copy in `auth.oauth.<code>`.
-const KNOWN_OAUTH_ERRORS = ["OIDC_LOGIN_FAILED", "OAUTH2_PRINCIPAL_INVALID", "OAUTH2_TOKEN_ISSUE_FAILED"] as const;
+// ADR-0060 D7: a Google login on an account in the deletion grace window
+// redirects with oauth_error=ACCOUNT_DELETION_PENDING.
+const KNOWN_OAUTH_ERRORS = [
+  "OIDC_LOGIN_FAILED",
+  "OAUTH2_PRINCIPAL_INVALID",
+  "OAUTH2_TOKEN_ISSUE_FAILED",
+  "ACCOUNT_DELETION_PENDING",
+] as const;
 type KnownOAuthError = (typeof KNOWN_OAUTH_ERRORS)[number];
 
 function isKnownOAuthError(code: string): code is KnownOAuthError {
@@ -50,6 +57,9 @@ export function LandingPage({
   const tAuth = useTranslations("auth");
   const oauthError = searchParams?.get("oauth_error");
   const sessionExpired = searchParams?.get("session_expired");
+  // ADR-0060 D7: the silent refresh teardown lands here when the account is in
+  // the deletion grace window.
+  const deletionPending = searchParams?.get("account_deletion_pending");
 
   const oauthErrorMessage = oauthError
     ? isKnownOAuthError(oauthError)
@@ -57,7 +67,8 @@ export function LandingPage({
       : tAuth("oauth.generic")
     : null;
   const sessionExpiredMessage = sessionExpired ? tAuth("session.expired") : null;
-  const authMessage = sessionExpiredMessage ?? oauthErrorMessage;
+  const deletionPendingMessage = deletionPending ? tAuth("deletionPending.message") : null;
+  const authMessage = deletionPendingMessage ?? sessionExpiredMessage ?? oauthErrorMessage;
 
   const initialOpen = openOnLoad;
 

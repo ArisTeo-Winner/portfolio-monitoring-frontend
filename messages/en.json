@@ -217,6 +217,9 @@
     }
   },
   "auth": {
+    "deletionPending": {
+      "message": "Your account is scheduled for deletion. Check your email to cancel it."
+    },
     "callback": {
       "backToLogin": "Back to sign in",
       "configInvalid": "Google sign-in failed because of an app configuration problem.",
@@ -271,6 +274,7 @@
       "submitting": "Signing in..."
     },
     "oauth": {
+      "ACCOUNT_DELETION_PENDING": "Your account is scheduled for deletion. Check your email to cancel it.",
       "generic": "We could not complete the social sign-in.",
       "OAUTH2_PRINCIPAL_INVALID": "The Google session could not be linked to a valid account.",
       "OAUTH2_TOKEN_ISSUE_FAILED": "Google authenticated the account, but the backend could not issue the tokens.",
@@ -998,6 +1002,73 @@
     "unavailable": "Unavailable"
   },
   "settings": {
+    "dangerZone": {
+      "title": "Delete account",
+      "description": "Delete your account and all your data. This action cannot be undone.",
+      "openButton": "Delete my account",
+      "phrase": "DELETE MY ACCOUNT",
+      "dialog": {
+        "title": "Delete your account?",
+        "body": "Your profile, portfolios and transactions will be deleted. You will have 14 days to cancel from your email before it becomes permanent.",
+        "prompt": "Type «{phrase}» to continue",
+        "inputLabel": "Confirmation phrase",
+        "submit": "Continue",
+        "submitting": "Sending code…",
+        "cancel": "Cancel"
+      },
+      "code": {
+        "title": "Enter the verification code",
+        "subtitle": "We sent a 6-digit code to {email}.",
+        "inputLabel": "6-digit code",
+        "submit": "Confirm deletion",
+        "submitting": "Confirming…",
+        "resend": "Resend code",
+        "resending": "Resending…",
+        "resendIn": "Resend code in {seconds} s",
+        "expiresIn": "The code expires in {time}",
+        "expired": "The code expired. Start over.",
+        "attemptsLeft": "Wrong code. You have {count} attempts left.",
+        "slowConnection": "This is taking a little while…"
+      },
+      "scheduled": {
+        "title": "Deletion scheduled",
+        "body": "Your account will be deleted on {date}. If you change your mind, use the cancellation link we sent to your email before that date.",
+        "goToLogin": "Go to sign in"
+      },
+      "confirmLink": {
+        "eyebrow": "Account deletion",
+        "title": "Confirm deletion",
+        "subtitle": "Press the button to confirm the deletion of your account.",
+        "submit": "Confirm deletion",
+        "submitting": "Confirming…",
+        "slowConnection": "This is taking a little while…",
+        "invalidTitle": "Invalid link",
+        "invalidBody": "This confirmation link is invalid or has expired.",
+        "missingTokenBody": "The link token is missing. Open the full link from your email.",
+        "goToLogin": "Go to sign in",
+        "error": "We could not confirm the deletion. Please try again."
+      },
+      "cancelLink": {
+        "eyebrow": "Account deletion",
+        "title": "Cancel deletion",
+        "subtitle": "Press the button to cancel the deletion and keep your account.",
+        "submit": "Cancel deletion",
+        "submitting": "Cancelling…",
+        "slowConnection": "This is taking a little while…",
+        "successTitle": "Deletion cancelled",
+        "successBody": "Your account is still active. You can sign in normally.",
+        "invalidTitle": "Invalid link",
+        "invalidBody": "This cancellation link is invalid or has expired.",
+        "missingTokenBody": "The link token is missing. Open the full link from your email.",
+        "goToLogin": "Go to sign in",
+        "error": "We could not cancel the deletion. Please try again."
+      },
+      "errors": {
+        "emailNotVerified": "Verify your email first to delete your account.",
+        "invalidState": "We could not start the deletion. Please try later.",
+        "generic": "We could not complete the deletion. Please try again."
+      }
+    },
     "account": {
       "address": "Address",
       "city": "City",

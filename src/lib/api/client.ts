@@ -1,7 +1,7 @@
 import { env, ensureClientRuntimeConfig } from "@/lib/config/env";
 import { ApiError, localizedErrorMessage, type ProblemDetails } from "@/lib/api/problem-details";
 import { endpoints } from "@/lib/api/endpoints";
-import { expireSession, persistSession, readSession } from "@/features/auth/lib/session";
+import { expireSession, markDeletionPending, persistSession, readSession } from "@/features/auth/lib/session";
 
 // body accepts FormData too — doApiRequest below branches on `instanceof FormData`
 // to skip JSON.stringify/Content-Type for uploads.
@@ -151,6 +151,12 @@ async function tryRefreshSession(): Promise<boolean> {
     });
 
     if (!response.ok) {
+      // ADR-0060 D7: the BFF turns a backend 403 ACCOUNT_DELETION_PENDING into a
+      // 403 with that errorCode (cookie already dropped). Flag it so the ensuing
+      // expireSession routes to the deletion-pending notice, not session-expired.
+      if (response.status === 403 && (await isDeletionPending(response))) {
+        markDeletionPending();
+      }
       flushRefreshQueue(false);
       return false;
     }
@@ -169,6 +175,15 @@ async function tryRefreshSession(): Promise<boolean> {
     return false;
   } finally {
     _isRefreshing = false;
+  }
+}
+
+async function isDeletionPending(response: Response): Promise<boolean> {
+  try {
+    const body = (await response.clone().json()) as Record<string, unknown>;
+    return body?.errorCode === "ACCOUNT_DELETION_PENDING";
+  } catch {
+    return false;
   }
 }
 

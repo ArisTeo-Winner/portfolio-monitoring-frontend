@@ -277,6 +277,9 @@
     "needsSymbol": "Requiere un símbolo"
   },
   "auth": {
+    "deletionPending": {
+      "message": "Tu cuenta está programada para eliminarse. Revisa tu correo para cancelar la eliminación."
+    },
     "dialog": {
       "welcome": "Bienvenido",
       "createAccount": "Crea tu cuenta",
@@ -392,6 +395,7 @@
       "signIn": "Inicia sesión"
     },
     "oauth": {
+      "ACCOUNT_DELETION_PENDING": "Tu cuenta está programada para eliminarse. Revisa tu correo para cancelar la eliminación.",
       "OIDC_LOGIN_FAILED": "No fue posible completar el acceso con Google.",
       "OAUTH2_PRINCIPAL_INVALID": "La sesión de Google no pudo vincularse a una cuenta válida.",
       "OAUTH2_TOKEN_ISSUE_FAILED": "Google autenticó la cuenta, pero el backend no pudo emitir los tokens.",
@@ -1194,6 +1198,73 @@
     "loadError": "No fue posible cargar los activos."
   },
   "settings": {
+    "dangerZone": {
+      "title": "Eliminar cuenta",
+      "description": "Elimina tu cuenta y todos tus datos. Esta acción no se puede deshacer.",
+      "openButton": "Eliminar mi cuenta",
+      "phrase": "ELIMINAR MI CUENTA",
+      "dialog": {
+        "title": "¿Eliminar tu cuenta?",
+        "body": "Se eliminarán tu perfil, portafolios y transacciones. Tendrás 14 días para cancelar desde tu correo antes de que sea permanente.",
+        "prompt": "Escribe «{phrase}» para continuar",
+        "inputLabel": "Frase de confirmación",
+        "submit": "Continuar",
+        "submitting": "Enviando código…",
+        "cancel": "Cancelar"
+      },
+      "code": {
+        "title": "Ingresa el código de verificación",
+        "subtitle": "Enviamos un código de 6 dígitos a {email}.",
+        "inputLabel": "Código de 6 dígitos",
+        "submit": "Confirmar eliminación",
+        "submitting": "Confirmando…",
+        "resend": "Reenviar código",
+        "resending": "Reenviando…",
+        "resendIn": "Reenviar código en {seconds} s",
+        "expiresIn": "El código expira en {time}",
+        "expired": "El código expiró. Vuelve a empezar.",
+        "attemptsLeft": "Código incorrecto. Te quedan {count} intentos.",
+        "slowConnection": "Esto está tardando un poco…"
+      },
+      "scheduled": {
+        "title": "Eliminación programada",
+        "body": "Tu cuenta se eliminará el {date}. Si cambias de opinión, usa el enlace de cancelación que enviamos a tu correo antes de esa fecha.",
+        "goToLogin": "Ir a iniciar sesión"
+      },
+      "confirmLink": {
+        "eyebrow": "Eliminación de cuenta",
+        "title": "Confirmar eliminación",
+        "subtitle": "Pulsa el botón para confirmar la eliminación de tu cuenta.",
+        "submit": "Confirmar eliminación",
+        "submitting": "Confirmando…",
+        "slowConnection": "Esto está tardando un poco…",
+        "invalidTitle": "Enlace no válido",
+        "invalidBody": "Este enlace de confirmación no es válido o ya expiró.",
+        "missingTokenBody": "Falta el token del enlace. Abre el enlace completo del correo.",
+        "goToLogin": "Ir a iniciar sesión",
+        "error": "No pudimos confirmar la eliminación. Intenta de nuevo."
+      },
+      "cancelLink": {
+        "eyebrow": "Eliminación de cuenta",
+        "title": "Cancelar eliminación",
+        "subtitle": "Pulsa el botón para cancelar la eliminación y mantener tu cuenta.",
+        "submit": "Cancelar eliminación",
+        "submitting": "Cancelando…",
+        "slowConnection": "Esto está tardando un poco…",
+        "successTitle": "Eliminación cancelada",
+        "successBody": "Tu cuenta sigue activa. Puedes iniciar sesión normalmente.",
+        "invalidTitle": "Enlace no válido",
+        "invalidBody": "Este enlace de cancelación no es válido o ya expiró.",
+        "missingTokenBody": "Falta el token del enlace. Abre el enlace completo del correo.",
+        "goToLogin": "Ir a iniciar sesión",
+        "error": "No pudimos cancelar la eliminación. Intenta de nuevo."
+      },
+      "errors": {
+        "emailNotVerified": "Primero verifica tu correo para poder eliminar la cuenta.",
+        "invalidState": "No se pudo iniciar la eliminación. Intenta más tarde.",
+        "generic": "No pudimos completar la eliminación. Intenta de nuevo."
+      }
+    },
     "label": "Configuración",
     "navAria": "Navegación de configuración",
     "nav": {

@@ -24,6 +24,22 @@ export const endpoints = {
     // NOT log the user in. Called server-side via the BFF proxy below.
     emailVerifyLink: "/api/v1/auth/email/verify-link",
   },
+  // ADR-0060 / backend ADR-0058 secure account deletion (account-deletion.v1).
+  // Multi-step: phrase → email OTP challenge → confirm (code OR magic link) →
+  // DELETION_PENDING with a 14-day grace window; plus a public cancel link.
+  // Authenticated steps carry the Bearer token; the two link steps are public and
+  // forward only { token }. Called server-side by the BFF proxies below.
+  accountDeletion: {
+    // POST { confirmation, locale } → 202 CHALLENGE_SENT; GET → 200 ChallengeSent | 204.
+    request: "/api/v1/me/account/deletion",
+    resend: "/api/v1/me/account/deletion/resend",
+    // POST { code } → 202 DELETION_PENDING { scheduledFor, gracePeriodDays }.
+    confirm: "/api/v1/me/account/deletion/confirm",
+    // Public POST { token } (43-char base64url) → 202 DELETION_PENDING.
+    confirmLink: "/api/v1/auth/account-deletion/confirm-link",
+    // Public POST { token } → 204 (account back to ACTIVE; does NOT sign in).
+    cancel: "/api/v1/auth/account-deletion/cancel",
+  },
   // First-party BFF route handlers (src/app/api/auth/*), same-origin. These own
   // the `cpm.rt` HttpOnly cookie; the browser talks to these, never to the
   // backend origin, for the token lifecycle.
@@ -53,6 +69,16 @@ export const endpoints = {
     stock: "/api/marketdata/stock",
     // ADR-0049/0051 terminology bundle. Public: called without token or cookies.
     terminology: "/api/terminology",
+    // ADR-0060 account-deletion same-origin proxies. The authenticated steps
+    // (request/resend/confirm) attach the Bearer and reach the backend via these;
+    // `confirm` drops the `cpm.rt` cookie on 202 (all sessions revoked). The two
+    // link proxies are public and forward only { token }; `confirmLink` also drops
+    // the cookie on 202 in case the link is opened in the logged-in browser.
+    accountDeletion: "/api/me/account/deletion",
+    accountDeletionResend: "/api/me/account/deletion/resend",
+    accountDeletionConfirm: "/api/me/account/deletion/confirm",
+    accountDeletionConfirmLink: "/api/auth/account-deletion/confirm-link",
+    accountDeletionCancel: "/api/auth/account-deletion/cancel",
   },
   users: {
     me: "/api/v1/users/me",

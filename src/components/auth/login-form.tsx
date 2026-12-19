@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProblemAlert } from "@/components/ui/problem-alert";
 import { login } from "@/features/auth/api/login";
+import { ApiError } from "@/lib/api/problem-details";
 import { persistSession } from "@/features/auth/lib/session";
 import { useSlowConnectionHint } from "@/features/auth/hooks/use-slow-connection-hint";
 import { loginSchema } from "@/core/validation/schemas/auth.schemas";
@@ -49,7 +50,14 @@ export function LoginForm({ initialEmail = "" }: Props) {
       router.push("/portfolio");
       router.refresh();
     } catch (err) {
-      setError(errors.api(err, t("login.error")));
+      // ADR-0060 D7: a login attempt on an account in the deletion grace window
+      // returns 403 ACCOUNT_DELETION_PENDING — show the "revisa tu correo para
+      // cancelar" notice rather than the generic permission error.
+      if (err instanceof ApiError && err.status === 403 && err.problem?.errorCode === "ACCOUNT_DELETION_PENDING") {
+        setError(t("deletionPending.message"));
+      } else {
+        setError(errors.api(err, t("login.error")));
+      }
     } finally {
       setPending(false);
     }

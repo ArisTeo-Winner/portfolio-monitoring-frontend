@@ -105,6 +105,26 @@ const eslintConfig = [
     },
   },
   {
+    // ADR-0060 D1/D10: the account-deletion feature is self-contained. It may
+    // use shared primitives (@/lib, @/components, @/core, @/i18n) and the auth
+    // feature (session + teardown), but must never couple to another feature.
+    files: ["src/features/account-deletion/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^(@/features/|(\\.\\./)+features/)(?!auth|account-deletion)",
+              message:
+                "account-deletion must not import another feature; use shared primitives or @/features/auth (ADR-0060 D1).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["**/__tests__/**", "**/*.test.{ts,tsx}", "**/*.spec.{ts,tsx}", "tests/**"],
     rules: {
       "react/jsx-no-literals": "off",

@@ -134,7 +134,7 @@ function isRefreshExcludedPath(path: string) {
  * Concurrent callers: only one refresh request is issued at a time.
  * All others wait in the queue and are resolved once the first call settles.
  */
-async function tryRefreshSession(): Promise<boolean> {
+export async function tryRefreshSession(): Promise<boolean> {
   // If a refresh is already in flight, wait for it instead of starting another.
   if (_isRefreshing) {
     return enqueueRefresh();

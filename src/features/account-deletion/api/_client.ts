@@ -5,6 +5,7 @@
 // BFF; the code and the link token travel in the JSON body, never in the URL.
 import { ApiError, localizedErrorMessage } from "@/lib/api/problem-details";
 import { readSession } from "@/features/auth/lib/session";
+import { tryRefreshSession } from "@/lib/api/client";
 import type { DeletionChallenge, DeletionPending } from "@/features/account-deletion/types";
 
 export type DeletionResponse = {
@@ -15,6 +16,18 @@ export type DeletionResponse = {
 };
 
 export async function callDeletionBff(
+  path: string,
+  init: { method: "GET" | "POST"; auth?: boolean; body?: unknown },
+): Promise<DeletionResponse> {
+  const first = await sendDeletionRequest(path, init);
+  // The access token is short-lived and the code screen stays open for minutes:
+  // renew it once on a 401, like apiRequest does, before giving up.
+  if (first.status !== 401 || !init.auth) return first;
+  if (!(await tryRefreshSession())) return first;
+  return sendDeletionRequest(path, init);
+}
+
+async function sendDeletionRequest(
   path: string,
   init: { method: "GET" | "POST"; auth?: boolean; body?: unknown },
 ): Promise<DeletionResponse> {

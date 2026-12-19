@@ -1004,7 +1004,7 @@
   "settings": {
     "dangerZone": {
       "title": "Delete account",
-      "description": "Delete your account and all your data. This action cannot be undone.",
+      "description": "Delete your account and all your data. You'll have 14 days to cancel before it becomes permanent.",
       "openButton": "Delete my account",
       "phrase": "DELETE MY ACCOUNT",
       "dialog": {

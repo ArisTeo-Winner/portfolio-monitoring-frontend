@@ -1203,7 +1203,7 @@ declare const messages: {
   "settings": {
     "dangerZone": {
       "title": "Eliminar cuenta",
-      "description": "Elimina tu cuenta y todos tus datos. Esta acción no se puede deshacer.",
+      "description": "Elimina tu cuenta y todos tus datos. Tendrás 14 días para cancelar antes de que sea permanente.",
       "openButton": "Eliminar mi cuenta",
       "phrase": "ELIMINAR MI CUENTA",
       "dialog": {
